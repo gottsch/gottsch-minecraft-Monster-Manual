@@ -4,9 +4,11 @@ import mod.gottsch.neo.gmm.core.entity.monster.AlligatorGar;
 import mod.gottsch.neo.gmm.core.entity.monster.BlackPudding;
 import mod.gottsch.neo.gmm.core.entity.monster.Boulder;
 import mod.gottsch.neo.gmm.core.entity.monster.Daemon;
+import mod.gottsch.neo.gmm.core.entity.monster.EmberHound;
 import mod.gottsch.neo.gmm.core.entity.monster.GelatinousCube;
 import mod.gottsch.neo.gmm.core.entity.monster.GrayOoze;
 import mod.gottsch.neo.gmm.core.entity.monster.Headless;
+import mod.gottsch.neo.gmm.core.entity.monster.Leech;
 import mod.gottsch.neo.gmm.core.entity.monster.Minotaur;
 import mod.gottsch.neo.gmm.core.entity.monster.OchreJelly;
 import mod.gottsch.neo.gmm.core.entity.monster.Orc;
@@ -73,7 +75,8 @@ import java.util.function.Supplier;
 /**
  * One {@link EntityType} per concrete gmm mob and projectile, under the {@code gmmtest} namespace,
  * named as Dungeon Denizens names them so DD's {@code gmm:mob_config} JSON can be copied across as-is.
- * Sizes are DD's, except Stone Colossus (DD has none), which is drawn at its rig's own size.
+ * Sizes are DD's, except Stone Colossus, Ember Hound and the leeches (DD has none), which use their
+ * rigs' own sizes or the class constants.
  * <p>
  * {@link #MOBS} drives attributes, spawn eggs, tags and the start-up checks from one list, so a mob
  * added here cannot be half-registered.
@@ -134,6 +137,9 @@ public final class GMMTestEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<Gargoyle>> GARGOYLE = mob("gargoyle", Gargoyle::new, Gargoyle.class, 0.75F, 1.75F, false, Gargoyle::createAttributes, 0x6d6d81, 0x373b41);
     public static final DeferredHolder<EntityType<?>, EntityType<Margoyle>> MARGOYLE = mob("margoyle", Margoyle::new, Margoyle.class, 0.9F, 2.1F, false, Margoyle::createAttributes, 0x7f7f7f, 0x5a6d41);
     public static final DeferredHolder<EntityType<?>, EntityType<StoneColossus>> STONE_COLOSSUS = mob("stone_colossus", StoneColossus::new, StoneColossus.class, 1.4F, 2.75F, false, StoneColossus::createAttributes, 0x8a8a80, 0x3fbfd0);
+    public static final DeferredHolder<EntityType<?>, EntityType<EmberHound>> EMBER_HOUND = mob("ember_hound", EmberHound::new, EmberHound.class, EmberHound.WIDTH, EmberHound.HEIGHT, true, EmberHound::createAttributes, 0x3a1a0a, 0xff7a1a);
+    public static final DeferredHolder<EntityType<?>, EntityType<Leech>> LEECH = mob("leech", Leech::new, Leech.class, Leech.WIDTH, Leech.HEIGHT, false, Leech::createAttributes, 0x3b2a1e, 0x8a1420);
+    public static final DeferredHolder<EntityType<?>, EntityType<Leech>> GIANT_LEECH = mob("giant_leech", Leech::new, Leech.class, Leech.WIDTH, Leech.HEIGHT * 2, false, Leech::createGiantAttributes, 0x2a1d14, 0x5a1414);
 
     // --- projectiles --------------------------------------------------------------------------------
     public static final DeferredHolder<EntityType<?>, EntityType<ParalysisSpell>> PARALYSIS_SPELL = projectile("slow", EntityType.Builder.of(ParalysisSpell::new, MobCategory.MISC).sized(1F, 1F).clientTrackingRange(12));

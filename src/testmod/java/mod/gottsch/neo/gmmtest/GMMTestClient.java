@@ -1,9 +1,11 @@
 package mod.gottsch.neo.gmmtest;
 
+import mod.gottsch.neo.gmm.core.GMM;
 import mod.gottsch.neo.gmm.core.client.model.*;
 import mod.gottsch.neo.gmm.core.client.renderer.entity.*;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.neoforged.api.distmarker.Dist;
@@ -26,6 +28,9 @@ import java.util.stream.Stream;
  */
 @EventBusSubscriber(modid = GMMTest.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class GMMTestClient {
+
+    private static final ResourceLocation GIANT_LEECH_TEXTURE =
+            ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/giant_leech.png");
 
     private GMMTestClient() { }
 
@@ -72,6 +77,8 @@ public final class GMMTestClient {
         event.registerLayerDefinition(AnimatedWeaponModel.LAYER_LOCATION, AnimatedWeaponModel::createBodyLayer);
         event.registerLayerDefinition(WoodGolemModel.LAYER_LOCATION, WoodGolemModel::createBodyLayer);
         event.registerLayerDefinition(StoneColossusModel.LAYER_LOCATION, StoneColossusModel::createBodyLayer);
+        event.registerLayerDefinition(EmberHoundModel.LAYER_LOCATION, EmberHoundModel::createBodyLayer);
+        event.registerLayerDefinition(LeechModel.LAYER_LOCATION, LeechModel::createBodyLayer);
     }
 
     @SubscribeEvent
@@ -125,6 +132,9 @@ public final class GMMTestClient {
         r.add(GMMTestEntities.ANIMATED_WEAPON.get(), AnimatedWeaponRenderer::new);
         r.add(GMMTestEntities.WOOD_GOLEM.get(), WoodGolemRenderer::new);
         r.add(GMMTestEntities.STONE_COLOSSUS.get(), StoneColossusRenderer::new);
+        r.add(GMMTestEntities.EMBER_HOUND.get(), EmberHoundRenderer::new);
+        r.add(GMMTestEntities.LEECH.get(), LeechRenderer::new);
+        r.add(GMMTestEntities.GIANT_LEECH.get(), c -> new LeechRenderer<>(c, GIANT_LEECH_TEXTURE, 2.0F));
 
         // spells: thrown items, full bright (scale, fullBright) -- DD's values
         r.add(GMMTestEntities.PARALYSIS_SPELL.get(), c -> new ThrownItemRenderer<>(c, 1.25F, true));

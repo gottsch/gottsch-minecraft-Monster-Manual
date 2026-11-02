@@ -145,7 +145,7 @@ public class GMMTest {
     @SuppressWarnings("unchecked")
     private static <T extends Mob> void register(RegisterSpawnPlacementsEvent event, EntityType<T> type, String name) {
         switch (name) {
-            case "alligator_gar" -> event.register(type, SpawnPlacementTypes.IN_WATER, Heightmap.Types.OCEAN_FLOOR,
+            case "alligator_gar", "leech", "giant_leech" -> event.register(type, SpawnPlacementTypes.IN_WATER, Heightmap.Types.OCEAN_FLOOR,
                     (t, level, reason, pos, random) -> true, RegisterSpawnPlacementsEvent.Operation.OR);
             case "beholder", "death_tyrant", "gazer", "spectator", "winged_skeleton" -> event.register(type, SpawnPlacementTypes.NO_RESTRICTIONS,
                     Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (t, level, reason, pos, random) -> true, RegisterSpawnPlacementsEvent.Operation.OR);
