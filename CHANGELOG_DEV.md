@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - unreleased
+
+### Fixed
+- `ProximityActivateGoal` (Animated Armor's wake-up) now runs its nearest-player scan at random, about
+  once per `scanInterval`, instead of on `tickCount % scanInterval == 0`. A `Mob` only asks
+  `canUse` on ticks where `tickCount + getId()` is even, so the old check was never asked for a mob
+  with an odd entity id, and about half of all Animated Armor never activated by proximity. The
+  constructors and `scanInterval` are unchanged.
+
 ## [1.1.0] - 2026-10-09
 
 ### Added
