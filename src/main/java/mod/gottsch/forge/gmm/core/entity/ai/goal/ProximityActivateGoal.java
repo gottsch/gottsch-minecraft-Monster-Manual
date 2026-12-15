@@ -13,9 +13,12 @@ import java.util.EnumSet;
  * unconditionally (no {@link Flag}s claimed, so it never competes with or blocks any other goal) at
  * goal-selector priority 0.
  * <p>
- * The nearest-player scan is throttled to once every {@code scanInterval} ticks via
- * {@code mob.tickCount}, the same shape (and same default, 10 ticks) as {@code GraveZombie}'s own
- * dormant-scan ({@code tickBurrowed}'s {@code SCAN_INTERVAL}) — an unthrottled scan here would mean
+ * The nearest-player scan is throttled to about once every {@code scanInterval} ticks (default 10, the
+ * same as {@code GraveZombie}'s own dormant-scan, {@code tickBurrowed}'s {@code SCAN_INTERVAL}). It is
+ * throttled at random, the way vanilla's {@code NearestAttackableTargetGoal} is, and not on
+ * {@code tickCount % scanInterval}: a {@code Mob} only asks a goal's {@code canUse} on ticks where
+ * {@code tickCount + getId()} is even, so a check that passes only on even ticks was never asked for a
+ * mob with an odd id, and about half of all Animated Armor never woke up. An unthrottled scan here would mean
  * every dormant instance (e.g. a dungeon room full of decoy armor stands) runs a nearest-player search
  * every single server tick for as long as it sits idle, for no perceptible benefit: a struck mob still
  * activates instantly regardless (see {@code AnimatedArmor#hurt}), this goal only needs to *feel*
@@ -45,7 +48,8 @@ public class ProximityActivateGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (this.mob.tickCount % this.scanInterval != 0) {
+        // canUse is only asked every other tick, hence reducedTickDelay
+        if (this.mob.getRandom().nextInt(reducedTickDelay(this.scanInterval)) != 0) {
             return false;
         }
         Player nearest = this.mob.level().getNearestPlayer(
