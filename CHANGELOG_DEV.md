@@ -14,6 +14,13 @@ Ember Hound, orc door-breaking (`HuntingBreakDoorGoal`), the hitbox-width notes 
 Minotaur wind-up. There
 was no NeoForge 1.0.x. The 1.0.x notes further down are kept because their content ships here too.
 
+### Fixed
+- `ProximityActivateGoal` (Animated Armor's wake-up) now runs its nearest-player scan at random, about
+  once per `scanInterval`, instead of on `tickCount % scanInterval == 0`. A `Mob` only asks
+  `canUse` on ticks where `tickCount + getId()` is even, so the old check was never asked for a mob
+  with an odd entity id, and about half of all Animated Armor never activated by proximity. The
+  constructors and `scanInterval` are unchanged.
+
 ### Porting notes (NeoForge 1.21.1) -- read these if you consume gmm
 
 - **Package** `mod.gottsch.forge.gmm` is now `mod.gottsch.neo.gmm`. The mod id is still `gmm`. The

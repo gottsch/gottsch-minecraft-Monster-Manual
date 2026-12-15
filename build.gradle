@@ -62,6 +62,9 @@ neoForge {
         client {
             client()
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // gradlew runClient -Pclientcheck=true: GMMClientCheck shows and fights every mob, then quits
+            systemProperty 'gmm.clientcheck', providers.gradleProperty('clientcheck').getOrElse('false')
+            systemProperty 'gmm.clientcheck.only', providers.gradleProperty('clientcheckOnly').getOrElse('')
         }
 
         server {

@@ -28,6 +28,7 @@ GMM is a library mod, so new mobs and features appear in game through the mods t
 - **Orc textures:** Orcs have new green skin, and Orc Shamans have ashen grey skin.
 
 ### Fixes
+- Animated Armor now wakes up when a player comes near. Before, about half of them never did, and stayed still until they were hit.
 - Orcs now hold items properly in their hands, including while swinging.
 - Buried Grave Zombies no longer show a head sticking out of the ground after a chunk reloads.
 - Shriekers and Violet Fungi can no longer be pushed or knocked out of place.
