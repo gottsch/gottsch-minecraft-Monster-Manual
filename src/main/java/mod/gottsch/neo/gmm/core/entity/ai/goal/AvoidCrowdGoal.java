@@ -39,7 +39,10 @@ public class AvoidCrowdGoal extends Goal {
     private double wantedX;
     private double wantedY;
     private double wantedZ;
-    private int cooldown;
+    // Measured on the mob's own clock, not counted down in canUse(): the goal selector only
+    // calls canUse() every other tick (Mob#serverAiStep), so a countdown there ran at half speed
+    // and this cooldown lasted twice as long as it says (fixed 2026-12-17).
+    private int readyAt;
 
     /**
      * @param crowdRadius       how close another mob must be to count as "crowding"
@@ -63,8 +66,7 @@ public class AvoidCrowdGoal extends Goal {
             return false;
         }
         // throttle: don't recompute a new spot every tick (keeps it from jittering in place)
-        if (this.cooldown > 0) {
-            this.cooldown--;
+        if (this.mob.tickCount < this.readyAt) {
             return false;
         }
 
@@ -105,7 +107,7 @@ public class AvoidCrowdGoal extends Goal {
                 (float) Math.PI / 2.0F);
         if (spot == null || spot.distanceToSqr(target.position()) > this.maxTargetDistanceSq) {
             // nowhere reachable that keeps us in the fight — hold and retry shortly
-            this.cooldown = 20;
+            this.readyAt = this.mob.tickCount + 20;
             return false;
         }
 
@@ -128,6 +130,6 @@ public class AvoidCrowdGoal extends Goal {
     @Override
     public void stop() {
         // brief settle before it's allowed to reposition again, so it isn't perpetually backpedaling
-        this.cooldown = 10 + this.mob.getRandom().nextInt(10);
+        this.readyAt = this.mob.tickCount + 10 + this.mob.getRandom().nextInt(10);
     }
 }

@@ -47,7 +47,10 @@ public class SummonThrallGoal extends Goal {
     private final int maxThralls;
     private final double spawnRadius;
     private int chargeTimeCount;
-    private int cooldownCount;
+    // Measured on the mob's own clock. It used to count down in tick(), which only runs while the
+    // goal does -- and canUse() refuses to start the goal while the cooldown is set, so after the
+    // first cast it never ran out and the mob never cast again (fixed 2026-12-17).
+    private int readyAt;
 
     public SummonThrallGoal(Mob mob, TagKey<EntityType<?>> poolTag, int chargeTime, int cooldownTime, int maxThralls, double spawnRadius) {
         this.mob = mob;
@@ -65,12 +68,12 @@ public class SummonThrallGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return cooldownCount <= 0 && summoner.getThralls().size() < maxThralls && mob.getTarget() != null;
+        return mob.tickCount >= readyAt && summoner.getThralls().size() < maxThralls && mob.getTarget() != null;
     }
 
     @Override
     public boolean canContinueToUse() {
-        return cooldownCount <= 0 && mob.getTarget() != null;
+        return mob.tickCount >= readyAt && mob.getTarget() != null;
     }
 
     @Override
@@ -84,7 +87,7 @@ public class SummonThrallGoal extends Goal {
     @Override
     public void stop() {
         chargeTimeCount = 0;
-        cooldownCount = cooldownTime;
+        readyAt = mob.tickCount + cooldownTime;
         if (mob instanceof ICastingMob casting) {
             casting.setCasting(false);
         }
@@ -97,10 +100,6 @@ public class SummonThrallGoal extends Goal {
 
     @Override
     public void tick() {
-        if (cooldownCount > 0) {
-            --cooldownCount;
-            return;
-        }
         if (mob.getTarget() == null) {
             chargeTimeCount = 0;
             return;
@@ -115,7 +114,7 @@ public class SummonThrallGoal extends Goal {
         if (++chargeTimeCount >= chargeTime) {
             raise();
             chargeTimeCount = 0;
-            cooldownCount = cooldownTime;
+            readyAt = mob.tickCount + cooldownTime;
         }
     }
 

@@ -70,7 +70,10 @@ public class GroundSlamGoal extends Goal {
     private final float damage;
     private final int cooldownTicks;
 
-    private int cooldown;
+    // Measured on the mob's own clock, not counted down in canUse(): the goal selector only
+    // calls canUse() every other tick (Mob#serverAiStep), so a countdown there ran at half speed
+    // and this cooldown lasted twice as long as it says (fixed 2026-12-17).
+    private int readyAt;
     private boolean struck;
     /**
      * The SERVER's own count of the slam. Not read from the entity and not synched: the client has
@@ -92,8 +95,7 @@ public class GroundSlamGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (this.cooldown > 0) {
-            this.cooldown--;
+        if (this.mob.tickCount < this.readyAt) {
             return false;
         }
         LivingEntity target = this.mob.getTarget();
@@ -127,7 +129,7 @@ public class GroundSlamGoal extends Goal {
     @Override
     public void stop() {
         this.slammer.setSlamming(false);
-        this.cooldown = this.cooldownTicks;
+        this.readyAt = this.mob.tickCount + this.cooldownTicks;
         this.struck = false;
     }
 
