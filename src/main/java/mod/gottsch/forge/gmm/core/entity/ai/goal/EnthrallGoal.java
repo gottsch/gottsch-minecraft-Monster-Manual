@@ -53,7 +53,10 @@ public class EnthrallGoal extends Goal {
     private final double range;
     private final ParticleOptions particle;
     private int chargeTimeCount;
-    private int cooldownCount;
+    // Measured on the mob's own clock. It used to count down in tick(), which only runs while the
+    // goal does -- and canUse() refuses to start the goal while the cooldown is set, so after the
+    // first cast it never ran out and the mob never cast again (fixed 2026-12-17).
+    private int readyAt;
     /** True only once the charge actually completes -- see {@link #stop()}. */
     private boolean succeeded;
     @Nullable
@@ -88,7 +91,7 @@ public class EnthrallGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (cooldownCount > 0 || enthraller.getThralls().size() >= maxThralls) {
+        if (mob.tickCount < readyAt || enthraller.getThralls().size() >= maxThralls) {
             return false;
         }
         return findNearestTarget() != null;
@@ -96,7 +99,7 @@ public class EnthrallGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return cooldownCount <= 0 && currentTarget != null && isEligible(currentTarget);
+        return mob.tickCount >= readyAt && currentTarget != null && isEligible(currentTarget);
     }
 
     @Override
@@ -115,7 +118,7 @@ public class EnthrallGoal extends Goal {
         // LOS/range hiccup (routine in a crowded fight) shouldn't be punished the same as a successful
         // enthrallment -- it can just retry against the nearest eligible target right away.
         if (succeeded) {
-            cooldownCount = cooldownTime;
+            readyAt = mob.tickCount + cooldownTime;
             succeeded = false;
         }
         currentTarget = null;
@@ -131,10 +134,6 @@ public class EnthrallGoal extends Goal {
 
     @Override
     public void tick() {
-        if (cooldownCount > 0) {
-            --cooldownCount;
-            return;
-        }
         if (currentTarget == null || !isEligible(currentTarget)) {
             chargeTimeCount = 0;
             return;

@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.2] - 2026-12-17
+
+### Fixed
+- The Stone Colossus slams twice as often as before. Its slam cooldown, and the boulder throw's (used by Dungeons2), were running at half speed, so a 7-second cooldown lasted 14.
+- The Stone Colossus starts fighting as soon as it has finished standing up, instead of standing still for another two seconds.
+- The Beholder and the Wight can enthrall again after their first thrall, and the Wight can summon again after its first summon. Their cooldowns never ran out, so each could only do it once.
+- The Orc Warlord and the Skeleton Champion reposition away from crowds as often as intended.
+
 ## [1.1.1] - 2026-12-15
 
 ### Fixes

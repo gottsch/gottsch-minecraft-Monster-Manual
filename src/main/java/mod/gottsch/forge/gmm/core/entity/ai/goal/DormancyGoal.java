@@ -73,6 +73,16 @@ public class DormancyGoal extends Goal {
         this.mob.getNavigation().stop();
     }
 
+    /**
+     * Every tick, so the counters in {@link #tick()} run in real ticks. Without this the goal
+     * selector ticks a running goal only every other tick (Mob#serverAiStep), and every duration
+     * here lasted twice as long as it says (fixed 2026-12-17).
+     */
+    @Override
+    public boolean requiresUpdateEveryTick() {
+        return true;
+    }
+
     @Override
     public void tick() {
         // A statue does not drift: whatever pushed it (a piston, a player shoving past) is undone
