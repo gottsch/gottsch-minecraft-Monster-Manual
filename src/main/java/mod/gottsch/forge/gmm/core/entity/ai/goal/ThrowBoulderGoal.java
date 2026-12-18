@@ -53,7 +53,10 @@ public class ThrowBoulderGoal extends Goal {
     private final int cooldownTicks;
 
     /** Counts down between throws; started high so the first one is not thrown on sight. */
-    private int cooldown;
+    // Measured on the mob's own clock, not counted down in canUse(): the goal selector only
+    // calls canUse() every other tick (Mob#serverAiStep), so a countdown there ran at half speed
+    // and this cooldown lasted twice as long as it says (fixed 2026-12-17).
+    private int readyAt;
     /** Ticks into the current heave, or -1. Server-side; the flag is what crosses the wire. */
     private int hurlTicks = -1;
 
@@ -65,14 +68,14 @@ public class ThrowBoulderGoal extends Goal {
         this.minRangeSqr = minRange * minRange;
         this.maxRangeSqr = maxRange * maxRange;
         this.cooldownTicks = cooldownTicks;
-        this.cooldown = cooldownTicks;
+        // the first throw waits a full cooldown too, as before
+        this.readyAt = mob.tickCount + cooldownTicks;
         this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
     @Override
     public boolean canUse() {
-        if (this.cooldown > 0) {
-            this.cooldown--;
+        if (this.mob.tickCount < this.readyAt) {
             return false;
         }
         LivingEntity target = this.mob.getTarget();
@@ -113,7 +116,7 @@ public class ThrowBoulderGoal extends Goal {
     @Override
     public void stop() {
         this.hurlTicks = -1;
-        this.cooldown = this.cooldownTicks;
+        this.readyAt = this.mob.tickCount + this.cooldownTicks;
         if (this.hurler != null) {
             // The pose is driven entirely by the synched flag and nothing else clears it: a goal
             // that ends mid-heave would otherwise leave the mob holding a rock for ever.
