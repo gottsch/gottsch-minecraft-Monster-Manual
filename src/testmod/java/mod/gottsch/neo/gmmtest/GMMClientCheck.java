@@ -40,6 +40,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import mod.gottsch.neo.gmm.core.entity.monster.StoneColossus;
 
 import java.io.File;
 import java.io.IOException;
@@ -51,6 +53,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -146,6 +149,21 @@ public final class GMMClientCheck {
         }
     }
 
+    /** server ticks at which a Stone Colossus started a slam, for the slam check */
+    private static final List<Integer> SLAMS = new CopyOnWriteArrayList<>();
+    private static volatile boolean wasSlamming;
+
+    @SubscribeEvent
+    public static void onEntityTick(EntityTickEvent.Post event) {
+        if (ON && event.getEntity() instanceof StoneColossus colossus && !colossus.level().isClientSide()) {
+            boolean slamming = colossus.isSlamming();
+            if (slamming && !wasSlamming) {
+                SLAMS.add(colossus.getServer().getTickCount());
+            }
+            wasSlamming = slamming;
+        }
+    }
+
     @SubscribeEvent
     public static void onEffectAdded(MobEffectEvent.Added event) {
         if (ON && event.getEntity() instanceof ServerPlayer) {
@@ -167,6 +185,8 @@ public final class GMMClientCheck {
             });
             if (ONLY.equals("wake")) {
                 wake();
+            } else if (ONLY.equals("slam")) {
+                slam();
             } else {
                 fight(ONLY, 3, "only", hitBy(ONLY));
             }
@@ -349,6 +369,41 @@ public final class GMMClientCheck {
             GMMTest.LOGGER.info("[clientcheck] wake: {} suits, {} with odd ids", suits.size(), odd);
             report("every animated armor wakes", problems);
         }));
+    }
+
+    /**
+     * The Stone Colossus's slam must come round on its cooldown (140 ticks, plus 40 of wind-up and
+     * recovery), not twice that. Before 2026-12-17 the cooldown counted down in canUse(), which the
+     * goal selector only calls every other tick. -Pclientcheck=true -PclientcheckOnly=slam
+     */
+    private static void slam() {
+        step(SETTLE, mc -> {
+            reset(mc, GameType.SURVIVAL);
+            night(mc);
+            command(mc, "effect give @s resistance infinite 4 true");
+            command(mc, "effect give @s saturation infinite 0 true");
+            command(mc, "effect give @s regeneration infinite 4 true");
+            // its fist would otherwise throw the player out of slam range
+            command(mc, "attribute @s minecraft:generic.knockback_resistance base set 1");
+            SLAMS.clear();
+            wasSlamming = false;
+            spawn(mc, "stone_colossus", 0.5, Y, 3.5, 180F, false);
+        });
+        // 40 ticks to rise, then 30 seconds of fighting
+        step(640, mc -> shoot(mc, "slam_stone_colossus"));
+        step(SETTLE, mc -> {
+            List<Integer> gaps = new ArrayList<>();
+            for (int i = 1; i < SLAMS.size(); i++) {
+                gaps.add(SLAMS.get(i) - SLAMS.get(i - 1));
+            }
+            GMMTest.LOGGER.info("[clientcheck] slam: {} slams, gaps {}", SLAMS.size(), gaps);
+            List<String> problems = new ArrayList<>();
+            if (SLAMS.size() < 3) {
+                problems.add(SLAMS.size() + " slams in 30 seconds, expected at least 3; gaps " + gaps);
+            }
+            gaps.stream().filter(g -> g > 220).forEach(g -> problems.add("a gap of " + g + " ticks between slams"));
+            report("stone colossus slams on its cooldown", problems);
+        });
     }
 
     /** a fight: the mob comes at a survival player; screenshots part way, then the check */

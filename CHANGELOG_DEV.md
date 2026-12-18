@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-17
+
+### Fixed
+- Cooldowns counted down in `canUse()` ran at half speed: `Mob#serverAiStep` only calls
+  `GoalSelector#tick` (which calls `canUse`) every other tick, and runs the other ticks through
+  `tickRunningGoals(false)`. `GroundSlamGoal`, `ThrowBoulderGoal` and `AvoidCrowdGoal` now store a
+  `readyAt` on `mob.tickCount`, as `RaiseShieldGoal` already did.
+- `EnthrallGoal` and `SummonThrallGoal` counted their cooldown down in `tick()`, which only runs
+  while the goal does, but `canUse()` refused to start while it was set, so it never ran out. Both
+  use `readyAt` on `mob.tickCount` now.
+- `DormancyGoal` overrides `requiresUpdateEveryTick()`, so its wake count matches the 40-tick rise
+  `StoneColossusModel` plays instead of taking 80.
+- Not changed: `ChargeAttackGoal` (Minotaur) and `RaiseShieldGoal` still count their wind-up,
+  charge and block durations every other tick. Those lengths were tuned by feel at that rate.
+
 ## [1.1.0] - unreleased
 
 First NeoForge 1.21.1 release. Same content as Forge 1.20.1 **1.1.0** (2026-10-30): every mob, goal,
