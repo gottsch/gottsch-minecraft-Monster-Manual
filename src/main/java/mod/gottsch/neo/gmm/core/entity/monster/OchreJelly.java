@@ -1,5 +1,8 @@
 package mod.gottsch.neo.gmm.core.entity.monster;
 
+import mod.gottsch.neo.gmm.core.util.SaveData;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import mod.gottsch.neo.gmm.core.config.MobConfigHelper;
 import mod.gottsch.neo.gmm.core.entity.ai.goal.target.SummonedOwnerTargetGoal;
 import mod.gottsch.neo.gmm.core.particle.GMMParticles;
@@ -16,7 +19,7 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -78,7 +81,7 @@ public class OchreJelly extends GMMMonster {
     /** Reads the optional {@code maxSplits} config once at (natural/spawner/summon-goal) spawn. */
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-                                         MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
+                                         EntitySpawnReason spawnType, @Nullable SpawnGroupData spawnGroupData) {
         spawnGroupData = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
         int maxSplits = (int) MobConfigHelper.get(this).number("maxSplits", DEFAULT_MAX_SPLITS);
         this.splitsRemaining = Math.max(0, maxSplits);
@@ -119,12 +122,12 @@ public class OchreJelly extends GMMMonster {
 
     /** Same self-imposed cooldown gate GelatinousCube uses — see that class for why. */
     @Override
-    public boolean doHurtTarget(Entity target) {
+    public boolean doHurtTarget(ServerLevel level, Entity target) {
         int cooldown = (int) MobConfigHelper.get(this).number("attackCooldown", DEFAULT_ATTACK_COOLDOWN);
         if (this.tickCount - this.lastAttackTick < cooldown) {
             return false;
         }
-        boolean hurt = super.doHurtTarget(target);
+        boolean hurt = super.doHurtTarget(level, target);
         if (hurt) {
             this.lastAttackTick = this.tickCount;
             this.playSound(SoundEvents.SLIME_ATTACK, 1.0F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1.0F);
@@ -137,13 +140,13 @@ public class OchreJelly extends GMMMonster {
      * that this jelly survives, with splits still available, triggers {@link #split()}.
      */
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (source.is(DamageTypeTags.IS_FIRE)) {
             float multiplier = (float) MobConfigHelper.get(this).number("fireDamageMultiplier", DEFAULT_FIRE_DAMAGE_MULTIPLIER);
-            return super.hurt(source, amount * multiplier);
+            return super.hurtServer(level, source, amount * multiplier);
         }
 
-        boolean hurt = super.hurt(source, amount);
+        boolean hurt = super.hurtServer(level, source, amount);
         if (hurt && this.isAlive() && this.splitsRemaining > 0
                 && MobConfigHelper.get(this).flag("split", true) && isMeleeWeaponHit(source)) {
             split();
@@ -169,13 +172,13 @@ public class OchreJelly extends GMMMonster {
      * {@code splitsRemaining} is always 0 — it can never split itself, no matter what hits it.
      */
     private void split() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             return;
         }
         this.splitsRemaining--;
         double healthFraction = MobConfigHelper.get(this).number("splitHealthFraction", DEFAULT_SPLIT_HEALTH_FRACTION);
 
-        Entity spawned = this.getType().create(this.level());
+        Entity spawned = this.getType().create(this.level(), EntitySpawnReason.MOB_SUMMONED);
         if (spawned instanceof OchreJelly child) {
             child.splitsRemaining = 0;
             double newMaxHealth = Math.max(4.0D, this.getMaxHealth() * healthFraction);
@@ -186,7 +189,7 @@ public class OchreJelly extends GMMMonster {
             child.setHealth((float) newMaxHealth);
             double offsetX = (this.random.nextDouble() - 0.5D) * 0.8D;
             double offsetZ = (this.random.nextDouble() - 0.5D) * 0.8D;
-            child.moveTo(this.getX() + offsetX, this.getY(), this.getZ() + offsetZ, this.random.nextFloat() * 360.0F, 0.0F);
+            child.snapTo(this.getX() + offsetX, this.getY(), this.getZ() + offsetZ, this.random.nextFloat() * 360.0F, 0.0F);
             if (this.getTarget() != null) {
                 child.setTarget(this.getTarget());
             }
@@ -201,7 +204,7 @@ public class OchreJelly extends GMMMonster {
 
     @Override
     public void aiStep() {
-        if (this.level().isClientSide && this.tickCount % 5 == 0 && isMoving()) {
+        if (this.level().isClientSide() && this.tickCount % 5 == 0 && isMoving()) {
             this.level().addParticle(GMMParticles.SLIME_TRAIL.get(),
                     this.getRandomX(0.4D),
                     this.getY() + 0.02D,
@@ -217,16 +220,16 @@ public class OchreJelly extends GMMMonster {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("SplitsRemaining", this.splitsRemaining);
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains("SplitsRemaining")) {
-            this.splitsRemaining = tag.getInt("SplitsRemaining");
+        if (SaveData.has(tag, "SplitsRemaining")) {
+            this.splitsRemaining = tag.getIntOr("SplitsRemaining", 0);
         }
     }
 }

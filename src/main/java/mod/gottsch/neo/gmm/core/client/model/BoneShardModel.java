@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.client.model;
 
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mod.gottsch.neo.gmm.core.GMM;
@@ -8,8 +9,7 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.resources.Identifier;
 
 /**
  * Bone-fragment models for the {@link mod.gottsch.neo.gmm.core.entity.projectile.BoneShard}
@@ -19,13 +19,13 @@ import net.minecraft.world.entity.Entity;
  *
  * @author Mark Gottschling on 7/3/2026
  */
-public class BoneShardModel extends EntityModel<Entity> {
+public class BoneShardModel extends EntityModel<EntityRenderState> {
 
     /** One baked layer per shard shape variant (order matches BoneShard variant indices). */
     public static final ModelLayerLocation[] LAYERS = {
-            new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "bone_shard_0"), "main"),
-            new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "bone_shard_1"), "main"),
-            new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "bone_shard_2"), "main"),
+            new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, "bone_shard_0"), "main"),
+            new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, "bone_shard_1"), "main"),
+            new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, "bone_shard_2"), "main"),
     };
 
     // per-variant {width, height, length}
@@ -38,6 +38,7 @@ public class BoneShardModel extends EntityModel<Entity> {
     private final ModelPart root;
 
     public BoneShardModel(ModelPart root) {
+        super(root);
         this.root = root.getChild("root");
     }
 
@@ -52,12 +53,5 @@ public class BoneShardModel extends EntityModel<Entity> {
         return LayerDefinition.create(mesh, 16, 16);
     }
 
-    @Override
-    public void setupAnim(Entity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-    }
 
-    @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-        root.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-    }
 }

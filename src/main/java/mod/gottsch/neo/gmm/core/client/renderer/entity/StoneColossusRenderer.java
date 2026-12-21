@@ -6,7 +6,7 @@ import mod.gottsch.neo.gmm.core.client.renderer.entity.layer.StoneColossusGemLay
 import mod.gottsch.neo.gmm.core.entity.monster.StoneColossus;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Renders the Stone Colossus <strong>at the size its rig was authored</strong> (44px, i.e. 2.75
@@ -22,9 +22,9 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @author Mark Gottschling on 9/13/2026
  */
-public class StoneColossusRenderer<T extends StoneColossus> extends HumanoidMobRenderer<T, StoneColossusModel<T>> {
-    private static final ResourceLocation TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/stone_colossus.png");
+public class StoneColossusRenderer<T extends StoneColossus> extends GMMHumanoidMobRenderer<T, StoneColossusModel<T>> {
+    private static final Identifier TEXTURE =
+            Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/stone_colossus.png");
 
     public StoneColossusRenderer(EntityRendererProvider.Context context) {
         super(context, new StoneColossusModel<>(context.bakeLayer(StoneColossusModel.LAYER_LOCATION)), 0.9F);
@@ -33,7 +33,7 @@ public class StoneColossusRenderer<T extends StoneColossus> extends HumanoidMobR
     }
 
     @Override
-    public ResourceLocation getTextureLocation(T entity) {
+    public Identifier getTextureLocation(T entity) {
         return TEXTURE;
     }
 }

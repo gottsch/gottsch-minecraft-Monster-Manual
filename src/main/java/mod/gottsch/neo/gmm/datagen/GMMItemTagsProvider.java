@@ -19,18 +19,14 @@ import mod.gottsch.neo.gmm.core.GMM;
 import mod.gottsch.neo.gmm.core.tag.GMMTags;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.data.PackOutput;
-import net.minecraft.data.tags.ItemTagsProvider;
+import net.neoforged.neoforge.common.data.ItemTagsProvider;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.concurrent.CompletableFuture;
 
 public class GMMItemTagsProvider extends ItemTagsProvider {
-	public GMMItemTagsProvider(PackOutput output, CompletableFuture<Provider> lookup,
-							   CompletableFuture<TagLookup<Block>> blockTagProvider, @Nullable ExistingFileHelper existingFileHelper) {
-		super(output, lookup, blockTagProvider, GMM.MOD_ID, existingFileHelper);
+	public GMMItemTagsProvider(PackOutput output, CompletableFuture<Provider> lookup) {
+		super(output, lookup, GMM.MOD_ID);
 	}
 
 	@Override

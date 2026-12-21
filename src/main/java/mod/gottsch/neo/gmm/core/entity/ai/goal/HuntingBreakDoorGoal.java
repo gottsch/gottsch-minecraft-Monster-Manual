@@ -124,7 +124,7 @@ public class HuntingBreakDoorGoal extends BreakDoorGoal {
         if (!findDoor(quarry)) {
             return false;
         }
-        return CommonHooks.canEntityDestroy(this.mob.level(), this.doorPos, this.mob) && !this.isOpen();
+        return CommonHooks.canEntityDestroy(getServerLevel(this.mob), this.doorPos, this.mob) && !this.isOpen();
     }
 
     /** No target needed to carry on; see the class notes. */

@@ -8,7 +8,7 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Ported verbatim (geometry unchanged) from Treasure2's {@code BarrelMimicModel}; {@code openAnim} was
@@ -20,7 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 public class BarrelMimicModel<T extends BarrelMimic> extends MimicModel<T> {
 	private final float SIDE_EYE_64 = -1.11701F;
 
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "barrel_mimic"), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, "barrel_mimic"), "main");
 
 	private final ModelPart body;
 	private final ModelPart lid;
@@ -34,6 +34,7 @@ public class BarrelMimicModel<T extends BarrelMimic> extends MimicModel<T> {
 	private float bodyY;
 
 	public BarrelMimicModel(ModelPart root) {
+		super(root);
 		this.body = root.getChild("body");
 		this.lid = body.getChild("lid");
 		this.middleLid = lid.getChild("middle_lid");
@@ -45,6 +46,7 @@ public class BarrelMimicModel<T extends BarrelMimic> extends MimicModel<T> {
 
 		this.lid.xRot = 0;
 		bodyY = body.y;
+		GMMModels.drawOnly(root, body);
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -100,10 +102,6 @@ public class BarrelMimicModel<T extends BarrelMimic> extends MimicModel<T> {
 		return LayerDefinition.create(meshdefinition, 128, 128);
 	}
 
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-		body.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-	}
 
 	@Override
 	public void activeAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {

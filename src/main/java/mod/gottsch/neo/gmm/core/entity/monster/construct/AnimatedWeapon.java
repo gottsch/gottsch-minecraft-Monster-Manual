@@ -24,9 +24,9 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.FlyingMob;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -90,7 +90,7 @@ public class AnimatedWeapon extends GMMFlyingMonster {
     private int windupAnimTicks;
     private boolean wasWindingUp;
 
-    public AnimatedWeapon(EntityType<? extends FlyingMob> entityType, Level level) {
+    public AnimatedWeapon(EntityType<? extends Mob> entityType, Level level) {
         super(entityType, level);
         this.moveControl = new HoverMoveControl(this);
         this.xpReward = 8;
@@ -166,7 +166,7 @@ public class AnimatedWeapon extends GMMFlyingMonster {
      */
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-                                         MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
+                                         EntitySpawnReason spawnType, @Nullable SpawnGroupData spawnGroupData) {
         spawnGroupData = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
         this.populateDefaultEquipmentSlots(level.getRandom(), difficulty);
         return spawnGroupData;
@@ -195,7 +195,7 @@ public class AnimatedWeapon extends GMMFlyingMonster {
     @Nullable
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.ITEM_BREAK;
+        return SoundEvents.ITEM_BREAK.value();
     }
 
     /**
@@ -319,7 +319,7 @@ public class AnimatedWeapon extends GMMFlyingMonster {
                     weapon.setWindingUp(false);
                     if (getAttackReachSqr(target) >= weapon.distanceToSqr(target.getX(), target.getY(), target.getZ())
                             && weapon.hasLineOfSight(target)) {
-                        weapon.doHurtTarget(target);
+                        weapon.doHurtTarget((ServerLevel) weapon.level(), target);
                     }
                     cooldownCount = 0;
                 }
@@ -388,7 +388,7 @@ public class AnimatedWeapon extends GMMFlyingMonster {
             }
 
             double groundY = y;
-            int minY = weapon.level().getMinBuildHeight();
+            int minY = weapon.level().getMinY();
             while (groundY > minY && weapon.level().getBlockState(new BlockPos((int) x, (int) groundY, (int) z)).isAir()) {
                 groundY--;
             }

@@ -1,12 +1,18 @@
 package mod.gottsch.neo.gmm.core.client.renderer.entity;
 
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import mod.gottsch.neo.gmm.core.client.renderer.state.GMMRenderState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import mod.gottsch.neo.gmm.core.GMM;
 import mod.gottsch.neo.gmm.core.client.model.BlackPuddingModel;
 import mod.gottsch.neo.gmm.core.entity.monster.BlackPudding;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 /**
@@ -20,14 +26,35 @@ import net.minecraft.util.Mth;
  *
  * @author Mark Gottschling on 8/24/2026
  */
-public class BlackPuddingRenderer extends MobRenderer<BlackPudding, BlackPuddingModel> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/black_pudding.png");
+public class BlackPuddingRenderer extends GMMMobRenderer<BlackPudding, BlackPuddingModel> {
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/black_pudding.png");
     // single source of truth: the model needs this too, to convert a world distance into model
     // units when it stretches the pseudopod
     private static final float SCALE = BlackPuddingModel.RENDER_SCALE;
 
     public BlackPuddingRenderer(EntityRendererProvider.Context context) {
         super(context, new BlackPuddingModel(context.bakeLayer(BlackPuddingModel.LAYER_LOCATION)), 0.25F * SCALE);
+        this.addLayer(new LashLayer(this));
+    }
+
+    /**
+     * The lash, drawn in the model's own space after the model is posed. 1.21.1 drew it inside the
+     * model's {@code renderToBuffer}, which 26.1 no longer lets a model override.
+     */
+    private static class LashLayer extends RenderLayer<GMMRenderState, BlackPuddingModel> {
+        LashLayer(RenderLayerParent<GMMRenderState, BlackPuddingModel> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void submit(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, GMMRenderState state,
+                           float yRot, float xRot) {
+            if (state.isInvisible) {
+                return;
+            }
+            this.getParentModel().submitLash(poseStack, collector, RenderTypes.entityCutout(TEXTURE), lightCoords,
+                    LivingEntityRenderer.getOverlayCoords(state, 0.0F), -1);
+        }
     }
 
     @Override
@@ -40,7 +67,7 @@ public class BlackPuddingRenderer extends MobRenderer<BlackPudding, BlackPudding
     }
 
     @Override
-    public ResourceLocation getTextureLocation(BlackPudding entity) {
+    public Identifier getTextureLocation(BlackPudding entity) {
         return TEXTURE;
     }
 }

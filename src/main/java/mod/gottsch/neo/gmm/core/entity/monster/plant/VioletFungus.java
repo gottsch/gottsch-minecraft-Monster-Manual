@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.entity.monster.plant;
 
+import net.minecraft.server.level.ServerLevel;
 import mod.gottsch.neo.gmm.core.config.MobConfigHelper;
 import mod.gottsch.neo.gmm.core.effect.GMMMobEffects;
 import mod.gottsch.neo.gmm.core.entity.monster.GMMMonster;
@@ -16,7 +17,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -36,7 +37,7 @@ import javax.annotation.Nullable;
  * every {@code lashCooldownTicks} it scans for the nearest non-creative/non-spectator player within
  * {@code lashRange} (deliberately short -- "a bit past vanilla melee reach," not Reaper's long grapple
  * reach, see the catalog's Reaper entry for that contrast) and, if one is in range, calls
- * {@link #doHurtTarget(Entity)} on it directly -- bypassing the goal system entirely, the same way
+ * {@link #doHurtTarget(ServerLevel, Entity)} on it directly -- bypassing the goal system entirely, the same way
  * Shrieker bypasses it for its own proximity scan, since there is no {@code MeleeAttackGoal} to drive a
  * rooted mob's attack (that goal assumes it can path toward its target).
  *
@@ -120,7 +121,7 @@ public class VioletFungus extends GMMMonster {
     /** Permanently rooted -- no goals, no pathing, ever (same as Shrieker). */
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-                                         MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
+                                         EntitySpawnReason spawnType, @Nullable SpawnGroupData spawnGroupData) {
         spawnGroupData = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
         this.setNoAi(true);
         return spawnGroupData;
@@ -195,7 +196,7 @@ public class VioletFungus extends GMMMonster {
     @Override
     public void tick() {
         super.tick();
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             return;
         }
         if (lashFlashTicksRemaining > 0 && --lashFlashTicksRemaining == 0) {
@@ -210,7 +211,7 @@ public class VioletFungus extends GMMMonster {
                 this.getX(), this.getY(), this.getZ(), lashRange(), EntitySelector.NO_CREATIVE_OR_SPECTATOR);
         if (player != null) {
             lashCooldownTicks = Math.max(1, lashCooldownTicksConfig());
-            this.doHurtTarget(player);
+            this.doHurtTarget((ServerLevel) this.level(), player);
         }
     }
 
@@ -243,8 +244,8 @@ public class VioletFungus extends GMMMonster {
 
     /** Layers the wither tick + lash-streak telegraph on top of a landed vanilla hit. */
     @Override
-    public boolean doHurtTarget(Entity target) {
-        boolean hurt = super.doHurtTarget(target);
+    public boolean doHurtTarget(ServerLevel level, Entity target) {
+        boolean hurt = super.doHurtTarget(level, target);
         if (hurt && target instanceof LivingEntity living) {
             if (appliesWither()) {
                 applyWither(living);
@@ -275,7 +276,7 @@ public class VioletFungus extends GMMMonster {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             return;
         }
         int targetId = this.entityData.get(DATA_LASH_TARGET_ID);

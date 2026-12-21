@@ -4,7 +4,6 @@ package mod.gottsch.neo.gmm.core.entity.monster;
 import net.minecraft.network.syncher.SynchedEntityData;
 import mod.gottsch.neo.gmm.core.entity.ownership.IOwnable;
 import mod.gottsch.neo.gmm.core.entity.ownership.Ownership;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.LivingEntity;
 
 import javax.annotation.Nullable;
@@ -26,8 +25,6 @@ public interface IGMMMonster extends IOwnable {
     // for all GMM monsters. (getOwnerId/setOwnerId now come from IOwnable.)
     // ///
     public void defineSynchedData(SynchedEntityData.Builder builder);
-    public void addAdditionalSaveData(CompoundTag tag);
-    public void readAdditionalSaveData(CompoundTag tag);
     // /// END of NOTE
 
     /**

@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.entity.ai.goal;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
@@ -117,7 +118,7 @@ public class TallMeleeAttackGoal extends MeleeAttackGoal {
         }
         this.cooldown = this.attackIntervalTicks;
         this.mob.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-        this.mob.doHurtTarget(enemy);
+        this.mob.doHurtTarget((ServerLevel) this.mob.level(), enemy);
     }
 
     /**

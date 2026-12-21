@@ -7,7 +7,7 @@ import mod.gottsch.neo.gmm.core.client.renderer.entity.layer.DeathTyrantEyeLayer
 import mod.gottsch.neo.gmm.core.entity.monster.beholderkin.DeathTyrant;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Generalized from Dungeon Denizens.
@@ -16,8 +16,8 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param <T>
  */
-public class DeathTyrantRenderer<T extends DeathTyrant> extends MobRenderer<T, DeathTyrantModel<T>> {
-	private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/death_tyrant.png");
+public class DeathTyrantRenderer<T extends DeathTyrant> extends GMMMobRenderer<T, DeathTyrantModel<T>> {
+	private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/death_tyrant.png");
 	private final float scale;
 
 	public DeathTyrantRenderer(EntityRendererProvider.Context context) {
@@ -32,7 +32,7 @@ public class DeathTyrantRenderer<T extends DeathTyrant> extends MobRenderer<T, D
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(DeathTyrant entity) {
+	public Identifier getTextureLocation(DeathTyrant entity) {
 		return TEXTURE;
 	}
 }

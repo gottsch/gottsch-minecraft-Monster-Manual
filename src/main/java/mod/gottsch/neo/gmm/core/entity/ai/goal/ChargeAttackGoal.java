@@ -4,9 +4,10 @@ package mod.gottsch.neo.gmm.core.entity.ai.goal;
 
 
 
+import net.minecraft.server.level.ServerLevel;
 import mod.gottsch.neo.gmm.core.GMM;
 import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.core.Holder;
 import mod.gottsch.neo.gmm.core.entity.monster.IChargingMob;
 import net.minecraft.world.entity.LivingEntity;
@@ -45,8 +46,8 @@ import java.util.UUID;
  * @author Mark Gottschling on 9/7/2026
  */
 public class ChargeAttackGoal extends Goal {
-    private static final ResourceLocation SPEED_MODIFIER_ID = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "charge_speed");
-    private static final ResourceLocation DAMAGE_MODIFIER_ID = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "charge_damage");
+    private static final Identifier SPEED_MODIFIER_ID = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "charge_speed");
+    private static final Identifier DAMAGE_MODIFIER_ID = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "charge_damage");
 
     private final PathfinderMob mob;
     private final double triggerRangeMin;
@@ -181,7 +182,7 @@ public class ChargeAttackGoal extends Goal {
     private void impact() {
         applyFlatModifier(Attributes.ATTACK_DAMAGE, DAMAGE_MODIFIER_ID, this.damageBonus);
         try {
-            this.mob.doHurtTarget(this.target);
+            this.mob.doHurtTarget((ServerLevel) this.mob.level(), this.target);
         } finally {
             removeModifier(Attributes.ATTACK_DAMAGE, DAMAGE_MODIFIER_ID);
         }
@@ -207,16 +208,16 @@ public class ChargeAttackGoal extends Goal {
     }
 
     /** Flat {@code ADDITION}: does not compound with the mob's weapon. See {@link #damageBonus}. */
-    private void applyFlatModifier(Holder<Attribute> attribute, ResourceLocation id, double amount) {
+    private void applyFlatModifier(Holder<Attribute> attribute, Identifier id, double amount) {
         applyModifier(attribute, id, amount, AttributeModifier.Operation.ADD_VALUE);
     }
 
     /** Proportional {@code MULTIPLY_BASE}: scales with the mob's own value, which is what speed wants. */
-    private void applyModifier(Holder<Attribute> attribute, ResourceLocation id, double amount) {
+    private void applyModifier(Holder<Attribute> attribute, Identifier id, double amount) {
         applyModifier(attribute, id, amount, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
     }
 
-    private void applyModifier(Holder<Attribute> attribute, ResourceLocation id, double amount, AttributeModifier.Operation operation) {
+    private void applyModifier(Holder<Attribute> attribute, Identifier id, double amount, AttributeModifier.Operation operation) {
         AttributeInstance instance = this.mob.getAttribute(attribute);
         if (instance == null) {
             return;
@@ -226,7 +227,7 @@ public class ChargeAttackGoal extends Goal {
         instance.addTransientModifier(new AttributeModifier(id, amount, operation));
     }
 
-    private void removeModifier(Holder<Attribute> attribute, ResourceLocation id) {
+    private void removeModifier(Holder<Attribute> attribute, Identifier id) {
         AttributeInstance instance = this.mob.getAttribute(attribute);
         if (instance != null) {
             instance.removeModifier(id);

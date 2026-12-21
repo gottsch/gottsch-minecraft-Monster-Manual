@@ -17,6 +17,8 @@
  */
 package mod.gottsch.neo.gmm.core.client;
 
+import mod.gottsch.neo.gmm.core.client.particle.GMMParticleLayers;
+import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 import mod.gottsch.neo.gmm.core.GMM;
 import mod.gottsch.neo.gmm.core.client.particle.AcidDripParticle;
 import mod.gottsch.neo.gmm.core.client.particle.BurningAuraFlameParticle;
@@ -37,8 +39,13 @@ import net.neoforged.fml.common.EventBusSubscriber;
  *
  * @author Mark Gottschling on 7/3/2026
  */
-@EventBusSubscriber(modid = GMM.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@EventBusSubscriber(modid = GMM.MOD_ID, value = Dist.CLIENT)
 public class GMMClientSetup {
+
+	@SubscribeEvent
+	public static void onRegisterPipelines(RegisterRenderPipelinesEvent event) {
+		GMMParticleLayers.registerPipelines(event);
+	}
 
 	@SubscribeEvent
 	public static void onRegisterParticleProviders(RegisterParticleProvidersEvent event) {

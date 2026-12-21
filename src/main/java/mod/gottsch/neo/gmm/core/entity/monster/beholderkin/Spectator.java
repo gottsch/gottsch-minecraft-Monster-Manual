@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.entity.monster.beholderkin;
 
+import net.minecraft.server.level.ServerLevel;
 import mod.gottsch.neo.gmm.core.config.MobConfig;
 import mod.gottsch.neo.gmm.core.config.MobConfigHelper;
 import mod.gottsch.neo.gmm.core.entity.ai.goal.CastSpellGoal;
@@ -7,9 +8,8 @@ import mod.gottsch.neo.gmm.core.entity.ai.goal.target.SummonedOwnerTargetGoal;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.FlyingMob;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -37,7 +37,7 @@ public class Spectator extends Beholderkin {
 
 	public static Supplier<SoundEvent> ambientSound = () -> GMMSounds.SPECTATOR_AMBIENT.get();
 
-	public Spectator(EntityType<? extends FlyingMob> entityType, Level level) {
+	public Spectator(EntityType<? extends Mob> entityType, Level level) {
 		super(entityType, level);
 		this.moveControl = new BeholderkinMoveControl(this);
 		this.xpReward = 8;
@@ -154,7 +154,7 @@ public class Spectator extends Beholderkin {
 			LivingEntity livingentity = Spectator.this.getTarget();
 			if (livingentity != null) {
 				if (Spectator.this.getBoundingBox().inflate(0.5f).intersects(livingentity.getBoundingBox())) {
-					Spectator.this.doHurtTarget(livingentity);
+					Spectator.this.doHurtTarget((ServerLevel) Spectator.this.level(), livingentity);
 					setIsCharging(false);
 				} else {
 					double d0 = Spectator.this.distanceToSqr(livingentity);

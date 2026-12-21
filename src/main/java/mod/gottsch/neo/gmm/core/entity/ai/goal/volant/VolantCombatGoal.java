@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.entity.ai.goal.volant;
 
+import net.minecraft.server.level.ServerLevel;
 import mod.gottsch.neo.gmm.core.entity.monster.WingedHumanoid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
@@ -145,7 +146,7 @@ public class VolantCombatGoal extends Goal {
         if (attackCooldown <= 0) {
             attackCooldown = ATTACK_COOLDOWN_TICKS;
             mob.swing(InteractionHand.MAIN_HAND);
-            mob.doHurtTarget(target);
+            mob.doHurtTarget((ServerLevel) mob.level(), target);
         }
     }
 

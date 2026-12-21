@@ -2,6 +2,10 @@ package mod.gottsch.neo.gmm.core.entity.monster.construct;
 
 
 
+import mod.gottsch.neo.gmm.core.util.SaveData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import mod.gottsch.neo.gmm.core.entity.ai.goal.GatedGoal;
@@ -22,7 +26,7 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -128,8 +132,8 @@ public class AnimatedArmor extends GMMMonster {
     /** A punch/attack always blows its cover -- same "getting struck should never feel unresponsive"
      * philosophy as Mimic. */
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        boolean hurt = super.hurt(source, amount);
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        boolean hurt = super.hurtServer(level, source, amount);
         if (hurt) {
             activate();
         }
@@ -148,15 +152,15 @@ public class AnimatedArmor extends GMMMonster {
     private static final String TAG_ACTIVE = "AnimatedArmorActive";
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean(TAG_ACTIVE, isActive());
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains(TAG_ACTIVE) && tag.getBoolean(TAG_ACTIVE)) {
+        if (SaveData.has(tag, TAG_ACTIVE) && tag.getBooleanOr(TAG_ACTIVE, false)) {
             activate();
         }
     }
@@ -170,7 +174,7 @@ public class AnimatedArmor extends GMMMonster {
     protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {
         super.populateDefaultEquipmentSlots(random, difficulty);
         for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-            this.armorDropChances[slot.getIndex()] = 0.15F; // vanilla-standard drop-on-death chance
+            this.setDropChance(slot, 0.15F); // vanilla-standard drop-on-death chance
             this.setItemSlot(slot, selectRandomEquipment(slot));
         }
     }
@@ -205,7 +209,7 @@ public class AnimatedArmor extends GMMMonster {
      * be standing still. */
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-                                         MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
+                                         EntitySpawnReason spawnType, @Nullable SpawnGroupData spawnGroupData) {
         spawnGroupData = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
         // no shared base class calls this for us -- vanilla's own leaf mobs (Zombie, AbstractSkeleton,
         // ...) each call it explicitly from their own finalizeSpawn, same idiom SkeletonWarrior/Wight
@@ -232,7 +236,7 @@ public class AnimatedArmor extends GMMMonster {
     @Nullable
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.ITEM_BREAK;
+        return SoundEvents.ITEM_BREAK.value();
     }
 
     @Nullable

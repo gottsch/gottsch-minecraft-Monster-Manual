@@ -1,6 +1,10 @@
 package mod.gottsch.neo.gmm.core.entity.monster;
 
 
+import mod.gottsch.neo.gmm.core.util.SaveData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.fluids.FluidType;
 import mod.gottsch.neo.gmm.core.entity.ai.goal.DormancyGoal;
 import mod.gottsch.neo.gmm.core.entity.ai.goal.GroundSlamGoal;
@@ -231,7 +235,7 @@ public class StoneColossus extends GMMMonster implements IDormantMob, ISlammingM
      * brings it round -- including the arrow that only chips it.
      */
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.CRAMMING)) {
             // A 7-block statue placed in a room with a low ceiling would otherwise grind itself to
             // death before a player ever saw it.
@@ -244,7 +248,7 @@ public class StoneColossus extends GMMMonster implements IDormantMob, ISlammingM
                 && attacker.getMainHandItem().is(ItemTags.PICKAXES)) {
             scaled *= PICKAXE_DAMAGE_SCALE;
         }
-        boolean hurt = super.hurt(source, scaled);
+        boolean hurt = super.hurtServer(level, source, scaled);
         if (hurt) {
             wake();
         }
@@ -294,16 +298,16 @@ public class StoneColossus extends GMMMonster implements IDormantMob, ISlammingM
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean(DORMANT_TAG, isDormant());
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains(DORMANT_TAG)) {
-            setDormant(tag.getBoolean(DORMANT_TAG));
+        if (SaveData.has(tag, DORMANT_TAG)) {
+            setDormant(tag.getBooleanOr(DORMANT_TAG, false));
         }
         // The rise is deliberately NOT persisted: a colossus caught mid-rise by a save is simply
         // finished rising when it loads. Replaying it would hand the player a second free window

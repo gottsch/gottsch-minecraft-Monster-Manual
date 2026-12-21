@@ -18,8 +18,10 @@
 package mod.gottsch.neo.gmm.core.entity.projectile;
 
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.server.level.ServerEntity;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.util.Mth;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -142,13 +144,13 @@ public class Rock extends GMMHurtingProjectile implements ItemSupplier {
 	protected void onHitEntity(EntityHitResult result) {
 		super.onHitEntity(result);
 		Entity entity = result.getEntity();
-		entity.hurt(level().damageSources().thrown(this, this.getOwner()), 4F);
+		entity.hurtOrSimulate(level().damageSources().thrown(this, this.getOwner()), 4F);
 	}
 
 	@Override
 	protected void onHit(HitResult result) {
 		super.onHit(result);
-		if (!this.level().isClientSide) {
+		if (!this.level().isClientSide()) {
 			this.discard();
 		}
 	}
@@ -182,19 +184,19 @@ public class Rock extends GMMHurtingProjectile implements ItemSupplier {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
+	public void addAdditionalSaveData(ValueOutput tag) {
 		super.addAdditionalSaveData(tag);
 		ItemStack itemstack = this.getItemRaw();
 		if (!itemstack.isEmpty()) {
-			tag.put("Item", itemstack.save(this.registryAccess()));
+			tag.store("Item", ItemStack.CODEC, itemstack);
 		}
 
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
+	public void readAdditionalSaveData(ValueInput tag) {
 		super.readAdditionalSaveData(tag);
-		ItemStack itemStack = ItemStack.parseOptional(this.registryAccess(), tag.getCompound("Item"));
+		ItemStack itemStack = tag.read("Item", ItemStack.CODEC).orElse(ItemStack.EMPTY);
 		this.setItem(itemStack);
 	}
 }

@@ -7,7 +7,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.level.NaturalSpawner;
 import net.neoforged.neoforge.event.EventHooks;
@@ -23,7 +23,7 @@ import javax.annotation.Nullable;
  * structure/room spawner that places a single mini-boss and wants a hand-picked escort alongside it,
  * with no general "this mob type always gets companions" rule involved at all.
  *
- * <p>Every companion is finalized with {@link MobSpawnType#MOB_SUMMONED} — deliberately not
+ * <p>Every companion is finalized with {@link EntitySpawnReason#MOB_SUMMONED} — deliberately not
  * {@code NATURAL}, so a companion can never itself trigger the tag-driven auto-spawn path (that check
  * only fires on natural/egg/command spawns, never {@code MOB_SUMMONED}). Calling this method directly
  * carries the same guarantee: whatever a caller spawns through here is inert as far as the auto-spawn
@@ -61,12 +61,12 @@ public final class CompanionSpawner {
             if (!SpawnPlacements.isSpawnPositionOk(type, level, pos)) {
                 continue;
             }
-            Entity entity = type.create(level);
+            Entity entity = type.create(level, EntitySpawnReason.MOB_SUMMONED);
             if (!(entity instanceof Mob companion)) {
                 return null;
             }
-            companion.moveTo(x, owner.getY(), z, random.nextFloat() * 360.0F, 0.0F);
-            EventHooks.finalizeMobSpawn(companion, level, level.getCurrentDifficultyAt(pos), MobSpawnType.MOB_SUMMONED, null);
+            companion.snapTo(x, owner.getY(), z, random.nextFloat() * 360.0F, 0.0F);
+            EventHooks.finalizeMobSpawn(companion, level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.MOB_SUMMONED, null);
             level.addFreshEntityWithPassengers(companion);
             return companion;
         }

@@ -7,6 +7,7 @@ package mod.gottsch.neo.gmm.core.entity.monster.skeleton;
 
 
 
+import net.minecraft.server.level.ServerLevel;
 import javax.annotation.Nullable;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.level.block.state.BlockState;
@@ -25,8 +26,8 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -69,7 +70,7 @@ public class FrostSkeleton extends BowSkeleton {
     protected AbstractArrow getArrow(ItemStack itemStack, float power, @Nullable ItemStack weapon) {
         AbstractArrow arrow = super.getArrow(itemStack, power, weapon);
         if (arrow instanceof Arrow tippable) {
-            tippable.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 140, 1));
+            tippable.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 140, 1));
         }
         return arrow;
     }
@@ -78,10 +79,10 @@ public class FrostSkeleton extends BowSkeleton {
      * Melee chill: Slowness + a freeze shiver (the vanilla powder-snow freeze visual) on a landed hit.
      */
     @Override
-    public boolean doHurtTarget(Entity target) {
-        boolean hurt = super.doHurtTarget(target);
+    public boolean doHurtTarget(ServerLevel level, Entity target) {
+        boolean hurt = super.doHurtTarget(level, target);
         if (hurt && target instanceof LivingEntity living) {
-            living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1));
+            living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 100, 1));
             living.setTicksFrozen(living.getTicksFrozen() + 140);
         }
         return hurt;
@@ -103,7 +104,7 @@ public class FrostSkeleton extends BowSkeleton {
     @Override
     public void tick() {
         super.tick();
-        if (!this.level().isClientSide && this.isAlive()) {
+        if (!this.level().isClientSide() && this.isAlive()) {
             freezeWaterAround(this, this.level(), this.blockPosition(), 1);
         }
     }

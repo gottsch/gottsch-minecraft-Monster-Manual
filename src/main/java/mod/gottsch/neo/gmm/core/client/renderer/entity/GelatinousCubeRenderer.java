@@ -3,13 +3,9 @@ package mod.gottsch.neo.gmm.core.client.renderer.entity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import mod.gottsch.neo.gmm.core.GMM;
 import mod.gottsch.neo.gmm.core.entity.monster.GelatinousCube;
-import net.minecraft.client.model.SlimeModel;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.client.renderer.entity.layers.SlimeOuterLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 /**
@@ -24,21 +20,18 @@ import net.minecraft.util.Mth;
  *
  * @author Mark Gottschling on 7/7/2026
  */
-public class GelatinousCubeRenderer extends MobRenderer<GelatinousCube, SlimeModel<GelatinousCube>> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/gelatinous_cube.png");
+public class GelatinousCubeRenderer extends GMMSlimeRenderer<GelatinousCube> {
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/gelatinous_cube.png");
     // Big Slime (full-sized) renders at ~2.04 blocks; this keeps the cube well under that.
     private static final float BASE_SCALE = 2.2F;
 
     public GelatinousCubeRenderer(EntityRendererProvider.Context context) {
-        super(context, new SlimeModel<>(context.bakeLayer(ModelLayers.SLIME)), 0.25F * BASE_SCALE);
-        this.addLayer(new SlimeOuterLayer<>(this, context.getModelSet()));
+        super(context, 0.25F * BASE_SCALE);
     }
 
     @Override
-    public void render(GelatinousCube entity, float entityYaw, float partialTick,
-                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
-        this.shadowRadius = 0.25F * BASE_SCALE * entity.getSizeScale();
-        super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
+    protected float shadowRadius(GelatinousCube entity) {
+        return 0.25F * BASE_SCALE * entity.getSizeScale();
     }
 
     @Override
@@ -50,7 +43,7 @@ public class GelatinousCubeRenderer extends MobRenderer<GelatinousCube, SlimeMod
     }
 
     @Override
-    public ResourceLocation getTextureLocation(GelatinousCube entity) {
+    public Identifier getTextureLocation(GelatinousCube entity) {
         return TEXTURE;
     }
 }

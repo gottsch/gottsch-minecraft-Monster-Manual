@@ -12,7 +12,7 @@ import java.util.Optional;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.item.alchemy.PotionContents;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -37,11 +37,11 @@ import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.AreaEffectCloud;
-import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -173,7 +173,7 @@ public class Bloater extends GMMMonster {
     }
 
     private void burst() {
-        if (this.level().isClientSide || this.hasBurst || !this.burstsOnDeath()) {
+        if (this.level().isClientSide() || this.hasBurst || !this.burstsOnDeath()) {
             return;
         }
         this.hasBurst = true;
@@ -185,7 +185,7 @@ public class Bloater extends GMMMonster {
         cloud.setOwner(this);
         // 1.21: a cloud's colour comes from its PotionContents; the particle must be a
         // ColorParticleOption for setPotionContents to tint it (replaces 1.20.1's setFixedColor)
-        cloud.setParticle(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, FastColor.ARGB32.opaque(CLOUD_COLOR)));
+        cloud.setCustomParticle(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, ARGB.opaque(CLOUD_COLOR)));
         cloud.setRadius(radius);
         cloud.setDuration(duration);
         // shrink to nothing over its lifetime so it visibly dissipates rather than snapping off
@@ -198,9 +198,9 @@ public class Bloater extends GMMMonster {
             effects.add(new MobEffectInstance(MobEffects.HUNGER, this.poisonDuration(), 0));
         }
         if (this.appliesNausea()) {
-            effects.add(new MobEffectInstance(MobEffects.CONFUSION, this.poisonDuration(), 0));
+            effects.add(new MobEffectInstance(MobEffects.NAUSEA, this.poisonDuration(), 0));
         }
-        cloud.setPotionContents(new PotionContents(Optional.empty(), Optional.of(CLOUD_COLOR), effects));
+        cloud.setPotionContents(new PotionContents(Optional.empty(), Optional.of(CLOUD_COLOR), effects, Optional.empty()));
         this.level().addFreshEntity(cloud);
 
         if (this.launchesArms()) {
@@ -253,7 +253,7 @@ public class Bloater extends GMMMonster {
             this.igniteForSeconds(8);
         }
         // a faint miasma seeps off the bloated corpse so it reads as "plague" while still alive
-        if (this.level().isClientSide && this.random.nextInt(10) == 0) {
+        if (this.level().isClientSide() && this.random.nextInt(10) == 0) {
             this.level().addParticle(ParticleTypes.SPORE_BLOSSOM_AIR,
                     this.getRandomX(0.5D),
                     this.getY() + 0.2D + this.random.nextDouble() * 1.4D,

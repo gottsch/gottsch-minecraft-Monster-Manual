@@ -9,7 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,13 +20,13 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -158,7 +158,7 @@ public final class GMMClientCheck {
         if (ON && event.getEntity() instanceof StoneColossus colossus && !colossus.level().isClientSide()) {
             boolean slamming = colossus.isSlamming();
             if (slamming && !wasSlamming) {
-                SLAMS.add(colossus.getServer().getTickCount());
+                SLAMS.add(colossus.level().getServer().getTickCount());
             }
             wasSlamming = slamming;
         }
@@ -180,8 +180,8 @@ public final class GMMClientCheck {
         if (!ONLY.isEmpty()) {
             step(SETTLE, mc -> {
                 mc.options.hideGui = true;
-                command(mc, "gamerule doMobSpawning false");
-                command(mc, "gamerule doDaylightCycle false");
+                command(mc, "gamerule spawn_mobs false");
+                command(mc, "gamerule advance_time false");
             });
             if (ONLY.equals("wake")) {
                 wake();
@@ -195,10 +195,10 @@ public final class GMMClientCheck {
         step(SETTLE, mc -> {
             mc.options.hideGui = true;
             mc.options.setCameraType(CameraType.FIRST_PERSON);
-            command(mc, "gamerule doMobSpawning false");
-            command(mc, "gamerule doDaylightCycle false");
-            command(mc, "gamerule doWeatherCycle false");
-            command(mc, "gamerule doFireTick false");
+            command(mc, "gamerule spawn_mobs false");
+            command(mc, "gamerule advance_time false");
+            command(mc, "gamerule advance_weather false");
+            command(mc, "gamerule fire_spread_radius_around_player 0");
             command(mc, "difficulty normal");
         });
 
@@ -212,8 +212,27 @@ public final class GMMClientCheck {
                 night(mc);
                 spawn(mc, mob.name(), 0.5, Y, distance + 0.5, 160F, true);
             });
-            step(SETTLE, mc -> shoot(mc, "look_" + mob.name()));
+            step(SETTLE, mc -> {
+                shoot(mc, "look_" + mob.name());
+                // a mob that turned away from the camera after spawning shows up here
+                onServer(mc, player -> near(player, mob.name()).forEach(e -> GMMTest.LOGGER.info(
+                        "[clientcheck] facing {} yRot={} body={} head={}", mob.name(), e.getYRot(), e.yBodyRot, e.getYHeadRot())));
+            });
         }
+        // a vanilla mob, lit and placed the same way: the control for shadows and lighting
+        step(SETTLE, mc -> {
+            reset(mc, GameType.CREATIVE);
+            night(mc);
+            command(mc, "summon minecraft:zombie 0.5 " + Y + " 5.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[160f,0f]}");
+        });
+        step(SETTLE, mc -> shoot(mc, "look_vanilla_zombie"));
+        step(SETTLE, mc -> {
+            reset(mc, GameType.CREATIVE);
+            night(mc);
+            command(mc, "summon minecraft:skeleton 0.5 " + Y + " 5.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[160f,0f],"
+                    + "equipment:{mainhand:{id:\"minecraft:bow\",count:1}}}");
+        });
+        step(SETTLE, mc -> shoot(mc, "look_vanilla_skeleton"));
 
         // melee reach on the large mobs, and the Black Pudding's lash and tendril
         fight("minotaur", 5, "melee reach", hitBy("minotaur"));
@@ -316,7 +335,7 @@ public final class GMMClientCheck {
             report("healing hurts the wight", after >= 0 && after < wightHealth ? List.of()
                     : List.of("health " + wightHealth + " -> " + after));
             report("smite", smite(player));
-            report("wither ignores the undead", witherFriends(player.serverLevel()));
+            report("wither ignores the undead", witherFriends(player.level()));
         }));
 
         // the glowing particles: Burning Aura, Electric Spark, Oculus Orb, with other mobs behind them
@@ -344,7 +363,7 @@ public final class GMMClientCheck {
             night(mc);
             command(mc, "effect give @s resistance infinite 4 true");
             // the first suits to wake would otherwise knock the player out of the others' range
-            command(mc, "attribute @s minecraft:generic.knockback_resistance base set 1");
+            command(mc, "attribute @s minecraft:knockback_resistance base set 1");
             for (int i = 0; i < 6; i++) {
                 double angle = i * Math.PI / 3;
                 spawn(mc, "animated_armor", 0.5 + Math.sin(angle) * 3, Y, 0.5 + Math.cos(angle) * 3, 0F, false);
@@ -384,7 +403,7 @@ public final class GMMClientCheck {
             command(mc, "effect give @s saturation infinite 0 true");
             command(mc, "effect give @s regeneration infinite 4 true");
             // its fist would otherwise throw the player out of slam range
-            command(mc, "attribute @s minecraft:generic.knockback_resistance base set 1");
+            command(mc, "attribute @s minecraft:knockback_resistance base set 1");
             SLAMS.clear();
             wasSlamming = false;
             spawn(mc, "stone_colossus", 0.5, Y, 3.5, 180F, false);
@@ -446,11 +465,11 @@ public final class GMMClientCheck {
 
     /** Smite must add damage against a Wight and not against an Orc */
     private static List<String> smite(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         ItemStack sword = new ItemStack(Items.IRON_SWORD);
-        sword.enchant(level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.SMITE), 5);
-        Entity wight = GMMTestEntities.WIGHT.get().create(level);
-        Entity orc = GMMTestEntities.ORC.get().create(level);
+        sword.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SMITE), 5);
+        Entity wight = GMMTestEntities.WIGHT.get().create(level, EntitySpawnReason.COMMAND);
+        Entity orc = GMMTestEntities.ORC.get().create(level, EntitySpawnReason.COMMAND);
         float onWight = EnchantmentHelper.modifyDamage(level, sword, wight, player.damageSources().playerAttack(player), 6F);
         float onOrc = EnchantmentHelper.modifyDamage(level, sword, orc, player.damageSources().playerAttack(player), 6F);
         wight.discard();
@@ -464,9 +483,9 @@ public final class GMMClientCheck {
         int undead = 0;
         for (GMMTestEntities.MobEntry<?> mob : GMMTestEntities.MOBS) {
             EntityType<?> type = mob.type().get();
-            if (type.is(EntityTypeTags.UNDEAD)) {
+            if (type.builtInRegistryHolder().is(EntityTypeTags.UNDEAD)) {
                 undead++;
-                if (!type.is(EntityTypeTags.WITHER_FRIENDS)) {
+                if (!type.builtInRegistryHolder().is(EntityTypeTags.WITHER_FRIENDS)) {
                     problems.add(mob.name());
                 }
             }
@@ -492,7 +511,7 @@ public final class GMMClientCheck {
     private static void reset(Minecraft mc, GameType mode) {
         onServer(mc, player -> {
             List<Entity> others = new ArrayList<>();
-            player.serverLevel().getAllEntities().forEach(entity -> {
+            player.level().getAllEntities().forEach(entity -> {
                 if (!(entity instanceof ServerPlayer)) {
                     others.add(entity);
                 }
@@ -502,7 +521,7 @@ public final class GMMClientCheck {
         command(mc, "fill -12 " + Y + " -4 12 " + (Y + 3) + " 20 air replace fire");
         command(mc, "fill -8 " + (Y - 1) + " -4 8 " + (Y - 1) + " 12 grass_block replace dirt");
         command(mc, "effect clear @s");
-        command(mc, "attribute @s minecraft:generic.knockback_resistance base set 0");
+        command(mc, "attribute @s minecraft:knockback_resistance base set 0");
         command(mc, "gamemode " + mode.getName());
         command(mc, "tp @s 0.5 " + Y + " 0.5 0 12");
     }
@@ -513,15 +532,20 @@ public final class GMMClientCheck {
      */
     private static void spawn(Minecraft mc, String name, double x, double y, double z, float yaw, boolean still) {
         onServer(mc, player -> {
-            EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath(GMMTest.MOD_ID, name));
-            Entity entity = type.spawn(player.serverLevel(), BlockPos.containing(x, y, z), MobSpawnType.SPAWN_EGG);
-            if (entity instanceof Mob mob) {
-                mob.moveTo(x, y, z, yaw, 0F);
-                mob.setYHeadRot(yaw);
-                mob.setYBodyRot(yaw);
-                mob.setPersistenceRequired();
-                mob.setNoAi(still);
-            } else {
+            EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath(GMMTest.MOD_ID, name));
+            // place and turn the mob before it joins the world: type.spawn() gives it a random yaw, and a
+            // client that first sees it facing that way turns its body over ~25 ticks, so look shots
+            // caught some mobs (the Death Tyrant) side-on
+            Entity entity = type.spawn(player.level(), e -> {
+                e.snapTo(x, y, z, yaw, 0F);
+                if (e instanceof Mob mob) {
+                    mob.setYHeadRot(yaw);
+                    mob.setYBodyRot(yaw);
+                    mob.setPersistenceRequired();
+                    mob.setNoAi(still);
+                }
+            }, BlockPos.containing(x, y, z), EntitySpawnReason.SPAWN_ITEM_USE, false, false);
+            if (!(entity instanceof Mob)) {
                 GMMTest.LOGGER.error("[clientcheck] FAIL spawn {}", name);
             }
         });
@@ -550,7 +574,7 @@ public final class GMMClientCheck {
     }
 
     private static List<LivingEntity> near(ServerPlayer player, String name) {
-        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.fromNamespaceAndPath(GMMTest.MOD_ID, name));
+        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.fromNamespaceAndPath(GMMTest.MOD_ID, name));
         return player.level().getEntitiesOfClass(LivingEntity.class, new AABB(player.blockPosition()).inflate(24),
                 entity -> entity.getType() == type);
     }
@@ -565,8 +589,16 @@ public final class GMMClientCheck {
     }
 
     private static void command(Minecraft mc, String command) {
-        onServer(mc, player -> player.server.getCommands()
-                .performPrefixedCommand(player.createCommandSourceStack().withSuppressedOutput(), command));
+        onServer(mc, player -> {
+            var commands = mc.getSingleplayerServer().getCommands();
+            var source = player.createCommandSourceStack().withSuppressedOutput();
+            // output is suppressed, so a command that doesn't parse (a renamed game rule) would fail unseen
+            var parse = commands.getDispatcher().parse(command, source);
+            if (parse.getReader().canRead() || !parse.getExceptions().isEmpty()) {
+                GMMTest.LOGGER.error("[clientcheck] FAIL command doesn't parse: {}", command);
+            }
+            commands.performPrefixedCommand(source, command);
+        });
     }
 
     /** a line in the log for each check: PASS, or FAIL with what is wrong */
@@ -578,8 +610,8 @@ public final class GMMClientCheck {
         }
     }
 
-    private static void shoot(Minecraft mc, String name) {
-        Screenshot.grab(mc.gameDirectory, "gmm_" + name + ".png", mc.getMainRenderTarget(),
+    static void shoot(Minecraft mc, String name) {
+        Screenshot.grab(mc.gameDirectory, "gmm_" + name + ".png", mc.getMainRenderTarget(), 1,
                 message -> GMMTest.LOGGER.info("[clientcheck] {}", message.getString()));
     }
 
@@ -592,11 +624,9 @@ public final class GMMClientCheck {
                 GMMTest.LOGGER.warn("[clientcheck] can't delete the old world", e);
             }
         }
-        LevelSettings settings = new LevelSettings(WORLD, GameType.CREATIVE, false, Difficulty.NORMAL, true,
-                new GameRules(), WorldDataConfiguration.DEFAULT);
-        mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(0L, false, false),
-                registries -> registries.registryOrThrow(Registries.WORLD_PRESET)
-                        .getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
-                mc.screen);
+        LevelSettings settings = new LevelSettings(WORLD, GameType.CREATIVE,
+                new LevelSettings.DifficultySettings(Difficulty.NORMAL, false, false), true, WorldDataConfiguration.DEFAULT);
+        mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, SelectWorldScreen.TEST_OPTIONS,
+                WorldPresets::createFlatWorldDimensions, mc.screen);
     }
 }

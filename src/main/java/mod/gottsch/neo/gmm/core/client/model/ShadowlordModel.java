@@ -1,5 +1,7 @@
 package mod.gottsch.neo.gmm.core.client.model;
 
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import mod.gottsch.neo.gmm.core.client.renderer.state.GMMRenderState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mod.gottsch.neo.gmm.core.GMM;
@@ -11,8 +13,8 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.Mob;
@@ -25,9 +27,9 @@ import java.util.Random;
  * @author Mark Gottschling on 7/1/2026
  *
  */
-public class ShadowlordModel<T extends Mob> extends HumanoidModel<T> {
+public class ShadowlordModel<T extends Mob> extends HumanoidModel<GMMRenderState> {
 
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "shadowlord"), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, "shadowlord"), "main");
 
 	private final ModelPart frontRobes;
 	private final ModelPart backRobes;
@@ -57,7 +59,7 @@ public class ShadowlordModel<T extends Mob> extends HumanoidModel<T> {
 	protected Position leftArmPos;
 
 	public ShadowlordModel(ModelPart root) {
-		super(root, RenderType::entityTranslucentCull);
+		super(root, RenderTypes::entityTranslucent);
 
 		this.frontRobes = root.getChild("front_robes");
 		this.backRobes = root.getChild("back_robes");
@@ -101,6 +103,9 @@ public class ShadowlordModel<T extends Mob> extends HumanoidModel<T> {
 			robeSpeeds[i] = random.nextFloat(0.2F, 0.35F);
 			robeDirections[i] = random.nextInt() % 2 == 0 ? 1F: -1F;
 		}
+		GMMModels.drawOnly(root, head, body, leftArm, rightArm, frontRobes, backRobes, leftRobe, rightRobe, frontRightRobe, frontLeftRobe, backLeftRobe, backRightRobe);
+		// 1.21.1 never drew the hat; in 26.1 it is under the head
+		this.hat.visible = false;
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -157,7 +162,31 @@ public class ShadowlordModel<T extends Mob> extends HumanoidModel<T> {
 		return LayerDefinition.create(meshdefinition, 128, 128);
 	}
 
-	@Override
+    /** The state being drawn; set by {@link #setupAnim(GMMRenderState)}. */
+    protected GMMRenderState state;
+    /** 1.21.1's attack swing and riding flag, from the state. */
+    protected float attackTime;
+    protected boolean riding;
+
+    /**
+     * 26.1 poses a model from a render state. gmm's models still read the mob, which the state
+     * carries, so this hands the state's values to 1.21.1's {@code setupAnim}.
+     */
+    @Override
+    public void setupAnim(GMMRenderState state) {
+        this.state = state;
+        this.attackTime = state.attackTime;
+        this.riding = state.isPassenger;
+        this.resetPose();
+        T entity = state.entity();
+        this.prepareMobModel(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.partialTick);
+        this.setupAnim(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, state.yRot, state.xRot);
+    }
+
+    /** 1.21.1's hook before posing; nothing by default. */
+    protected void prepareMobModel(T entity, float limbSwing, float limbSwingAmount, float partialTick) {
+    }
+
 	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
 		// head
 		this.head.yRot = netHeadYaw * ((float)Math.PI / 180F);
@@ -201,7 +230,6 @@ public class ShadowlordModel<T extends Mob> extends HumanoidModel<T> {
 	/**
 	 * Need to override to prevent the movement in position of left arm when attacking.
 	 */
-	@Override
 	protected void setupAttackAnimation(T entity, float p_102859_) {
 		if (!(this.attackTime <= 0.0F)) {
 			HumanoidArm humanoidarm = this.getAttackArm(entity);
@@ -258,19 +286,4 @@ public class ShadowlordModel<T extends Mob> extends HumanoidModel<T> {
 		part.zRot += direction * (Mth.cos((age + offset) * speed) * radians + 0.05F);
 	}
 
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-		head.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		body.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		leftArm.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		rightArm.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		frontRobes.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		backRobes.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		leftRobe.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		rightRobe.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		frontRightRobe.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		frontLeftRobe.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		backLeftRobe.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		backRightRobe.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-	}
 }

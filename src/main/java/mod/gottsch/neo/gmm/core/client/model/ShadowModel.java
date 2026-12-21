@@ -1,5 +1,7 @@
 package mod.gottsch.neo.gmm.core.client.model;
 
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import mod.gottsch.neo.gmm.core.client.renderer.state.GMMRenderState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mod.gottsch.neo.gmm.core.GMM;
@@ -14,8 +16,8 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 
@@ -24,9 +26,9 @@ import net.minecraft.world.entity.Mob;
  *
  * @param <T>
  */
-public class ShadowModel<T extends Mob> extends HumanoidModel<T> {
+public class ShadowModel<T extends Mob> extends HumanoidModel<GMMRenderState> {
 
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "shadow_model"), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, "shadow_model"), "main");
 
 	public ModelPart leftHip;
 	public ModelPart rightHip;
@@ -37,7 +39,7 @@ public class ShadowModel<T extends Mob> extends HumanoidModel<T> {
 	protected Rotation leftHipRots;
 
 	public ShadowModel(ModelPart root) {
-		super(root, RenderType::entityTranslucentCull);
+		super(root, RenderTypes::entityTranslucent);
 
 		this.leftHip = leftLeg.getChild("leftHip");
 		this.rightHip = rightLeg.getChild("rightHip");
@@ -46,6 +48,9 @@ public class ShadowModel<T extends Mob> extends HumanoidModel<T> {
 		leftArmRots = new Rotation(this.leftArm);
 		rightHipRots = new Rotation(this.rightHip);
 		leftHipRots = new Rotation(this.leftHip);
+		GMMModels.drawOnly(root, head, body, leftArm, rightArm, rightLeg, leftLeg);
+		// 1.21.1 never drew the hat; in 26.1 it is under the head
+		this.hat.visible = false;
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -73,7 +78,31 @@ public class ShadowModel<T extends Mob> extends HumanoidModel<T> {
 		return LayerDefinition.create(meshdefinition, 64, 64);
 	}
 
-	@Override
+    /** The state being drawn; set by {@link #setupAnim(GMMRenderState)}. */
+    protected GMMRenderState state;
+    /** 1.21.1's attack swing and riding flag, from the state. */
+    protected float attackTime;
+    protected boolean riding;
+
+    /**
+     * 26.1 poses a model from a render state. gmm's models still read the mob, which the state
+     * carries, so this hands the state's values to 1.21.1's {@code setupAnim}.
+     */
+    @Override
+    public void setupAnim(GMMRenderState state) {
+        this.state = state;
+        this.attackTime = state.attackTime;
+        this.riding = state.isPassenger;
+        this.resetPose();
+        T entity = state.entity();
+        this.prepareMobModel(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.partialTick);
+        this.setupAnim(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, state.yRot, state.xRot);
+    }
+
+    /** 1.21.1's hook before posing; nothing by default. */
+    protected void prepareMobModel(T entity, float limbSwing, float limbSwingAmount, float partialTick) {
+    }
+
 	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
 		// head
 		this.head.yRot = netHeadYaw * ((float)Math.PI / 180F);
@@ -92,7 +121,7 @@ public class ShadowModel<T extends Mob> extends HumanoidModel<T> {
 		bobModelPart(this.rightHip, ageInTicks, 1.0F);
 		bobModelPart(this.leftHip, ageInTicks, -1.0F);
 
-		setupAttackAnimation(entity, ageInTicks);
+		setupAttackAnimation(this.state);
 	}
 
 	public void resetArm(ModelPart part, Rotation rotations) {
@@ -111,15 +140,5 @@ public class ShadowModel<T extends Mob> extends HumanoidModel<T> {
 		part.xRot += direction * (Mth.cos(age * /*0.09F*/ 0.15F) * 0.15F + 0.05F);
 	}
 
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-		head.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		body.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		leftArm.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		rightArm.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		rightLeg.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		leftLeg.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		// NOTE do not render hat
-	}
 
 }

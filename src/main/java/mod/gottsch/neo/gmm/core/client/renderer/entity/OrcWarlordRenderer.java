@@ -6,7 +6,7 @@ import mod.gottsch.neo.gmm.core.entity.monster.Orc;
 import mod.gottsch.neo.gmm.core.entity.monster.OrcWarlord;
 
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * The Orc Warlord: the orc rig at 1.2x, in the chief's colours.
@@ -24,8 +24,8 @@ import net.minecraft.resources.ResourceLocation;
  * @author Mark Gottschling on Sep 5, 2026
  */
 public class OrcWarlordRenderer extends OrcRenderer<OrcWarlord> {
-	private static final ResourceLocation TEXTURE =
-			ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/orc_warlord.png");
+	private static final Identifier TEXTURE =
+			Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/orc_warlord.png");
 
 	private static final float SCALE = 1.2F;
 
@@ -34,7 +34,7 @@ public class OrcWarlordRenderer extends OrcRenderer<OrcWarlord> {
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(Orc entity) {
+	public Identifier getTextureLocation(Orc entity) {
 		return TEXTURE;
 	}
 

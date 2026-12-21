@@ -8,7 +8,7 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Ported verbatim (geometry unchanged) from Treasure2's {@code VanillaChestMimicModel}.
@@ -16,7 +16,7 @@ import net.minecraft.resources.ResourceLocation;
  * @author Mark Gottschling on 7/8/2026 -- ported from Treasure2's VanillaChestMimicModel
  */
 public class VanillaChestMimicModel<T extends VanillaChestMimic> extends MimicModel<T> {
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "vanilla_chest_mimic"), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, "vanilla_chest_mimic"), "main");
 
 	private final ModelPart body;
 	private final ModelPart lid;
@@ -30,6 +30,7 @@ public class VanillaChestMimicModel<T extends VanillaChestMimic> extends MimicMo
 	private float bodyY;
 
 	public VanillaChestMimicModel(ModelPart root) {
+		super(root);
 		this.body = root.getChild("body");
 		this.lid = body.getChild("lid");
 		this.base = body.getChild("base");
@@ -40,6 +41,7 @@ public class VanillaChestMimicModel<T extends VanillaChestMimic> extends MimicMo
 		this.latch = base.getChild("latch");
 
 		bodyY = body.y;
+		GMMModels.drawOnly(root, body);
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -129,10 +131,6 @@ public class VanillaChestMimicModel<T extends VanillaChestMimic> extends MimicMo
 		tongue.xRot = timeSlice * -0.174533F;
 	}
 
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-		body.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-	}
 
 	@Override
 	public ModelPart getBody() {

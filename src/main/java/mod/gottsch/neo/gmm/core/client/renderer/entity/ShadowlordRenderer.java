@@ -8,7 +8,7 @@ import mod.gottsch.neo.gmm.core.entity.monster.Shadowlord;
 
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Generalized from Dungeon Denizens.
@@ -17,8 +17,8 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param <T>
  */
-public class ShadowlordRenderer<T extends Shadowlord> extends HumanoidMobRenderer<T, ShadowlordModel<T>> {
-	private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/shadowlord_2.png");
+public class ShadowlordRenderer<T extends Shadowlord> extends GMMHumanoidMobRenderer<T, ShadowlordModel<T>> {
+	private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/shadowlord_2.png");
 
 	private final float scale;
 
@@ -36,7 +36,7 @@ public class ShadowlordRenderer<T extends Shadowlord> extends HumanoidMobRendere
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(T entity) {
+	public Identifier getTextureLocation(T entity) {
 		return TEXTURE;
 	}
 }

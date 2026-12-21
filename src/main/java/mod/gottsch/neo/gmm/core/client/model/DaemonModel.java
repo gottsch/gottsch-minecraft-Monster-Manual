@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.client.model;
 
+import net.minecraft.world.entity.LivingEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
@@ -12,7 +13,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 
@@ -24,8 +25,8 @@ import java.util.Optional;
  *
  * @author Mark Gottschling on 7/1/2026
  */
-public class DaemonModel<T extends Entity> extends HumanlikeModel<T> {
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "daemon"), "main");
+public class DaemonModel<T extends LivingEntity> extends HumanlikeModel<T> {
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, "daemon"), "main");
 	private final ModelPart daemon;
 	private final ModelPart head;
 	private final ModelPart mouth;
@@ -46,6 +47,7 @@ public class DaemonModel<T extends Entity> extends HumanlikeModel<T> {
 	private float rightArmX;
 
 	public DaemonModel(ModelPart root) {
+		super(root);
 		this.daemon = root.getChild("daemon");
 		this.head = daemon.getChild("head");
 		this.mouth = head.getChild("mouth");
@@ -65,6 +67,7 @@ public class DaemonModel<T extends Entity> extends HumanlikeModel<T> {
 		upperBodyY = upperBody.y;
 		rightArmX = rightArm.x;
 		leftArmX = leftArm.x;
+		GMMModels.drawOnly(root, daemon);
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -176,7 +179,6 @@ public class DaemonModel<T extends Entity> extends HumanlikeModel<T> {
 		return LayerDefinition.create(meshdefinition, 128, 128);
 	}
 
-	@Override
 	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
 		// head
 		this.head.yRot = netHeadYaw * ((float)Math.PI / 180F);
@@ -248,10 +250,6 @@ public class DaemonModel<T extends Entity> extends HumanlikeModel<T> {
 		leftArm.zRot = -rightArm.zRot;
 	}
 
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
-		daemon.render(poseStack, buffer, packedLight, packedOverlay);
-	}
 
 	@Override
 	public Optional<ModelPart> getHead() {

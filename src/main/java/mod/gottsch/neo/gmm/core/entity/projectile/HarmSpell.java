@@ -20,12 +20,14 @@ package mod.gottsch.neo.gmm.core.entity.projectile;
 
 
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.damagesource.DamageSource;
 import mod.gottsch.neo.gmm.core.config.MobConfigHelper;
 import mod.gottsch.neo.gmm.core.damagesource.GMMDamageTypes;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -76,7 +78,7 @@ public class HarmSpell extends GMMHurtingProjectile implements ItemSupplier {
 	protected void onHit(HitResult hitResult) {
 		super.onHit(hitResult);
 		this.playSound(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 0.4F, 2.0F + this.random.nextFloat() * 0.4F);
-		if (!this.level().isClientSide) {
+		if (!this.level().isClientSide()) {
 			this.discard();
 		}
 	}
@@ -84,11 +86,11 @@ public class HarmSpell extends GMMHurtingProjectile implements ItemSupplier {
 	@Override
 	protected void onHitEntity(EntityHitResult hitResult) {
 		super.onHitEntity(hitResult);
-		if (!this.level().isClientSide) {
+		if (!this.level().isClientSide()) {
 			Entity target = hitResult.getEntity();
 			Entity ownerEntity = this.getOwner();
 			DamageSource damageSource = GMMDamageTypes.source(level(), GMMDamageTypes.HARM_SPELL, this, ownerEntity);
-			target.hurt(damageSource, (int) MobConfigHelper.get(this).number("damage", 6.0));
+			target.hurtOrSimulate(damageSource, (int) MobConfigHelper.get(this).number("damage", 6.0));
 			if (target instanceof LivingEntity) {
 				EnchantmentHelper.doPostAttackEffects((ServerLevel) this.level(), target, damageSource);
 			}
@@ -124,19 +126,19 @@ public class HarmSpell extends GMMHurtingProjectile implements ItemSupplier {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
+	public void addAdditionalSaveData(ValueOutput tag) {
 		super.addAdditionalSaveData(tag);
 		ItemStack itemstack = this.getItemRaw();
 		if (!itemstack.isEmpty()) {
-			tag.put("Item", itemstack.save(this.registryAccess()));
+			tag.store("Item", ItemStack.CODEC, itemstack);
 		}
 
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
+	public void readAdditionalSaveData(ValueInput tag) {
 		super.readAdditionalSaveData(tag);
-		ItemStack itemStack = ItemStack.parseOptional(this.registryAccess(), tag.getCompound("Item"));
+		ItemStack itemStack = tag.read("Item", ItemStack.CODEC).orElse(ItemStack.EMPTY);
 		this.setItem(itemStack);
 	}
 }

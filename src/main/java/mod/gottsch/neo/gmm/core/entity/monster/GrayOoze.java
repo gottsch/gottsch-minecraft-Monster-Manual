@@ -1,5 +1,8 @@
 package mod.gottsch.neo.gmm.core.entity.monster;
 
+import mod.gottsch.neo.gmm.core.util.SaveData;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import mod.gottsch.neo.gmm.core.config.MobConfigHelper;
 import mod.gottsch.neo.gmm.core.entity.ai.goal.target.SummonedOwnerTargetGoal;
 import mod.gottsch.neo.gmm.core.particle.GMMParticles;
@@ -20,7 +23,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -95,7 +98,7 @@ public class GrayOoze extends GMMMonster {
     /** Spawns already hidden, so it should already be facing a cardinal direction — see {@link #snapToCardinalFacing()}. */
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-                                         MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
+                                         EntitySpawnReason spawnType, @Nullable SpawnGroupData spawnGroupData) {
         spawnGroupData = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
         snapToCardinalFacing();
         return spawnGroupData;
@@ -131,8 +134,8 @@ public class GrayOoze extends GMMMonster {
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         if (!MobConfigHelper.get(this).flag("camouflage", true)) {
             setRevealProgress(1.0F);
             return;
@@ -165,8 +168,8 @@ public class GrayOoze extends GMMMonster {
 
     /** Being struck always blows its cover immediately — a disguise shouldn't feel unresponsive. */
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        boolean hurt = super.hurt(source, amount);
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        boolean hurt = super.hurtServer(level, source, amount);
         if (hurt) {
             this.quietTicks = 0;
             setRevealProgress(1.0F);
@@ -215,14 +218,14 @@ public class GrayOoze extends GMMMonster {
     }
 
     /**
-     * Unlike every other ooze here, this never calls {@code target.hurt(...)} — the attack is purely a
+     * Unlike every other ooze here, this never calls {@code target.hurtOrSimulate(...)} — the attack is purely a
      * heavy, throttled gear-corrosion touch with zero HP damage. Since that means no vanilla hurt
      * sound/red-flash ever happens, a successful corrosion instead gets its own sound + a burst of
      * stone-crumble particles at the target — otherwise there'd be no feedback at all that anything
      * happened.
      */
     @Override
-    public boolean doHurtTarget(Entity target) {
+    public boolean doHurtTarget(ServerLevel level, Entity target) {
         int cooldown = (int) MobConfigHelper.get(this).number("attackCooldown", DEFAULT_ATTACK_COOLDOWN);
         if (this.tickCount - this.lastAttackTick < cooldown) {
             return false;
@@ -265,7 +268,7 @@ public class GrayOoze extends GMMMonster {
 
     @Override
     public void aiStep() {
-        if (this.level().isClientSide && this.tickCount % 5 == 0 && isMoving()) {
+        if (this.level().isClientSide() && this.tickCount % 5 == 0 && isMoving()) {
             this.level().addParticle(GMMParticles.SLIME_TRAIL.get(),
                     this.getRandomX(0.4D),
                     this.getY() + 0.02D,
@@ -281,16 +284,16 @@ public class GrayOoze extends GMMMonster {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putFloat("RevealProgress", getRevealProgress());
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains("RevealProgress")) {
-            setRevealProgress(tag.getFloat("RevealProgress"));
+        if (SaveData.has(tag, "RevealProgress")) {
+            setRevealProgress(tag.getFloatOr("RevealProgress", 0.0F));
         }
     }
 

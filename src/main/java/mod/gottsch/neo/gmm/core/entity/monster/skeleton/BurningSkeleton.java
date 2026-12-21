@@ -142,12 +142,12 @@ public class BurningSkeleton extends GMMMonster {
      */
     private boolean canIgnite(LivingEntity entity) {
         return entity != this && entity.isAlive() && entity != this.getSummonedOwner()
-                && !this.isAlliedTo(entity) && !entity.getType().is(GMMTags.EntityTypes.BURNING_SKELETON_IGNITE_IMMUNE);
+                && !this.isAlliedTo(entity) && !entity.is(GMMTags.EntityTypes.BURNING_SKELETON_IGNITE_IMMUNE);
     }
 
     @Override
-    public boolean doHurtTarget(Entity target) {
-        boolean hurt = super.doHurtTarget(target);
+    public boolean doHurtTarget(ServerLevel level, Entity target) {
+        boolean hurt = super.doHurtTarget(level, target);
         if (hurt && ignitesOnHit() && target instanceof LivingEntity living) {
             living.igniteForSeconds(meleeFireSeconds());
         }
@@ -242,8 +242,8 @@ public class BurningSkeleton extends GMMMonster {
         return true;
     }
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         // ignite nearby creatures on the pulse interval (the matching visual telegraph is spawned
         // client-side in aiStep — see there)
         if (hasFlameAura() && this.tickCount % Math.max(1, auraInterval()) == 0
@@ -254,7 +254,7 @@ public class BurningSkeleton extends GMMMonster {
 
     @Override
     public void aiStep() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             // "aflame" wreath: flame + smoke clinging to the bones (Daemon idiom, but thinner — a
             // skeleton is a smaller frame than a Daemon). No real fire overlay — it's fire-immune and
             // never burns in sun, so the body texture stays visible.

@@ -19,6 +19,12 @@ package mod.gottsch.neo.gmm.core.entity.projectile;
 
 
 
+import java.util.List;
+import com.mojang.serialization.Codec;
+import mod.gottsch.neo.gmm.core.util.SaveData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.core.particles.ParticleOptions;
@@ -73,7 +79,7 @@ public abstract class GMMHurtingProjectile extends Projectile {
 	 * @param z
 	 */
 	public void init(LivingEntity owner, double x, double y, double z) {
-		this.moveTo(owner.getX(), owner.getY(), owner.getZ(), this.getYRot(), this.getXRot());
+		this.snapTo(owner.getX(), owner.getY(), owner.getZ(), this.getYRot(), this.getXRot());
 		this.reapplyPosition();
 		double d0 = Math.sqrt(x * x + y * y + z * z);
 		if (d0 != 0.0D) {
@@ -86,7 +92,7 @@ public abstract class GMMHurtingProjectile extends Projectile {
 	}
 
 	public void init(LivingEntity owner, double x, double y, double z, double x2, double y2, double z2) {
-		this.moveTo(x, y, z, this.getYRot(), this.getXRot());
+		this.snapTo(x, y, z, this.getYRot(), this.getXRot());
 		this.reapplyPosition();
 		double d0 = Math.sqrt(x2 * x2 + y2 * y2 + z2 * z2);
 		if (d0 != 0.0D) {
@@ -114,7 +120,7 @@ public abstract class GMMHurtingProjectile extends Projectile {
 	@Override
 	public void tick() {
 		Entity entity = this.getOwner();
-		if (this.level().isClientSide || (entity == null || !entity.isRemoved()) && this.level().hasChunkAt(this.blockPosition())) {
+		if (this.level().isClientSide() || (entity == null || !entity.isRemoved()) && this.level().hasChunkAt(this.blockPosition())) {
 			super.tick();
 			clientSideTick();
 		} else {
@@ -136,7 +142,7 @@ public abstract class GMMHurtingProjectile extends Projectile {
 			this.onHit(hitresult);
 		}
 
-		this.checkInsideBlocks();
+		this.applyEffectsFromBlocks();
 		Vec3 vec3 = this.getDeltaMovement();
 		double d0 = this.getX() + vec3.x;
 		double d1 = this.getY() + vec3.y;
@@ -179,25 +185,19 @@ public abstract class GMMHurtingProjectile extends Projectile {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
+	public void addAdditionalSaveData(ValueOutput tag) {
 		super.addAdditionalSaveData(tag);
-		tag.put(POWER_TAG, this.newDoubleList(new double[]{
-				this.xPower,
-				this.yPower,
-				this.zPower}));
+		tag.store(POWER_TAG, Codec.DOUBLE.listOf(), List.of(this.xPower, this.yPower, this.zPower));
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
+	public void readAdditionalSaveData(ValueInput tag) {
 		super.readAdditionalSaveData(tag);
-		if (tag.contains(POWER_TAG, 9)) {
-			ListTag listtag = tag.getList(POWER_TAG, 6);
-			if (listtag.size() == 3) {
-				this.xPower = listtag.getDouble(0);
-				this.yPower = listtag.getDouble(1);
-				this.zPower = listtag.getDouble(2);
-			}
-		}
+		tag.read(POWER_TAG, Codec.DOUBLE.listOf()).filter(list -> list.size() == 3).ifPresent(list -> {
+			this.xPower = list.get(0);
+			this.yPower = list.get(1);
+			this.zPower = list.get(2);
+		});
 
 	}
 	@Override
@@ -210,8 +210,8 @@ public abstract class GMMHurtingProjectile extends Projectile {
 	}
 
 	@Override
-	public boolean hurt(DamageSource damageSource, float amount) {
-		if (this.isInvulnerableTo(damageSource)) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
+		if (this.isInvulnerableToBase(damageSource)) {
 			return false;
 		} else {
 			this.markHurt();
@@ -240,9 +240,10 @@ public abstract class GMMHurtingProjectile extends Projectile {
 	@Override
 	public void recreateFromPacket(ClientboundAddEntityPacket packet) {
 		super.recreateFromPacket(packet);
-		double d0 = packet.getXa();
-		double d1 = packet.getYa();
-		double d2 = packet.getZa();
+		Vec3 movement = packet.getMovement();
+		double d0 = movement.x;
+		double d1 = movement.y;
+		double d2 = movement.z;
 		double d3 = Math.sqrt(d0 * d0 + d1 * d1 + d2 * d2);
 		if (d3 != 0.0D) {
 			this.xPower = d0 / d3 * 0.1D;

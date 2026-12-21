@@ -2,6 +2,9 @@ package mod.gottsch.neo.gmm.core.entity.monster;
 
 
 
+import mod.gottsch.neo.gmm.core.util.SaveData;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import mod.gottsch.neo.gmm.core.entity.ai.goal.ChargeAttackGoal;
@@ -17,7 +20,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -110,7 +113,8 @@ public class Minotaur extends GMMMonster implements IChargingMob {
     public Minotaur(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);
         // a minotaur carries its own weapon rather than scavenging; matches the Orc drop rate
-        Arrays.fill(this.handDropChances, 0.25F);
+        this.setDropChance(EquipmentSlot.MAINHAND, 0.25F);
+        this.setDropChance(EquipmentSlot.OFFHAND, 0.25F);
     }
 
     /**
@@ -164,7 +168,7 @@ public class Minotaur extends GMMMonster implements IChargingMob {
 
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-                                        MobSpawnType spawnType, @Nullable SpawnGroupData groupData) {
+                                        EntitySpawnReason spawnType, @Nullable SpawnGroupData groupData) {
         // super applies the gmm:mob_config attribute overrides and any companion pool
         groupData = super.finalizeSpawn(level, difficulty, spawnType, groupData);
         this.populateDefaultEquipmentSlots(level.getRandom(), difficulty);
@@ -190,16 +194,16 @@ public class Minotaur extends GMMMonster implements IChargingMob {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean(CHARGING_TAG, isCharging());
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains(CHARGING_TAG)) {
-            setCharging(tag.getBoolean(CHARGING_TAG));
+        if (SaveData.has(tag, CHARGING_TAG)) {
+            setCharging(tag.getBooleanOr(CHARGING_TAG, false));
         }
     }
 

@@ -21,7 +21,7 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -214,7 +214,7 @@ public class OrcWarlord extends Orc {
      */
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-                                        MobSpawnType spawnType, SpawnGroupData groupData) {
+                                        EntitySpawnReason spawnType, SpawnGroupData groupData) {
         SpawnGroupData data = super.finalizeSpawn(level, difficulty, spawnType, groupData);
         setData(ALL_APPAREL);
         return data;
@@ -231,7 +231,7 @@ public class OrcWarlord extends Orc {
     protected void populateDefaultEquipmentSlots(RandomSource randomSource, DifficultyInstance difficulty) {
         Optional<Item> weapon = BuiltInRegistries.ITEM.getRandomElementOf(GMMTags.Items.ORC_WARLORD_WEAPONS, this.random).map(Holder::value);
         if (weapon.isPresent()) {
-            this.handDropChances[EquipmentSlot.MAINHAND.getIndex()] = 0.15F;
+            this.setDropChance(EquipmentSlot.MAINHAND, 0.15F);
             this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(weapon.get()));
             return;
         }
@@ -254,8 +254,8 @@ public class OrcWarlord extends Orc {
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         if (rallies() && this.tickCount % Math.max(1, rallyInterval()) == 0
                 && this.level() instanceof ServerLevel serverLevel) {
             rally(serverLevel);
@@ -275,15 +275,15 @@ public class OrcWarlord extends Orc {
         List<Mob> allies = level.getEntitiesOfClass(Mob.class,
                 this.getBoundingBox().inflate(rallyRange()),
                 m -> m != this && m.isAlive()
-                        && m.getType().is(GMMTags.EntityTypes.ORC_WARLORD_RALLY_ALLIES));
+                        && m.is(GMMTags.EntityTypes.ORC_WARLORD_RALLY_ALLIES));
         if (allies.isEmpty()) {
             return;
         }
         int duration = rallyDuration();
         for (Mob ally : allies) {
             // ambient=false, visible=true, showIcon=false -- a battlefield buff, not a beacon aura
-            ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, duration, 0, false, true, false), this);
-            ally.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, duration, 0, false, true, false), this);
+            ally.addEffect(new MobEffectInstance(MobEffects.STRENGTH, duration, 0, false, true, false), this);
+            ally.addEffect(new MobEffectInstance(MobEffects.SPEED, duration, 0, false, true, false), this);
             level.sendParticles(ParticleTypes.ANGRY_VILLAGER,
                     ally.getX(), ally.getY(0.6D), ally.getZ(), 4, 0.25D, 0.4D, 0.25D, 0.0D);
         }

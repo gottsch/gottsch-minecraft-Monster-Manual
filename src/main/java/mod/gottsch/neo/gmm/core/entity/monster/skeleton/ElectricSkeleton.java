@@ -94,8 +94,8 @@ public class ElectricSkeleton extends GMMMonster {
     }
 
     @Override
-    public boolean doHurtTarget(Entity target) {
-        boolean hurt = super.doHurtTarget(target);
+    public boolean doHurtTarget(ServerLevel level, Entity target) {
+        boolean hurt = super.doHurtTarget(level, target);
         if (hurt && target instanceof LivingEntity living) {
             shock(living);
         }
@@ -104,7 +104,7 @@ public class ElectricSkeleton extends GMMMonster {
 
     /** A creature is "wet" (and so conducts extra) when it's in water or standing out in the rain. */
     private static boolean isWet(LivingEntity entity) {
-        return entity.isInWaterRainOrBubble();
+        return entity.isInWaterOrRain();
     }
 
     /**
@@ -119,7 +119,7 @@ public class ElectricSkeleton extends GMMMonster {
         }
         // water conducts: an extra jolt to the target we just bit
         if (bonusVsWet() && isWet(primary)) {
-            primary.hurt(this.damageSources().lightningBolt(), wetBonus());
+            primary.hurtOrSimulate(this.damageSources().lightningBolt(), wetBonus());
         }
         arc(serverLevel, this, primary);
         burst(serverLevel, primary);  // a scatter flare at the point of impact
@@ -139,7 +139,7 @@ public class ElectricSkeleton extends GMMMonster {
         for (int i = 0; i < hops; i++) {
             LivingEntity next = nearby.get(i);
             float damage = (bonusVsWet() && isWet(next)) ? chainDamage() + wetBonus() : chainDamage();
-            next.hurt(this.damageSources().lightningBolt(), damage);
+            next.hurtOrSimulate(this.damageSources().lightningBolt(), damage);
             arc(serverLevel, from, next);
             from = next;
         }
@@ -189,7 +189,7 @@ public class ElectricSkeleton extends GMMMonster {
             this.igniteForSeconds(8);
         }
         // a faint crackle of stored charge so it's identifiable while alive
-        if (this.level().isClientSide && this.random.nextInt(10) == 0) {
+        if (this.level().isClientSide() && this.random.nextInt(10) == 0) {
             this.level().addParticle(GMMParticles.ELECTRIC_SPARK.get(),
                     this.getRandomX(0.6D),
                     this.getY() + 0.1D + this.random.nextDouble() * 1.6D,

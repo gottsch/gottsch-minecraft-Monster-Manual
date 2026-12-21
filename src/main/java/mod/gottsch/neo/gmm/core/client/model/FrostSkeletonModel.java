@@ -6,7 +6,7 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Mob;
 
 /**
@@ -23,7 +23,7 @@ import net.minecraft.world.entity.Mob;
 public class FrostSkeletonModel<T extends Mob> extends SkeletonWarriorModel<T> {
 
     public static final ModelLayerLocation LAYER_LOCATION =
-            new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "frost_skeleton_model"), "main");
+            new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, "frost_skeleton_model"), "main");
 
     public FrostSkeletonModel(ModelPart root) {
         super(root);

@@ -1,10 +1,11 @@
 package mod.gottsch.neo.gmm.core.entity.monster.beholderkin;
 
+import net.minecraft.server.level.ServerLevel;
 import mod.gottsch.neo.gmm.core.entity.monster.GMMFlyingMonster;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.FlyingMob;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -26,7 +27,7 @@ import java.util.Random;
  */
 public abstract class Beholderkin extends GMMFlyingMonster {
 
-    public Beholderkin(EntityType<? extends FlyingMob> entityType, Level level) {
+    public Beholderkin(EntityType<? extends Mob> entityType, Level level) {
         super(entityType, level);
     }
 
@@ -115,7 +116,7 @@ public abstract class Beholderkin extends GMMFlyingMonster {
             if (cooldownCount >= cooldownTime) {
                 if (this.getAttackReachSqr(beholderkin.getTarget()) >= this.beholderkin.distanceToSqr(beholderkin.getTarget().getX(), beholderkin.getTarget().getY(), beholderkin.getTarget().getZ())
                         && this.beholderkin.hasLineOfSight(beholderkin.getTarget())) {
-                    this.beholderkin.doHurtTarget(beholderkin.getTarget());
+                    this.beholderkin.doHurtTarget((ServerLevel) this.beholderkin.level(), beholderkin.getTarget());
                     this.cooldownCount = 0;
                 }
             }
@@ -183,7 +184,7 @@ public abstract class Beholderkin extends GMMFlyingMonster {
             // find ground below mob. isAir() also covers cave air and void air, so this works
             // underground (== Blocks.AIR did not), and the minBuildHeight guard bounds the loop.
             double groundY = y;
-            int minY = beholderkin.level().getMinBuildHeight();
+            int minY = beholderkin.level().getMinY();
             while (groundY > minY && beholderkin.level().getBlockState(new BlockPos((int)x, (int)groundY, (int)z)).isAir()) {
                 groundY--;
             }

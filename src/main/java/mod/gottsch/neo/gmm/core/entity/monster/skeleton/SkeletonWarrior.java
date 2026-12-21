@@ -2,6 +2,7 @@ package mod.gottsch.neo.gmm.core.entity.monster.skeleton;
 
 
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import mod.gottsch.neo.gmm.core.config.MobConfig;
@@ -30,7 +31,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
@@ -121,9 +122,9 @@ public class SkeletonWarrior extends GMMMonster {
         /* NOTE setItemSlotAndDropWhenKilled() makes the entity persistent (not despawnable),
          * which we don't want for spawned equipment - so set drop chances directly. */
         if (slot.isArmor()) {
-            this.armorDropChances[slot.getIndex()] = 0.75F;
+            this.setDropChance(slot, 0.75F);
         } else {
-            this.handDropChances[slot.getIndex()] = 0.75F;
+            this.setDropChance(slot, 0.75F);
         }
         this.setItemSlot(slot, selectRandomEquipment(slot));
     }
@@ -154,7 +155,7 @@ public class SkeletonWarrior extends GMMMonster {
 
     @Nullable
     @Override
-    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor levelAccessor, @NotNull DifficultyInstance difficultyInstance, @NotNull MobSpawnType spawnType, @Nullable SpawnGroupData groupData) {
+    public SpawnGroupData finalizeSpawn(@NotNull ServerLevelAccessor levelAccessor, @NotNull DifficultyInstance difficultyInstance, @NotNull EntitySpawnReason spawnType, @Nullable SpawnGroupData groupData) {
         groupData = super.finalizeSpawn(levelAccessor, difficultyInstance, spawnType, groupData);
 
         RandomSource randomSource = levelAccessor.getRandom();
@@ -167,16 +168,16 @@ public class SkeletonWarrior extends GMMMonster {
     }
 
     @Override
-    public boolean wantsToPickUp(ItemStack stack) {
+    public boolean wantsToPickUp(ServerLevel level, ItemStack stack) {
         // any armor item, or a sword/axe
         EquipmentSlot slot = getEquipmentSlotForItem(stack);
         return EquipmentUtil.ARMOR_LIST.contains(slot)
-                || stack.getItem() instanceof SwordItem
+                || stack.is(ItemTags.SWORDS)
                 || stack.getItem() instanceof AxeItem;
     }
 
     @Override
-    public @NotNull ItemStack equipItemIfPossible(@NotNull ItemStack pickedUpStack) {
+    public @NotNull ItemStack equipItemIfPossible(ServerLevel level, @NotNull ItemStack pickedUpStack) {
         EquipmentSlot slot = getEquipmentSlotForItem(pickedUpStack);
         ItemStack currentEquipmentStack = this.getItemBySlot(slot);
         if (currentEquipmentStack.isEmpty()) {

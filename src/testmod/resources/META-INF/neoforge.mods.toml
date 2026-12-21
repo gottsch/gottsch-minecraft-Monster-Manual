@@ -1,5 +1,3 @@
-modLoader="javafml"
-loaderVersion="[1,)"
 license="GNU GPLv3"
 
 # Dev-only reference consumer for gmm. Loaded by the run configs; never packaged into the gmm jar.

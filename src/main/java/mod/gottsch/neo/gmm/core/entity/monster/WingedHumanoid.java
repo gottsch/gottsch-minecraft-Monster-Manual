@@ -79,7 +79,7 @@ public class WingedHumanoid extends GMMMonster implements IWingedHumanoid {
         GroundPathNavigation nav = new GroundPathNavigation(this, level);
         nav.setCanOpenDoors(false);
         nav.setCanFloat(true);
-        nav.setCanPassDoors(true);
+        nav.getNodeEvaluator().setCanPassDoors(true);
         return nav;
     }
 
@@ -87,7 +87,7 @@ public class WingedHumanoid extends GMMMonster implements IWingedHumanoid {
         FlyingPathNavigation nav = new FlyingPathNavigation(this, level);
         nav.setCanOpenDoors(false);
         nav.setCanFloat(true);
-        nav.setCanPassDoors(true);
+        nav.getNodeEvaluator().setCanPassDoors(true);
         return nav;
     }
 
@@ -184,7 +184,7 @@ public class WingedHumanoid extends GMMMonster implements IWingedHumanoid {
      * own vertical motion, which vanilla still counts as fall distance. Suppress it while airborne.
      */
     @Override
-    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+    public boolean causeFallDamage(double distance, float multiplier, DamageSource source) {
         if (isFlying()) {
             this.resetFallDistance();
             return false;
@@ -261,7 +261,7 @@ public class WingedHumanoid extends GMMMonster implements IWingedHumanoid {
                 break; // Found the ground level
             }
             currentPos.move(0, -1, 0);
-            if (currentPos.getY() < level.getMinBuildHeight()) {
+            if (currentPos.getY() < level.getMinY()) {
                 return null; // Reached bottom of world without finding ground
             }
         }

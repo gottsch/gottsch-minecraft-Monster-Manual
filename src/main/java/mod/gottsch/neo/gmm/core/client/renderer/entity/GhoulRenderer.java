@@ -8,14 +8,14 @@ import mod.gottsch.neo.gmm.core.client.model.GhoulModel;
 import mod.gottsch.neo.gmm.core.entity.monster.ghoul.Ghoul;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * @author Mark Gottschling on Apr 1, 2022
  *
  */
-public class GhoulRenderer<T extends Ghoul> extends MobRenderer<T, GhoulModel<T>> {
-	private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/ghoul.png");
+public class GhoulRenderer<T extends Ghoul> extends GMMMobRenderer<T, GhoulModel<T>> {
+	private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/ghoul.png");
 	
 	/**
 	 * 
@@ -26,7 +26,7 @@ public class GhoulRenderer<T extends Ghoul> extends MobRenderer<T, GhoulModel<T>
     }
 
      @Override
-    public ResourceLocation getTextureLocation(Ghoul entity) {
+    public Identifier getTextureLocation(Ghoul entity) {
         return TEXTURE;
     }
 }

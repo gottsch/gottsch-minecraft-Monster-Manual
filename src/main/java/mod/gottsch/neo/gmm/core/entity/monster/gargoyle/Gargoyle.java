@@ -78,7 +78,7 @@ public class Gargoyle extends WingedHumanoid {
             return false;
         }
         // immune to strong Slowness (closest thing to "Petrified")
-        if (effectInstance.getEffect() == MobEffects.MOVEMENT_SLOWDOWN && effectInstance.getAmplifier() >= 2) {
+        if (effectInstance.getEffect() == MobEffects.SLOWNESS && effectInstance.getAmplifier() >= 2) {
             return false;
         }
         return super.canBeAffected(effectInstance);

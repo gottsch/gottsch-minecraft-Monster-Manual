@@ -2,7 +2,7 @@ package mod.gottsch.neo.gmm.core.effect;
 
 import mod.gottsch.neo.gmm.core.GMM;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -35,7 +35,7 @@ public class GMMMobEffects {
             // MobEffect's constructor is protected (package-private-ish); the empty {} anonymous
             // subclass body is what lets a caller outside net.minecraft.world.effect invoke it.
             () -> new MobEffect(MobEffectCategory.HARMFUL, 0x4B3B47) {}
-                    .addAttributeModifier(Attributes.MAX_HEALTH, ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "effect.withered"),
+                    .addAttributeModifier(Attributes.MAX_HEALTH, Identifier.fromNamespaceAndPath(GMM.MOD_ID, "effect.withered"),
                             -2.0D, AttributeModifier.Operation.ADD_VALUE));
 
     /**
@@ -61,7 +61,7 @@ public class GMMMobEffects {
      */
     public static final DeferredHolder<MobEffect, MobEffect> PARALYZED = EFFECTS.register("paralyzed",
             () -> new MobEffect(MobEffectCategory.HARMFUL, 0x8B2FC9) {}
-                    .addAttributeModifier(Attributes.MOVEMENT_SPEED, ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "effect.paralyzed"),
+                    .addAttributeModifier(Attributes.MOVEMENT_SPEED, Identifier.fromNamespaceAndPath(GMM.MOD_ID, "effect.paralyzed"),
                             -1.0D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
     /**

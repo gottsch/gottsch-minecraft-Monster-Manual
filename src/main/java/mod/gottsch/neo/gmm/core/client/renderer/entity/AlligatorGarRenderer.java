@@ -6,16 +6,16 @@ import mod.gottsch.neo.gmm.core.client.model.AlligatorGarModel;
 import mod.gottsch.neo.gmm.core.entity.monster.AlligatorGar;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * @author Mark Gottschling on Apr 1, 2022
  *
  */
-public class AlligatorGarRenderer<T extends AlligatorGar> extends MobRenderer<T, AlligatorGarModel<T>> {
+public class AlligatorGarRenderer<T extends AlligatorGar> extends GMMMobRenderer<T, AlligatorGarModel<T>> {
 
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/alligator_gar.png");
-    private ResourceLocation texture = TEXTURE;
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/alligator_gar.png");
+    private Identifier texture = TEXTURE;
 
 	/**
 	 *
@@ -25,18 +25,18 @@ public class AlligatorGarRenderer<T extends AlligatorGar> extends MobRenderer<T,
         super(context, new AlligatorGarModel<>(context.bakeLayer(AlligatorGarModel.LAYER_LOCATION)), 0.1F);
     }
 
-    public AlligatorGarRenderer(EntityRendererProvider.Context context, ResourceLocation texture) {
+    public AlligatorGarRenderer(EntityRendererProvider.Context context, Identifier texture) {
         super(context, new AlligatorGarModel<>(context.bakeLayer(AlligatorGarModel.LAYER_LOCATION)), 0.1F);
         this.texture = texture;
     }
 
 
     @Override
-    public ResourceLocation getTextureLocation(AlligatorGar entity) {
+    public Identifier getTextureLocation(AlligatorGar entity) {
         return texture;
     }
 
-    public void setTexture(ResourceLocation texture) {
+    public void setTexture(Identifier texture) {
         this.texture = texture;
     }
 }

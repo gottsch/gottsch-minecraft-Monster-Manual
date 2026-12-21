@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.client.renderer.entity;
 
+import net.minecraft.client.renderer.entity.ArmorModelSet;
 import com.mojang.blaze3d.vertex.PoseStack;
 import mod.gottsch.neo.gmm.core.GMM;
 import mod.gottsch.neo.gmm.core.client.model.GraveZombieModel;
@@ -9,7 +10,7 @@ import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Renders the Grave Zombie on the vanilla {@link ModelLayers#ZOMBIE} rig (dirt-caked recolor texture,
@@ -20,15 +21,13 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @author Mark Gottschling on 7/8/2026
  */
-public class GraveZombieRenderer<T extends GraveZombie> extends HumanoidMobRenderer<T, GraveZombieModel<T>> {
-	private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/grave_zombie.png");
+public class GraveZombieRenderer<T extends GraveZombie> extends GMMHumanoidMobRenderer<T, GraveZombieModel<T>> {
+	private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/grave_zombie.png");
 
 	public GraveZombieRenderer(EntityRendererProvider.Context context) {
 		super(context, new GraveZombieModel<>(context.bakeLayer(ModelLayers.ZOMBIE)), 0.5F);
 		this.addLayer(
-				new HumanoidArmorLayer<>(this, new HumanoidModel<>(context.bakeLayer(ModelLayers.ZOMBIE_INNER_ARMOR)),
-						new HumanoidModel<>(context.bakeLayer(ModelLayers.ZOMBIE_OUTER_ARMOR)),
-						context.getModelManager()));
+				new HumanoidArmorLayer<>(this, ArmorModelSet.bake(ModelLayers.ZOMBIE_ARMOR, context.getModelSet(), HumanoidModel::new), context.getEquipmentRenderer()));
 	}
 
 	@Override
@@ -41,7 +40,7 @@ public class GraveZombieRenderer<T extends GraveZombie> extends HumanoidMobRende
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(T entity) {
+	public Identifier getTextureLocation(T entity) {
 		return TEXTURE;
 	}
 }

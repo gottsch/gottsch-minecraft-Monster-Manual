@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "gmmtest:item/spawn_egg",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 8019006
+      },
+      {
+        "type": "minecraft:constant",
+        "value": 4863265
+      }
+    ]
+  }
+}

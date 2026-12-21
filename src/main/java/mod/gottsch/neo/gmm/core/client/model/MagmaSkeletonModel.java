@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.client.model;
 
+import mod.gottsch.neo.gmm.core.client.renderer.state.GMMRenderState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mod.gottsch.neo.gmm.core.GMM;
@@ -11,7 +12,7 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
@@ -26,7 +27,7 @@ import net.minecraft.world.item.Items;
  * @author Mark Gottschling on Feb 4, 2024
  */
 public class MagmaSkeletonModel<T extends Mob> extends SkeletonWarriorModel<T> {
-    public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "magma_skeleton_model"), "main");
+    public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, "magma_skeleton_model"), "main");
 
     public ModelPart rightArm2;
     public ModelPart leftArm2;
@@ -65,7 +66,10 @@ public class MagmaSkeletonModel<T extends Mob> extends SkeletonWarriorModel<T> {
         rightArmPos2 = new Position(rightArm2);
         leftArmPos = new Position(leftArm);
         leftArmPos2 = new Position(leftArm2);
-     }
+		GMMModels.drawOnly(root, body, head, rightArm, leftArm, rightArm2, leftArm2, rightLeg, leftLeg);
+		// 1.21.1 never drew the hat; in 26.1 it is under the head
+		this.hat.visible = false;
+	}
 
     public static LayerDefinition createBodyLayer() {
         MeshDefinition meshdefinition = HumanoidModel.createMesh(CubeDeformation.NONE, 0.0F);
@@ -86,27 +90,26 @@ public class MagmaSkeletonModel<T extends Mob> extends SkeletonWarriorModel<T> {
         PartDefinition right_leg = partdefinition.addOrReplaceChild("right_leg", CubeListBuilder.create().texOffs(0, 16).addBox(-1.0F, 0.0F, -1.0F, 2.0F, 12.0F, 2.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-2.0F, 12.0F, 0.0F, 0.0F, 0.0F, 0.0349F));
         PartDefinition left_leg = partdefinition.addOrReplaceChild("left_leg", CubeListBuilder.create().texOffs(0, 16).mirror().addBox(-1.0F, 0.0F, -1.0F, 2.0F, 12.0F, 2.0F, new CubeDeformation(0.0F)).mirror(false), PartPose.offsetAndRotation(2.0F, 12.0F, 0.0F, 0.0F, 0.0F, -0.0349F));
 
-        PartDefinition hat = partdefinition.addOrReplaceChild("hat", CubeListBuilder.create().texOffs(32, 0).addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, new CubeDeformation(0.5F)), PartPose.offset(0.0F, 0.0F, 0.0F));
+        PartDefinition hat = partdefinition.getChild("head").addOrReplaceChild("hat", CubeListBuilder.create().texOffs(32, 0).addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, new CubeDeformation(0.5F)), PartPose.offset(0.0F, 0.0F, 0.0F));
 
         return LayerDefinition.create(meshdefinition, 64, 32);
     }
 
     @Override
     public void prepareMobModel(T entity, float p_103794_, float p_103795_, float p_103796_) {
-        this.rightArmPose = HumanoidModel.ArmPose.EMPTY;
-        this.leftArmPose = HumanoidModel.ArmPose.EMPTY;
+        this.state.rightArmPose = HumanoidModel.ArmPose.EMPTY;
+        this.state.leftArmPose = HumanoidModel.ArmPose.EMPTY;
         ItemStack itemstack = entity.getItemInHand(InteractionHand.MAIN_HAND);
         if (itemstack.is(Items.BOW) && entity.isAggressive()) {
             if (entity.getMainArm() == HumanoidArm.RIGHT) {
-                this.rightArmPose = HumanoidModel.ArmPose.BOW_AND_ARROW;
+                this.state.rightArmPose = HumanoidModel.ArmPose.BOW_AND_ARROW;
             } else {
-                this.leftArmPose = HumanoidModel.ArmPose.BOW_AND_ARROW;
+                this.state.leftArmPose = HumanoidModel.ArmPose.BOW_AND_ARROW;
             }
         }
         super.prepareMobModel(entity, p_103794_, p_103795_, p_103796_);
     }
 
-    @Override
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         // head
         this.head.yRot = netHeadYaw * ((float)Math.PI / 180F);
@@ -141,7 +144,7 @@ public class MagmaSkeletonModel<T extends Mob> extends SkeletonWarriorModel<T> {
         AnimationUtils.bobArms(this.rightArm2, this.leftArm2, ageInTicks + 180);
 
         if ((itemStack.isEmpty() || !itemStack.is(Items.BOW))) {
-            setupAttackAnimation(entity, ageInTicks);
+            setupAttackAnimation(this.state);
         } else if (itemStack.is(Items.BOW)) {
              if (entity.isAggressive()) {
                  poseRightArm(entity);
@@ -188,7 +191,7 @@ public class MagmaSkeletonModel<T extends Mob> extends SkeletonWarriorModel<T> {
 
     // TODO abstract out to a common skeleton/bow holding model
     private void poseRightArm(T entity) {
-        switch (this.rightArmPose) {
+        switch (this.state.rightArmPose) {
             case BOW_AND_ARROW:
                 this.rightArm.yRot = -0.1F + this.head.yRot;
                 this.leftArm2.yRot = 0.1F + this.head.yRot + 0.4F;
@@ -196,7 +199,7 @@ public class MagmaSkeletonModel<T extends Mob> extends SkeletonWarriorModel<T> {
                 this.leftArm2.xRot = (-(float)Math.PI / 2F) + this.head.xRot;
                 break;
             default:
-                this.rightArmPose.applyTransform(this, entity, net.minecraft.world.entity.HumanoidArm.RIGHT);
+                this.state.rightArmPose.applyTransform(this, this.state, net.minecraft.world.entity.HumanoidArm.RIGHT);
         }
     }
 
@@ -213,21 +216,9 @@ public class MagmaSkeletonModel<T extends Mob> extends SkeletonWarriorModel<T> {
         leftArm2.y = leftArmPos2.y() + yAdjustment;
     }
 
-    @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-        // don't render the hat
-        body.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-        head.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-        rightArm.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-        leftArm.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-        rightArm2.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-        leftArm2.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-        rightLeg.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-        leftLeg.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-    }
 
     @Override
-    public void translateToHand(HumanoidArm arm, PoseStack poseStack) {
+    public void translateToHand(GMMRenderState state, HumanoidArm arm, PoseStack poseStack) {
         float xAdjust = arm == HumanoidArm.RIGHT ? 1.55F : -3F; //(-3 for pose2)
         float zAdjust = arm == HumanoidArm.RIGHT ? 0F : 3F; //(3 for pose2)
         float yAdjust = arm == HumanoidArm.RIGHT ? 0F : -1F; //(-1 for pose2)

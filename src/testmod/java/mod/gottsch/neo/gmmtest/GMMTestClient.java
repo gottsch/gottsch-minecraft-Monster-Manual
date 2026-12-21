@@ -5,7 +5,7 @@ import mod.gottsch.neo.gmm.core.client.model.*;
 import mod.gottsch.neo.gmm.core.client.renderer.entity.*;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.neoforged.api.distmarker.Dist;
@@ -26,11 +26,11 @@ import java.util.stream.Stream;
  * registering, every type in {@link GMMTestEntities} is checked for a renderer and the client refuses
  * to start if any is missing.
  */
-@EventBusSubscriber(modid = GMMTest.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@EventBusSubscriber(modid = GMMTest.MOD_ID, value = Dist.CLIENT)
 public final class GMMTestClient {
 
-    private static final ResourceLocation GIANT_LEECH_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/giant_leech.png");
+    private static final Identifier GIANT_LEECH_TEXTURE =
+            Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/giant_leech.png");
 
     private GMMTestClient() { }
 

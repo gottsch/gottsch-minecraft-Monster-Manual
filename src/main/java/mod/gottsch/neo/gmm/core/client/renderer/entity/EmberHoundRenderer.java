@@ -17,6 +17,8 @@
  */
 package mod.gottsch.neo.gmm.core.client.renderer.entity;
 
+import net.minecraft.util.ARGB;
+import mod.gottsch.neo.gmm.core.client.renderer.state.GMMRenderState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import mod.gottsch.neo.gmm.core.GMM;
 import mod.gottsch.neo.gmm.core.client.model.EmberHoundModel;
@@ -24,7 +26,7 @@ import mod.gottsch.neo.gmm.core.entity.monster.EmberHound;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Renders the Ember Hound full-bright (it is made of fire, like a Blaze), with Mage Flame's texture.
@@ -32,9 +34,9 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @author Mark Gottschling on 11/02/2026
  */
-public class EmberHoundRenderer<T extends EmberHound> extends MobRenderer<T, EmberHoundModel<T>> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/ember_hound.png");
-    private ResourceLocation texture = TEXTURE;
+public class EmberHoundRenderer<T extends EmberHound> extends GMMMobRenderer<T, EmberHoundModel<T>> {
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/ember_hound.png");
+    private Identifier texture = TEXTURE;
     private float scale = 1.0F;
 
     public EmberHoundRenderer(EntityRendererProvider.Context context) {
@@ -46,12 +48,12 @@ public class EmberHoundRenderer<T extends EmberHound> extends MobRenderer<T, Emb
         this.scale = scale;
     }
 
-    public EmberHoundRenderer(EntityRendererProvider.Context context, ResourceLocation texture) {
+    public EmberHoundRenderer(EntityRendererProvider.Context context, Identifier texture) {
         this(context);
         this.texture = texture;
     }
 
-    public EmberHoundRenderer(EntityRendererProvider.Context context, ResourceLocation texture, float scale) {
+    public EmberHoundRenderer(EntityRendererProvider.Context context, Identifier texture, float scale) {
         this(context, texture);
         this.scale = scale;
     }
@@ -61,6 +63,16 @@ public class EmberHoundRenderer<T extends EmberHound> extends MobRenderer<T, Emb
         pose.scale(this.scale, this.scale, this.scale);
     }
 
+    /** A doused hound is drawn darker. 1.21.1 did this in the model; 26.1 tints from the renderer. */
+    @Override
+    protected int getModelTint(GMMRenderState state) {
+        if (state.entity instanceof EmberHound hound && hound.isDoused()) {
+            float tint = EmberHoundModel.DOUSED_TINT;
+            return ARGB.colorFromFloat(1.0F, tint, tint, tint);
+        }
+        return -1;
+    }
+
     /** Full-bright while it burns; a doused hound takes the world's light like any other mob. */
     @Override
     protected int getBlockLightLevel(T mob, BlockPos pos) {
@@ -68,7 +80,7 @@ public class EmberHoundRenderer<T extends EmberHound> extends MobRenderer<T, Emb
     }
 
     @Override
-    public ResourceLocation getTextureLocation(T entity) {
+    public Identifier getTextureLocation(T entity) {
         return texture;
     }
 }

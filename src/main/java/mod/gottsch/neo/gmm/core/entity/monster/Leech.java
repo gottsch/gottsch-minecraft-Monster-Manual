@@ -1,5 +1,13 @@
 package mod.gottsch.neo.gmm.core.entity.monster;
 
+import mod.gottsch.neo.gmm.core.util.LegacyMobData;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.world.entity.InterpolationHandler;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import mod.gottsch.neo.gmm.core.config.MobConfig;
 import mod.gottsch.neo.gmm.core.config.MobConfigHelper;
 import mod.gottsch.neo.gmm.core.damagesource.GMMDamageTypes;
@@ -33,9 +41,8 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RandomSwimmingGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
-import net.minecraft.world.entity.animal.WaterAnimal;
+import net.minecraft.world.entity.animal.fish.WaterAnimal;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.PathType;
@@ -141,6 +148,8 @@ public class Leech extends WaterAnimal {
 
     @Nullable
     private UUID victimUUID;
+    /** Takes the server's position updates while attached; see {@link #getInterpolation()}. */
+    private final InterpolationHandler ignoredMoves = new InterpolationHandler(this);
     private int feedTicks;
     /** After falling off fed, ticks during which it will not attach again. Also reused as the bounce/throw cooldown. */
     private int satedTicks;
@@ -152,7 +161,7 @@ public class Leech extends WaterAnimal {
         this.setPathfindingMalus(PathType.WALKABLE, -1.0F);
         this.setPathfindingMalus(PathType.OPEN, -1.0F);
         this.setPathfindingMalus(PathType.LAVA, -1.0F);
-        this.setPathfindingMalus(PathType.DAMAGE_FIRE, -1.0F);
+        this.setPathfindingMalus(PathType.FIRE, -1.0F);
         this.setPathfindingMalus(PathType.WATER_BORDER, 10.0F);
         this.setPathfindingMalus(PathType.WATER, 0.0F);
     }
@@ -206,7 +215,7 @@ public class Leech extends WaterAnimal {
             }
         });
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
-                player -> player.isInWater() && this.satedTicks <= 0));
+                (player, level) -> player.isInWater() && this.satedTicks <= 0));
         this.goalSelector.addGoal(5, new RandomSwimmingGoal(this, 1.0D, 40));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
     }
@@ -282,11 +291,11 @@ public class Leech extends WaterAnimal {
     // ------------------------------------------------------------------------------------------------
 
     public boolean isAttached() {
-        return this.level().isClientSide ? this.entityData.get(VICTIM_ID) >= 0 : this.victimUUID != null;
+        return this.level().isClientSide() ? this.entityData.get(VICTIM_ID) >= 0 : this.victimUUID != null;
     }
 
     public boolean isAttachedTo(Entity entity) {
-        return entity != null && (this.level().isClientSide
+        return entity != null && (this.level().isClientSide()
                 ? this.entityData.get(VICTIM_ID) == entity.getId()
                 : entity.getUUID().equals(this.victimUUID));
     }
@@ -294,7 +303,7 @@ public class Leech extends WaterAnimal {
     /** The victim, if it is loaded on this side. */
     @Nullable
     public LivingEntity getVictim() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             int id = this.entityData.get(VICTIM_ID);
             return id >= 0 && this.level().getEntity(id) instanceof LivingEntity living ? living : null;
         }
@@ -360,7 +369,7 @@ public class Leech extends WaterAnimal {
      * armour pushes the leech away and puts it on a short cooldown.
      */
     public boolean tryAttach(Player player) {
-        if (this.level().isClientSide || isAttached() || this.satedTicks > 0
+        if (this.level().isClientSide() || isAttached() || this.satedTicks > 0
                 || player.isCreative() || player.isSpectator() || !player.isAlive()) {
             return false;
         }
@@ -387,20 +396,28 @@ public class Leech extends WaterAnimal {
         }
         if (onVictim.isEmpty()) {
             // the one-time how-to, so the counterplay is discoverable without a wiki
-            player.displayClientMessage(Component.translatable("message.gmm.leech.attached"), true);
+            player.sendOverlayMessage(Component.translatable("message.gmm.leech.attached"));
         }
         attach(player, socket);
         return true;
     }
 
     private boolean bouncesOff(ItemStack leggings) {
-        if (!(leggings.getItem() instanceof ArmorItem armor)) {
+        // 26.1 has no ArmorItem: the leggings' armor points are an attribute modifier on the legs
+        double[] defense = {0.0D};
+        leggings.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY)
+                .forEach(EquipmentSlot.LEGS, (attribute, modifier) -> {
+                    if (attribute.is(Attributes.ARMOR) && modifier.operation() == AttributeModifier.Operation.ADD_VALUE) {
+                        defense[0] += modifier.amount();
+                    }
+                });
+        if (defense[0] <= 0.0D) {
             return false;
         }
         // iron leggings are 5; chainmail 4, gold 3, leather 2
         double threshold = config().number("armorThreshold", 5.0D);
         double chance = config().number("armorBounceChance", 0.8D);
-        return armor.getDefense() >= threshold && this.random.nextDouble() < chance;
+        return defense[0] >= threshold && this.random.nextDouble() < chance;
     }
 
     private void attach(LivingEntity victim, int socket) {
@@ -453,7 +470,9 @@ public class Leech extends WaterAnimal {
                             getX(), getY(), getZ(), 6, 0.1D, 0.1D, 0.1D, 0.01D);
                 }
                 this.playSound(SoundEvents.FIRE_EXTINGUISH, 0.7F, 1.6F);
-                this.kill();
+                if (this.level() instanceof ServerLevel serverLevel) {
+                    this.kill(serverLevel);
+                }
             }
             case RIPPED, PULLED -> {
                 this.satedTicks = (int) config().number("reattachCooldown", 100);
@@ -510,7 +529,7 @@ public class Leech extends WaterAnimal {
             this.setYRot(victim.yBodyRot);
             this.yBodyRot = victim.yBodyRot;
         }
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             serverAttachedTick(victim);
         }
     }
@@ -550,7 +569,7 @@ public class Leech extends WaterAnimal {
         double drain = config().number("drainAmount", isGiant() ? 1.0D : 0.0D);
         int drainInterval = Math.max(1, (int) config().number("drainInterval", 80));
         if (drain > 0.0D && this.feedTicks % drainInterval == 0) {
-            victim.hurt(GMMDamageTypes.source(this.level(), GMMDamageTypes.LEECH_DRAIN, this, this), (float) drain);
+            victim.hurtOrSimulate(GMMDamageTypes.source(this.level(), GMMDamageTypes.LEECH_DRAIN, this, this), (float) drain);
         }
         // offset by entity id so a cluster does not renew in the same tick
         if ((this.feedTicks + this.getId()) % EFFECT_INTERVAL == 0) {
@@ -566,7 +585,7 @@ public class Leech extends WaterAnimal {
         victim.addEffect(new MobEffectInstance(GMMMobEffects.LEECHED, EFFECT_DURATION, count - 1,
                 false, false, true), this);
         if (config().flag("slows", isGiant())) {
-            victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, EFFECT_DURATION, 0,
+            victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, EFFECT_DURATION, 0,
                     false, false, true), this);
         }
     }
@@ -574,7 +593,7 @@ public class Leech extends WaterAnimal {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (this.level().isClientSide || isAttached()) {
+        if (this.level().isClientSide() || isAttached()) {
             return;
         }
         if (this.satedTicks > 0) {
@@ -597,21 +616,22 @@ public class Leech extends WaterAnimal {
 
     /** Attached leeches are carried out of the water and must not suffocate in air. */
     @Override
-    protected void handleAirSupply(int air) {
+    protected void handleAirSupply(ServerLevel level, int air) {
         if (isAttached()) {
             this.setAirSupply(this.getMaxAirSupply());
             return;
         }
-        super.handleAirSupply(air);
+        super.handleAirSupply(level, air);
     }
 
-    /** The client places an attached leech itself; the server's position updates would only fight it. */
+    /**
+     * The client places an attached leech itself; the server's position updates would only fight it.
+     * 26.1 routes those updates through the entity's interpolation handler, so while attached they go
+     * to a spare one that nothing ticks.
+     */
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
-        if (isAttached()) {
-            return;
-        }
-        super.lerpTo(x, y, z, yRot, xRot, steps);
+    public InterpolationHandler getInterpolation() {
+        return isAttached() ? this.ignoredMoves : super.getInterpolation();
     }
 
     @Override
@@ -627,7 +647,7 @@ public class Leech extends WaterAnimal {
     }
 
     @Override
-    public boolean canBeCollidedWith() {
+    public boolean canBeCollidedWith(@Nullable Entity other) {
         return false;
     }
 
@@ -650,11 +670,11 @@ public class Leech extends WaterAnimal {
      * player can: one punch kills a small leech.
      */
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (isAttached() && source.getEntity() != null && isAttachedTo(source.getEntity())) {
             return false;
         }
-        return super.hurt(source, amount);
+        return super.hurtServer(level, source, amount);
     }
 
     @Override
@@ -678,10 +698,10 @@ public class Leech extends WaterAnimal {
     // ------------------------------------------------------------------------------------------------
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         if (this.victimUUID != null) {
-            tag.putUUID(VICTIM_TAG, this.victimUUID);
+            tag.store(VICTIM_TAG, UUIDUtil.CODEC, this.victimUUID);
             tag.putByte(SOCKET_TAG, (byte) getSocket());
         }
         tag.putInt(FEED_TICKS_TAG, this.feedTicks);
@@ -689,14 +709,16 @@ public class Leech extends WaterAnimal {
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        this.feedTicks = tag.getInt(FEED_TICKS_TAG);
-        this.satedTicks = tag.getInt(SATED_TICKS_TAG);
-        if (tag.hasUUID(VICTIM_TAG)) {
+        LegacyMobData.upgrade(this, tag);
+        this.feedTicks = tag.getIntOr(FEED_TICKS_TAG, 0);
+        this.satedTicks = tag.getIntOr(SATED_TICKS_TAG, 0);
+        java.util.Optional<UUID> victim = tag.read(VICTIM_TAG, UUIDUtil.CODEC);
+        if (victim.isPresent()) {
             // the victim's entity id is unknown until it is found again; tick() resolves it or gives up
-            this.victimUUID = tag.getUUID(VICTIM_TAG);
-            this.entityData.set(SOCKET, tag.getByte(SOCKET_TAG));
+            this.victimUUID = victim.get();
+            this.entityData.set(SOCKET, tag.getByteOr(SOCKET_TAG, (byte) 0));
             startAttachedPhysics();
         }
     }
@@ -704,7 +726,7 @@ public class Leech extends WaterAnimal {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (VICTIM_ID.equals(key) && this.level().isClientSide) {
+        if (VICTIM_ID.equals(key) && this.level().isClientSide()) {
             if (isAttached()) {
                 startAttachedPhysics();
             } else {

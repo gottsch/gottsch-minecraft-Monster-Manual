@@ -2,13 +2,9 @@ package mod.gottsch.neo.gmm.core.client.renderer.entity.layer;
 
 import mod.gottsch.neo.gmm.core.GMM;
 import mod.gottsch.neo.gmm.core.client.model.DaemonModel;
-import net.minecraft.client.renderer.RenderType;
+import mod.gottsch.neo.gmm.core.client.renderer.state.GMMRenderState;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
-import net.minecraft.client.renderer.entity.layers.EyesLayer;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.Entity;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.resources.Identifier;
 
 /**
  * Generalized from Dungeon Denizens.
@@ -18,16 +14,10 @@ import net.neoforged.api.distmarker.OnlyIn;
  * @param <T>
  * @param <M>
  */
-@OnlyIn(Dist.CLIENT)
-public class DaemonEyeLayer<T extends Entity, M extends DaemonModel<T>> extends EyesLayer<T, M> {
-	private static final RenderType EYES = RenderType.eyes(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID,"textures/entity/layer/daemon_eyes.png"));
+public class DaemonEyeLayer<M extends DaemonModel<?>> extends GMMEyesLayer<M> {
+	private static final Identifier EYES = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/layer/daemon_eyes.png");
 
-	public DaemonEyeLayer(RenderLayerParent<T, M> layer) {
-		super(layer);
+	public DaemonEyeLayer(RenderLayerParent<GMMRenderState, M> layer) {
+		super(layer, EYES, GMMEyesLayer.FULL_BRIGHT, -1);
 	}
-
-	public RenderType renderType() {
-		return EYES;
-	}
-
 }

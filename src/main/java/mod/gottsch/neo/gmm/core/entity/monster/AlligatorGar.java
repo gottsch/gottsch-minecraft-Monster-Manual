@@ -1,5 +1,7 @@
 package mod.gottsch.neo.gmm.core.entity.monster;
 
+import net.minecraft.world.level.storage.ValueInput;
+import mod.gottsch.neo.gmm.core.util.LegacyMobData;
 import mod.gottsch.neo.gmm.core.entity.ai.goal.ReturnToWaterGoal;
 import mod.gottsch.neo.gmm.core.entity.ai.navigation.FishPathNavigation;
 import net.minecraft.sounds.SoundEvent;
@@ -17,7 +19,7 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RandomSwimmingGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
-import net.minecraft.world.entity.animal.WaterAnimal;
+import net.minecraft.world.entity.animal.fish.WaterAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.PathType;
@@ -39,7 +41,7 @@ public class AlligatorGar extends WaterAnimal {
         this.setPathfindingMalus(PathType.WALKABLE, -1.0F);
         this.setPathfindingMalus(PathType.OPEN, -1.0F);
         this.setPathfindingMalus(PathType.LAVA, -1.0F);
-        this.setPathfindingMalus(PathType.DAMAGE_FIRE, -1.0F);
+        this.setPathfindingMalus(PathType.FIRE, -1.0F);
         // optional: ensure water is favorable
         this.setPathfindingMalus(PathType.WATER_BORDER, 10.0F);
         this.setPathfindingMalus(PathType.WATER, 0.0F);
@@ -127,5 +129,11 @@ public class AlligatorGar extends WaterAnimal {
 
     protected SoundEvent getFlopSound() {
         return SoundEvents.SALMON_FLOP;
+    }
+
+    @Override
+    public void readAdditionalSaveData(ValueInput tag) {
+        super.readAdditionalSaveData(tag);
+        LegacyMobData.upgrade(this, tag);
     }
 }

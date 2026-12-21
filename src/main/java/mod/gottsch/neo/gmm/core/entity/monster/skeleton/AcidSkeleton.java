@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.entity.monster.skeleton;
 
+import net.minecraft.server.level.ServerLevel;
 import mod.gottsch.neo.gmm.core.config.MobConfigHelper;
 import mod.gottsch.neo.gmm.core.entity.ai.goal.target.SummonedOwnerTargetGoal;
 import mod.gottsch.neo.gmm.core.entity.monster.GMMMonster;
@@ -74,8 +75,8 @@ public class AcidSkeleton extends GMMMonster {
     }
 
     @Override
-    public boolean doHurtTarget(Entity target) {
-        boolean hurt = super.doHurtTarget(target);
+    public boolean doHurtTarget(ServerLevel level, Entity target) {
+        boolean hurt = super.doHurtTarget(level, target);
         if (hurt && target instanceof LivingEntity living) {
             corrodeEquipment(living);
         }
@@ -118,7 +119,7 @@ public class AcidSkeleton extends GMMMonster {
             this.igniteForSeconds(8);
         }
         // drip caustic acid: an occasional droplet that forms on a bone, then falls and splats
-        if (this.level().isClientSide && this.random.nextInt(12) == 0) {
+        if (this.level().isClientSide() && this.random.nextInt(12) == 0) {
             this.level().addParticle(GMMParticles.ACID_DRIP.get(),
                     this.getRandomX(0.6D),
                     this.getY() + 0.1D + this.random.nextDouble() * 1.6D,

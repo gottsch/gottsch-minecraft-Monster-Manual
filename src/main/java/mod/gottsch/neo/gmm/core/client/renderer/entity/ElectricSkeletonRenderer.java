@@ -6,7 +6,7 @@ import mod.gottsch.neo.gmm.core.client.renderer.entity.layer.GMMEyesLayer;
 import mod.gottsch.neo.gmm.core.entity.monster.skeleton.ElectricSkeleton;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Renders the Electric Skeleton with its dedicated {@link ElectricSkeletonModel} (bent/jointed-arm
@@ -15,9 +15,9 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @author Mark Gottschling on 7/4/2026
  */
-public class ElectricSkeletonRenderer<T extends ElectricSkeleton> extends MobRenderer<T, ElectricSkeletonModel<T>> {
-	private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/electric_skeleton.png");
-	private static final ResourceLocation EYES = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/layer/electric_skeleton_eyes.png");
+public class ElectricSkeletonRenderer<T extends ElectricSkeleton> extends GMMMobRenderer<T, ElectricSkeletonModel<T>> {
+	private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/electric_skeleton.png");
+	private static final Identifier EYES = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/layer/electric_skeleton_eyes.png");
 
 	public ElectricSkeletonRenderer(EntityRendererProvider.Context context) {
 		super(context, new ElectricSkeletonModel<>(context.bakeLayer(ElectricSkeletonModel.LAYER_LOCATION)), 0.5F);
@@ -25,7 +25,7 @@ public class ElectricSkeletonRenderer<T extends ElectricSkeleton> extends MobRen
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(T entity) {
+	public Identifier getTextureLocation(T entity) {
 		return TEXTURE;
 	}
 }

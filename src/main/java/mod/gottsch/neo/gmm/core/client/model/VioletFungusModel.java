@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.client.model;
 
+import mod.gottsch.neo.gmm.core.client.renderer.state.GMMRenderState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mod.gottsch.neo.gmm.core.GMM;
@@ -8,7 +9,7 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * The Violet Fungus rig: reuses {@link ShriekerModel}'s exact hub+3-stalk+cap geometry verbatim (delegates
@@ -29,9 +30,9 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @author Mark Gottschling on 7/10/2026
  */
-public class VioletFungusModel<T extends VioletFungus> extends EntityModel<T> {
+public class VioletFungusModel<T extends VioletFungus> extends EntityModel<GMMRenderState> {
     public static final String MODEL_NAME = "violet_fungus_model";
-    public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, MODEL_NAME), "main");
+    public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, MODEL_NAME), "main");
 
     private final ModelPart hub;
     private final ModelPart stalk1;
@@ -43,6 +44,7 @@ public class VioletFungusModel<T extends VioletFungus> extends EntityModel<T> {
     private final float baseStalk3XRot, baseStalk3ZRot;
 
     public VioletFungusModel(ModelPart root) {
+		super(root);
         this.hub = root.getChild("hub");
         this.stalk1 = hub.getChild("stalk1");
         this.stalk2 = hub.getChild("stalk2");
@@ -54,14 +56,39 @@ public class VioletFungusModel<T extends VioletFungus> extends EntityModel<T> {
         this.baseStalk2ZRot = stalk2.zRot;
         this.baseStalk3XRot = stalk3.xRot;
         this.baseStalk3ZRot = stalk3.zRot;
-    }
+		GMMModels.drawOnly(root, hub);
+	}
 
     /** Reuses Shrieker's geometry verbatim -- see the class doc. */
     public static LayerDefinition createBodyLayer() {
         return ShriekerModel.createBodyLayer();
     }
 
+    /** The state being drawn; set by {@link #setupAnim(GMMRenderState)}. */
+    protected GMMRenderState state;
+    /** 1.21.1's attack swing and riding flag, from the state. */
+    protected float attackTime;
+    protected boolean riding;
+
+    /**
+     * 26.1 poses a model from a render state. gmm's models still read the mob, which the state
+     * carries, so this hands the state's values to 1.21.1's {@code setupAnim}.
+     */
     @Override
+    public void setupAnim(GMMRenderState state) {
+        this.state = state;
+        this.attackTime = state.attackTime;
+        this.riding = state.isPassenger;
+        this.resetPose();
+        T entity = state.entity();
+        this.prepareMobModel(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.partialTick);
+        this.setupAnim(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, state.yRot, state.xRot);
+    }
+
+    /** 1.21.1's hook before posing; nothing by default. */
+    protected void prepareMobModel(T entity, float limbSwing, float limbSwingAmount, float partialTick) {
+    }
+
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         float intensity = entity.getSwayIntensity();
         ShriekerModel.applySway(stalk1, baseStalk1XRot, baseStalk1ZRot, ageInTicks, 0.0F, intensity);
@@ -69,8 +96,4 @@ public class VioletFungusModel<T extends VioletFungus> extends EntityModel<T> {
         ShriekerModel.applySway(stalk3, baseStalk3XRot, baseStalk3ZRot, ageInTicks, 4.2F, intensity);
     }
 
-    @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
-        hub.render(poseStack, buffer, packedLight, packedOverlay);
-    }
 }

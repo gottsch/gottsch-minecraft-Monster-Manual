@@ -1,5 +1,7 @@
 package mod.gottsch.neo.gmm.core.entity.monster.skeleton;
 
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import mod.gottsch.neo.gmm.core.entity.ai.goal.PassiveMeleeAttackGoal;
 import mod.gottsch.neo.gottschcore.random.RandomHelper;
 import net.minecraft.core.BlockPos;
@@ -61,7 +63,7 @@ public class MagmaSkeleton extends BowSkeleton {
 
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-                                        MobSpawnType spawnType, SpawnGroupData groupData) {
+                                        EntitySpawnReason spawnType, SpawnGroupData groupData) {
         this.setLeftHanded(false);
         this.setCanPickUpLoot(false);
         this.populateDefaultEquipmentSlots(level.getRandom(), difficulty);
@@ -71,7 +73,7 @@ public class MagmaSkeleton extends BowSkeleton {
 
     @Override
     public void reassessWeaponGoal() {
-        if (this.level() != null && !this.level().isClientSide) {
+        if (this.level() != null && !this.level().isClientSide()) {
             this.goalSelector.removeGoal(getMeleeAttackGoal());
             this.goalSelector.removeGoal(this.bowGoal);
 
@@ -102,8 +104,8 @@ public class MagmaSkeleton extends BowSkeleton {
 
     @Override
     protected void populateDefaultEquipmentSlots(RandomSource randomSource, DifficultyInstance difficultyInstance) {
-        this.handDropChances[EquipmentSlot.MAINHAND.getIndex()] = 0.25F;
-        this.handDropChances[EquipmentSlot.OFFHAND.getIndex()] = 0.25F;
+        this.setDropChance(EquipmentSlot.MAINHAND, 0.25F);
+        this.setDropChance(EquipmentSlot.OFFHAND, 0.25F);
 
         if (RandomHelper.checkProbability(randomSource, 55)) {
             this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
@@ -124,7 +126,6 @@ public class MagmaSkeleton extends BowSkeleton {
     public void tick() {
         super.tick();
         this.floatMagmaSkeleton();
-        this.checkInsideBlocks();
     }
 
     /**
@@ -133,7 +134,7 @@ public class MagmaSkeleton extends BowSkeleton {
     private void floatMagmaSkeleton() {
         if (this.isInLava()) {
             CollisionContext collisioncontext = CollisionContext.of(this);
-            if (collisioncontext.isAbove(LiquidBlock.STABLE_SHAPE, this.blockPosition(), true) && !this.level().getFluidState(this.blockPosition().above()).is(FluidTags.LAVA)) {
+            if (collisioncontext.isAbove(this.getLiquidCollisionShape(), this.blockPosition(), true) && !this.level().getFluidState(this.blockPosition().above()).is(FluidTags.LAVA)) {
                 this.setOnGround(true);
             } else {
                 this.setDeltaMovement(this.getDeltaMovement().scale(0.5D).add(0.0D, 0.05D, 0.0D));
@@ -145,13 +146,19 @@ public class MagmaSkeleton extends BowSkeleton {
     /**
      * Required for floating on lava.
      */
+    /** The surface it stands on in lava, as vanilla's strider does. */
+    @Override
+    public VoxelShape getLiquidCollisionShape() {
+        return Block.column(16.0, 0.0, 8.0);
+    }
+
     @Override
     public boolean canStandOnFluid(FluidState fluid) {
         return fluid.is(FluidTags.LAVA);
     }
 
+    @Override
     protected void checkFallDamage(double p_33870_, boolean p_33871_, BlockState p_33872_, BlockPos p_33873_) {
-        this.checkInsideBlocks();
         if (this.isInLava()) {
             this.resetFallDistance();
         } else {
@@ -186,7 +193,7 @@ public class MagmaSkeleton extends BowSkeleton {
         public boolean canUse() {
             if (this.mob.getTarget() != null) {
                 return false;
-            } else if (!this.level.isDay()) {
+            } else if (!this.level.isBrightOutside()) {
                 return false;
             } else if (!this.level.canSeeSky(this.mob.blockPosition())) {
                 return false;

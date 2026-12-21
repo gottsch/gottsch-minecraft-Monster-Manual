@@ -17,8 +17,10 @@
  */
 package mod.gottsch.neo.gmm.core.entity.projectile;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import mod.gottsch.neo.gmm.core.util.EquipmentUtil;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -72,7 +74,7 @@ public class DisarmSpell extends GMMHurtingProjectile implements ItemSupplier {
 	@Override
 	protected void onHitBlock(BlockHitResult p_37258_) {
 		super.onHitBlock(p_37258_);
-		if (!this.level().isClientSide) {
+		if (!this.level().isClientSide()) {
 			this.discard();
 		}
 	}
@@ -86,7 +88,7 @@ public class DisarmSpell extends GMMHurtingProjectile implements ItemSupplier {
 	@Override
 	protected void onHitEntity(EntityHitResult hitResult) {
 		super.onHitEntity(hitResult);
-		if (!this.level().isClientSide) {
+		if (!this.level().isClientSide()) {
 			Entity target = hitResult.getEntity();
 			if (target instanceof ServerPlayer) {
 				this.playSound(SoundEvents.ALLAY_ITEM_TAKEN, 0.4F, 2.0F + this.random.nextFloat() * 0.4F);
@@ -146,19 +148,19 @@ public class DisarmSpell extends GMMHurtingProjectile implements ItemSupplier {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
+	public void addAdditionalSaveData(ValueOutput tag) {
 		super.addAdditionalSaveData(tag);
 		ItemStack itemstack = this.getItemRaw();
 		if (!itemstack.isEmpty()) {
-			tag.put("Item", itemstack.save(this.registryAccess()));
+			tag.store("Item", ItemStack.CODEC, itemstack);
 		}
 
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
+	public void readAdditionalSaveData(ValueInput tag) {
 		super.readAdditionalSaveData(tag);
-		ItemStack itemStack = ItemStack.parseOptional(this.registryAccess(), tag.getCompound("Item"));
+		ItemStack itemStack = tag.read("Item", ItemStack.CODEC).orElse(ItemStack.EMPTY);
 		this.setItem(itemStack);
 	}
 }

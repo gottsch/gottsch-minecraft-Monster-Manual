@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.client.model;
 
+import mod.gottsch.neo.gmm.core.client.renderer.state.GMMRenderState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mod.gottsch.neo.gmm.core.GMM;
@@ -13,7 +14,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.Mob;
@@ -45,9 +46,9 @@ import net.minecraft.world.entity.Mob;
  *
  * @author Mark Gottschling on 9/7/2026
  */
-public class MinotaurModel<T extends Mob> extends HumanoidModel<T> {
+public class MinotaurModel<T extends Mob> extends HumanoidModel<GMMRenderState> {
     public static final ModelLayerLocation LAYER_LOCATION =
-            new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "minotaur"), "main");
+            new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, "minotaur"), "main");
 
     /** Baked-in torso lean from the export; the vanilla body pose is added on top of it. */
     private static final float BODY_BASE_X_ROT = 0.1745F;
@@ -165,7 +166,8 @@ public class MinotaurModel<T extends Mob> extends HumanoidModel<T> {
         this.minoRightFoot = this.minoRightLeg.getChild("rightLowerLeg").getChild("rigthFoot");
         this.tail = this.minotaur.getChild("tail");
         this.lowerTail = this.tail.getChild("lowerTail");
-    }
+		GMMModels.drawOnly(root, minotaur);
+	}
 
     public static LayerDefinition createBodyLayer() {
         MeshDefinition meshdefinition = new MeshDefinition();
@@ -173,9 +175,9 @@ public class MinotaurModel<T extends Mob> extends HumanoidModel<T> {
 
         // The seven part names the HumanoidModel constructor demands. Registered with no cubes:
         // they exist purely so super.setupAnim() has somewhere to write the vanilla pose that
-        // setupAnim() below reads back out. Nothing here ever renders.
+        // setupAnim() below reads back out. Nothing here ever renders. (26.1: hat sits under head.)
         partdefinition.addOrReplaceChild("head", CubeListBuilder.create(), PartPose.ZERO);
-        partdefinition.addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
+        partdefinition.getChild("head").addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
         partdefinition.addOrReplaceChild("body", CubeListBuilder.create(), PartPose.ZERO);
         partdefinition.addOrReplaceChild("right_arm", CubeListBuilder.create(), PartPose.ZERO);
         partdefinition.addOrReplaceChild("left_arm", CubeListBuilder.create(), PartPose.ZERO);
@@ -255,11 +257,35 @@ public class MinotaurModel<T extends Mob> extends HumanoidModel<T> {
         return LayerDefinition.create(meshdefinition, 128, 128);
     }
 
+    /** The state being drawn; set by {@link #setupAnim(GMMRenderState)}. */
+    protected GMMRenderState state;
+    /** 1.21.1's attack swing and riding flag, from the state. */
+    protected float attackTime;
+    protected boolean riding;
+
+    /**
+     * 26.1 poses a model from a render state. gmm's models still read the mob, which the state
+     * carries, so this hands the state's values to 1.21.1's {@code setupAnim}.
+     */
     @Override
+    public void setupAnim(GMMRenderState state) {
+        this.state = state;
+        this.attackTime = state.attackTime;
+        this.riding = state.isPassenger;
+        this.resetPose();
+        T entity = state.entity();
+        this.prepareMobModel(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.partialTick);
+        this.setupAnim(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, state.yRot, state.xRot);
+    }
+
+    /** 1.21.1's hook before posing; nothing by default. */
+    protected void prepareMobModel(T entity, float limbSwing, float limbSwingAmount, float partialTick) {
+    }
+
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         // let HumanoidModel pose the (empty) vanilla parts: walk cycle, idle arm bob, weapon swing
         // off attackTime, bow/crossbow/riding/swimming poses -- then read the result back out.
-        super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
+        super.setupAnim(this.state);
 
         // head -- damped and clamped rather than tracking one-for-one; see HEAD_YAW_DAMPING.
         // Taken from netHeadYaw/headPitch directly instead of from the vanilla head part, so the
@@ -360,7 +386,7 @@ public class MinotaurModel<T extends Mob> extends HumanoidModel<T> {
      * vanilla aims, and one unit off to the side of it. Hence {@code (+/-1, -2, 0)}.
      */
     @Override
-    public void translateToHand(HumanoidArm side, PoseStack poseStack) {
+    public void translateToHand(GMMRenderState state, HumanoidArm side, PoseStack poseStack) {
         boolean right = side == HumanoidArm.RIGHT;
         this.minotaur.translateAndRotate(poseStack);
         this.minoBody.translateAndRotate(poseStack);
@@ -370,14 +396,6 @@ public class MinotaurModel<T extends Mob> extends HumanoidModel<T> {
         poseStack.translate((right ? 1.0F : -1.0F) / 16.0F, -2.0F / 16.0F, 0.0F);
     }
 
-    /**
-     * Renders the minotaur rig only. {@code super.renderToBuffer} is deliberately not called: the
-     * seven vanilla parts hold no cubes, so it would walk them for nothing.
-     */
-    @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
-        this.minotaur.render(poseStack, buffer, packedLight, packedOverlay, color);
-    }
 
     /** The bull head, not the empty vanilla stub -- so {@code CustomHeadLayer} has something real. */
     @Override

@@ -1,5 +1,7 @@
 package mod.gottsch.neo.gmm.core.entity.monster.skeleton;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import mod.gottsch.neo.gmm.core.config.MobConfigHelper;
 import mod.gottsch.neo.gmm.core.entity.ai.goal.target.SummonedOwnerTargetGoal;
 import mod.gottsch.neo.gmm.core.entity.monster.GMMMonster;
@@ -25,8 +27,8 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -180,7 +182,7 @@ public class BloodyBones extends GMMMonster {
      */
     @Override
     public void die(DamageSource source) {
-        if (!this.level().isClientSide
+        if (!this.level().isClientSide()
                 && getPhase() == PHASE_ALIVE
                 && canResurrect()
                 && !isTrueKill(source)) {
@@ -197,8 +199,8 @@ public class BloodyBones extends GMMMonster {
      * inert, so any hit that gets through is lethal → {@link #die} → real death.
      */
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        if (!this.level().isClientSide) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        if (!this.level().isClientSide()) {
             int phase = getPhase();
             if (phase == PHASE_COLLAPSING || phase == PHASE_RISING) {
                 if (!isTrueKill(source)) {
@@ -211,7 +213,7 @@ public class BloodyBones extends GMMMonster {
                 }
             }
         }
-        return super.hurt(source, amount);
+        return super.hurtServer(level, source, amount);
     }
 
     /**
@@ -230,7 +232,7 @@ public class BloodyBones extends GMMMonster {
         this.getNavigation().stop();
         this.playSound(SoundEvents.SKELETON_DEATH, 1.0F, 0.8F);
         flingLimbs();
-        spawnBoneBurst(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.BONE)), 18);
+        spawnBoneBurst(new ItemParticleOption(ParticleTypes.ITEM, Items.BONE), 18);
     }
 
     /**
@@ -299,7 +301,7 @@ public class BloodyBones extends GMMMonster {
             this.phaseTicks++;
         }
 
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             switch (phase) {
                 case PHASE_COLLAPSING -> {
                     if (this.phaseTicks >= COLLAPSE_TICKS) {
@@ -338,7 +340,7 @@ public class BloodyBones extends GMMMonster {
     // --- persistence ----------------------------------------------------------------------------
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Phase", getPhase());
         tag.putInt("PhaseTicks", this.phaseTicks);
@@ -346,12 +348,12 @@ public class BloodyBones extends GMMMonster {
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        setPhase(tag.getInt("Phase"));
-        this.phaseTicks = tag.getInt("PhaseTicks");
+        setPhase(tag.getIntOr("Phase", 0));
+        this.phaseTicks = tag.getIntOr("PhaseTicks", 0);
         this.lastPhase = getPhase();
-        this.resurrectCount = tag.getInt("ResurrectCount");
+        this.resurrectCount = tag.getIntOr("ResurrectCount", 0);
     }
 
     // --- flavour / sounds -----------------------------------------------------------------------
@@ -370,7 +372,7 @@ public class BloodyBones extends GMMMonster {
         }
         // weeps blood: an occasional droplet forms on a bone, then falls and splats (reuses the
         // acid-drip behaviour with a red sprite). Only while up and moving.
-        if (this.level().isClientSide && getPhase() == PHASE_ALIVE && this.random.nextInt(12) == 0) {
+        if (this.level().isClientSide() && getPhase() == PHASE_ALIVE && this.random.nextInt(12) == 0) {
             this.level().addParticle(GMMParticles.BLOOD_DRIP.get(),
                     this.getRandomX(0.6D),
                     this.getY() + 0.1D + this.random.nextDouble() * 1.6D,

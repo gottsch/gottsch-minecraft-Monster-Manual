@@ -11,7 +11,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 
@@ -37,7 +37,7 @@ import java.util.Optional;
 public class WoodGolemModel<T extends Mob> extends HumanlikeModel<T> {
 
     public static final ModelLayerLocation LAYER_LOCATION =
-            new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "wood_golem"), "main");
+            new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, "wood_golem"), "main");
 
     private final ModelPart head;
     private final ModelPart neck;
@@ -56,6 +56,7 @@ public class WoodGolemModel<T extends Mob> extends HumanlikeModel<T> {
     private final float leftArmX;
 
     public WoodGolemModel(ModelPart root) {
+		super(root);
         this.head = root.getChild("head");
         this.neck = head.getChild("neck");
         this.torso = root.getChild("torso");
@@ -71,7 +72,8 @@ public class WoodGolemModel<T extends Mob> extends HumanlikeModel<T> {
 
         this.rightArmX = rightArm.x;
         this.leftArmX = leftArm.x;
-    }
+		GMMModels.drawOnly(root, head, torso, legs);
+	}
 
     public static LayerDefinition createBodyLayer() {
         MeshDefinition meshdefinition = new MeshDefinition();
@@ -121,7 +123,6 @@ public class WoodGolemModel<T extends Mob> extends HumanlikeModel<T> {
         return LayerDefinition.create(meshdefinition, 128, 128);
     }
 
-    @Override
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         swivelHead(netHeadYaw, headPitch, ageInTicks);
 
@@ -156,12 +157,6 @@ public class WoodGolemModel<T extends Mob> extends HumanlikeModel<T> {
         this.leftArm.zRot = 0.0F;
     }
 
-    @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-        head.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-        torso.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-        legs.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-    }
 
     @Override
     public Optional<ModelPart> getHead() {

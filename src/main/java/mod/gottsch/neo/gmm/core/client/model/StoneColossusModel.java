@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.client.model;
 
+import mod.gottsch.neo.gmm.core.client.renderer.state.GMMRenderState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mod.gottsch.neo.gmm.core.GMM;
@@ -16,7 +17,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 
@@ -40,9 +41,9 @@ import net.minecraft.world.entity.Mob;
  *
  * @author Mark Gottschling on 9/13/2026
  */
-public class StoneColossusModel<T extends Mob> extends HumanoidModel<T> {
+public class StoneColossusModel<T extends Mob> extends HumanoidModel<GMMRenderState> {
     public static final ModelLayerLocation LAYER_LOCATION =
-            new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "stone_colossus"), "main");
+            new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, "stone_colossus"), "main");
 
     /** Baked-in poses from the export. Animation is applied ON TOP of these, never instead of them. */
     private static final float ARM_BASE_Z_ROT = 0.1309F;
@@ -253,7 +254,8 @@ public class StoneColossusModel<T extends Mob> extends HumanoidModel<T> {
         this.rigRightLeg = this.colossus.getChild("rightLeg");
         this.lowerRightLeg = this.rigRightLeg.getChild("lowerRightLeg");
         this.colossusBaseY = this.colossus.y;
-    }
+		GMMModels.drawOnly(root, colossus);
+	}
 
     public static LayerDefinition createBodyLayer() {
         MeshDefinition meshdefinition = new MeshDefinition();
@@ -262,7 +264,7 @@ public class StoneColossusModel<T extends Mob> extends HumanoidModel<T> {
         // The seven vanilla parts, EMPTY. HumanoidModel's constructor looks them up by name and
         // super.setupAnim poses them; they hold no cubes, so they draw nothing.
         partdefinition.addOrReplaceChild("head", CubeListBuilder.create(), PartPose.ZERO);
-        partdefinition.addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
+        partdefinition.getChild("head").addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
         partdefinition.addOrReplaceChild("body", CubeListBuilder.create(), PartPose.ZERO);
         partdefinition.addOrReplaceChild("right_arm", CubeListBuilder.create(), PartPose.ZERO);
         partdefinition.addOrReplaceChild("left_arm", CubeListBuilder.create(), PartPose.ZERO);
@@ -346,10 +348,34 @@ public class StoneColossusModel<T extends Mob> extends HumanoidModel<T> {
         return LayerDefinition.create(meshdefinition, 128, 128);
     }
 
+    /** The state being drawn; set by {@link #setupAnim(GMMRenderState)}. */
+    protected GMMRenderState state;
+    /** 1.21.1's attack swing and riding flag, from the state. */
+    protected float attackTime;
+    protected boolean riding;
+
+    /**
+     * 26.1 poses a model from a render state. gmm's models still read the mob, which the state
+     * carries, so this hands the state's values to 1.21.1's {@code setupAnim}.
+     */
     @Override
+    public void setupAnim(GMMRenderState state) {
+        this.state = state;
+        this.attackTime = state.attackTime;
+        this.riding = state.isPassenger;
+        this.resetPose();
+        T entity = state.entity();
+        this.prepareMobModel(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.partialTick);
+        this.setupAnim(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, state.yRot, state.xRot);
+    }
+
+    /** 1.21.1's hook before posing; nothing by default. */
+    protected void prepareMobModel(T entity, float limbSwing, float limbSwingAmount, float partialTick) {
+    }
+
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks,
                           float netHeadYaw, float headPitch) {
-        super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
+        super.setupAnim(this.state);
 
         IDormantMob dormant = entity instanceof IDormantMob d ? d : null;
         // 0 while a statue, 1 once fully risen, and everything between during the rise. Measured
@@ -764,15 +790,6 @@ public class StoneColossusModel<T extends Mob> extends HumanoidModel<T> {
         }
     }
 
-    /**
-     * Renders the colossus rig only. {@code super.renderToBuffer} is deliberately not called: the
-     * seven vanilla parts hold no cubes, so it would walk them for nothing.
-     */
-    @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight,
-                               int packedOverlay, int color) {
-        this.colossus.render(poseStack, buffer, packedLight, packedOverlay, color);
-    }
 
     /** The real head, not the empty vanilla stub, so head layers have something to sit on. */
     @Override

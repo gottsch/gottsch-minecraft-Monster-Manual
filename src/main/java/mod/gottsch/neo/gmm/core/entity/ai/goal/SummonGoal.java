@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.entity.ai.goal;
 
+import net.minecraft.world.entity.EntitySpawnReason;
 import mod.gottsch.neo.gmm.core.config.MobConfigHelper;
 import mod.gottsch.neo.gmm.core.entity.monster.IGMMMonster;
 import mod.gottsch.neo.gmm.core.entity.ownership.Ownership;
@@ -63,7 +64,7 @@ public abstract class SummonGoal extends Goal {
 			boolean isSpawned = false;
 			if (!WorldInfo.isClientSide(level)) {
 				if (SpawnPlacements.isSpawnPositionOk(entityType, level, spawnCoords.toPos())) {
-					Mob mob = entityType.create(level);
+					Mob mob = entityType.create(level, EntitySpawnReason.MOB_SUMMONED);
 					mob.setPos((double)spawnX, (double)spawnY, (double)spawnZ);
 					mob.setTarget(target);
 					if (mob instanceof IGMMMonster gmmMob && gmmMob.canSummonedHaveOwner()) {
@@ -73,7 +74,7 @@ public abstract class SummonGoal extends Goal {
 						Ownership.stampOwnership(mob, owner, OwnershipType.SUMMONED, lifespan);
 					}
 
-					EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(spawnCoords.toPos()), MobSpawnType.MOB_SUMMONED, null);
+					EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(spawnCoords.toPos()), EntitySpawnReason.MOB_SUMMONED, null);
 					level.addFreshEntityWithPassengers(mob);
 					if (mob.isAddedToLevel()) {
 						isSpawned = true;

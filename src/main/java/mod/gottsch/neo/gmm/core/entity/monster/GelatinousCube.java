@@ -1,5 +1,9 @@
 package mod.gottsch.neo.gmm.core.entity.monster;
 
+import mod.gottsch.neo.gmm.core.util.SaveData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import mod.gottsch.neo.gmm.core.config.MobConfigHelper;
 import mod.gottsch.neo.gmm.core.effect.GMMMobEffects;
 import mod.gottsch.neo.gmm.core.entity.ai.goal.target.SummonedOwnerTargetGoal;
@@ -21,7 +25,7 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -100,7 +104,7 @@ public class GelatinousCube extends GMMMonster {
     /** Reads the optional {@code size} config multiplier once at spawn, applied on top of the code default. */
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-                                         MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
+                                         EntitySpawnReason spawnType, @Nullable SpawnGroupData spawnGroupData) {
         spawnGroupData = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
         double size = MobConfigHelper.get(this).number("size", 1.0D);
         setSizeScale(size > 0.0D ? (float) size : 1.0F);
@@ -133,22 +137,22 @@ public class GelatinousCube extends GMMMonster {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putFloat("SizeScale", getSizeScale());
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains("SizeScale")) {
-            setSizeScale(tag.getFloat("SizeScale"));
+        if (SaveData.has(tag, "SizeScale")) {
+            setSizeScale(tag.getFloatOr("SizeScale", 0.0F));
         }
     }
 
     @Override
     public void aiStep() {
-        if (this.level().isClientSide && this.tickCount % 5 == 0 && isMoving()) {
+        if (this.level().isClientSide() && this.tickCount % 5 == 0 && isMoving()) {
             this.level().addParticle(GMMParticles.SLIME_TRAIL.get(),
                     this.getRandomX(0.4D),
                     this.getY() + 0.02D,
@@ -213,12 +217,12 @@ public class GelatinousCube extends GMMMonster {
      * sound) — invisible for this mob since {@code SlimeModel} has no arm to swing anyway.
      */
     @Override
-    public boolean doHurtTarget(Entity target) {
+    public boolean doHurtTarget(ServerLevel level, Entity target) {
         int cooldown = (int) MobConfigHelper.get(this).number("attackCooldown", DEFAULT_ATTACK_COOLDOWN);
         if (this.tickCount - this.lastAttackTick < cooldown) {
             return false;
         }
-        boolean hurt = super.doHurtTarget(target);
+        boolean hurt = super.doHurtTarget(level, target);
         if (hurt) {
             this.lastAttackTick = this.tickCount;
             this.playSound(SoundEvents.SLIME_ATTACK, 1.0F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 1.0F);
@@ -248,7 +252,7 @@ public class GelatinousCube extends GMMMonster {
 
         int slownessDuration = (int) MobConfigHelper.get(this).number("slownessDuration", DEFAULT_SLOWNESS_DURATION);
         int slownessAmplifier = (int) MobConfigHelper.get(this).number("slownessAmplifier", DEFAULT_SLOWNESS_AMPLIFIER);
-        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slownessDuration, slownessAmplifier), this);
+        target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, slownessDuration, slownessAmplifier), this);
 
         int acidDuration = (int) MobConfigHelper.get(this).number("acidDuration", DEFAULT_ACID_DURATION);
         int acidAmplifier = (int) MobConfigHelper.get(this).number("acidAmplifier", DEFAULT_ACID_AMPLIFIER);

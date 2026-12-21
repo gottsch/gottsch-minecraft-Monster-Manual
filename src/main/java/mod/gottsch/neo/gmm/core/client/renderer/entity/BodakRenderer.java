@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.client.renderer.entity;
 
+import net.minecraft.client.renderer.entity.ArmorModelSet;
 import mod.gottsch.neo.gmm.core.GMM;
 import mod.gottsch.neo.gmm.core.client.model.BodakModel;
 import mod.gottsch.neo.gmm.core.entity.monster.zombie.Bodak;
@@ -8,7 +9,7 @@ import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Renders the Bodak on its own dedicated {@link BodakModel#LAYER_LOCATION} rig -- a Blockbench-authored
@@ -21,19 +22,17 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @author Mark Gottschling on 7/10/2026
  */
-public class BodakRenderer<T extends Bodak> extends HumanoidMobRenderer<T, BodakModel<T>> {
-	private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/bodak.png");
+public class BodakRenderer<T extends Bodak> extends GMMHumanoidMobRenderer<T, BodakModel<T>> {
+	private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/bodak.png");
 
 	public BodakRenderer(EntityRendererProvider.Context context) {
 		super(context, new BodakModel<>(context.bakeLayer(BodakModel.LAYER_LOCATION)), 0.5F);
 		this.addLayer(
-				new HumanoidArmorLayer<>(this, new HumanoidModel<>(context.bakeLayer(ModelLayers.ZOMBIE_INNER_ARMOR)),
-						new HumanoidModel<>(context.bakeLayer(ModelLayers.ZOMBIE_OUTER_ARMOR)),
-						context.getModelManager()));
+				new HumanoidArmorLayer<>(this, ArmorModelSet.bake(ModelLayers.ZOMBIE_ARMOR, context.getModelSet(), HumanoidModel::new), context.getEquipmentRenderer()));
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(T entity) {
+	public Identifier getTextureLocation(T entity) {
 		return TEXTURE;
 	}
 }

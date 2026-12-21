@@ -1,5 +1,7 @@
 package mod.gottsch.neo.gmm.core.client.model;
 
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mod.gottsch.neo.gmm.core.GMM;
@@ -8,8 +10,8 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 
@@ -20,9 +22,9 @@ import java.util.Random;
  *
  * @author Mark Gottschling on 7/1/2026
  */
-public class DeathTyrantModel<T extends Entity> extends BeholderkinModel<T> {
+public class DeathTyrantModel<T extends LivingEntity> extends BeholderkinModel<T> {
 	public static final String MODEL_NAME = "death_tyrant_model";
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, MODEL_NAME), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, MODEL_NAME), "main");
 	private final ModelPart body;
 	private final ModelPart lower;
 
@@ -50,7 +52,7 @@ public class DeathTyrantModel<T extends Entity> extends BeholderkinModel<T> {
 	private float[] directions = new float[6];
 
 	public DeathTyrantModel(ModelPart root) {
-		super(RenderType::entityTranslucentCull);
+		super(root, RenderTypes::entityTranslucent);
 		this.body = root.getChild("body");
 		this.lower = body.getChild("lower");
 		this.eyeStalk1 = body.getChild("upper").getChild("stalks").getChild("s1");
@@ -83,6 +85,7 @@ public class DeathTyrantModel<T extends Entity> extends BeholderkinModel<T> {
 		}
 
 		bodyY = body.y;
+		GMMModels.drawOnly(root, body);
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -208,7 +211,6 @@ public class DeathTyrantModel<T extends Entity> extends BeholderkinModel<T> {
 		return LayerDefinition.create(meshdefinition, 128, 128);
 	}
 
-	@Override
 	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
 
 		// reset mouth
@@ -238,10 +240,6 @@ public class DeathTyrantModel<T extends Entity> extends BeholderkinModel<T> {
 
 	}
 
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-		body.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-	}
 
 	@Override
 	public void setRestrictedEyeRotations(float netYaw, float pitch, float minYaw, float maxYaw, float minPitch, float maxPitch) {

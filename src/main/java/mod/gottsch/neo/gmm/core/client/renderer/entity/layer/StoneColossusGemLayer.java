@@ -1,17 +1,11 @@
 package mod.gottsch.neo.gmm.core.client.renderer.entity.layer;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import mod.gottsch.neo.gmm.core.GMM;
 import mod.gottsch.neo.gmm.core.client.model.StoneColossusModel;
-import mod.gottsch.neo.gmm.core.entity.monster.IDormantMob;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import mod.gottsch.neo.gmm.core.client.renderer.state.GMMRenderState;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
-import net.minecraft.client.renderer.entity.layers.EyesLayer;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.Mob;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.resources.Identifier;
+import mod.gottsch.neo.gmm.core.entity.monster.IDormantMob;
 
 /**
  * The colossus's chest and belt gems, lit full-bright.
@@ -31,28 +25,16 @@ import net.neoforged.api.distmarker.OnlyIn;
  *
  * @author Mark Gottschling on 9/14/2026
  */
-@OnlyIn(Dist.CLIENT)
-public class StoneColossusGemLayer<T extends Mob, M extends StoneColossusModel<T>> extends EyesLayer<T, M> {
-    private static final RenderType GEMS =
-            RenderType.eyes(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/layer/stone_colossus_gems.png"));
+public class StoneColossusGemLayer<M extends StoneColossusModel<?>> extends GMMEyesLayer<M> {
+	private static final Identifier EYES = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/layer/stone_colossus_gems.png");
 
-    public StoneColossusGemLayer(RenderLayerParent<T, M> layer) {
-        super(layer);
-    }
+	public StoneColossusGemLayer(RenderLayerParent<GMMRenderState, M> layer) {
+		super(layer, EYES, GMMEyesLayer.FULL_BRIGHT, -1);
+	}
 
-    @Override
-    public RenderType renderType() {
-        return GEMS;
-    }
-
-    @Override
-    public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight, T entity,
-                       float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks,
-                       float netHeadYaw, float headPitch) {
-        if (entity instanceof IDormantMob dormant && dormant.isDormant()) {
-            return;
-        }
-        super.render(poseStack, buffer, packedLight, entity, limbSwing, limbSwingAmount,
-                partialTicks, ageInTicks, netHeadYaw, headPitch);
-    }
+	/** A dormant colossus is stone: its gems are dark. */
+	@Override
+	protected boolean hidden(GMMRenderState state) {
+		return state.entity instanceof IDormantMob dormant && dormant.isDormant();
+	}
 }

@@ -3,6 +3,11 @@ package mod.gottsch.neo.gmm.core.entity.monster.mimic;
 
 
 
+import java.util.Optional;
+import mod.gottsch.neo.gmm.core.util.SaveData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -20,7 +25,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -36,7 +41,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import javax.annotation.Nullable;
 import java.util.function.Supplier;
@@ -70,9 +75,8 @@ import java.util.function.Supplier;
  * per entity class (see {@link BarrelMimic}'s class doc on rarity-tiered stats for the same underlying
  * reason). Treasure2's version needed reflection (a {@code Mob.lootTable} SRG hack pinned to 1.18.2's
  * field name, likely broken by 1.20.1) because that field is {@code private} with no vanilla setter.
- * This reimplements it without reflection: {@code Mob.getLootTable()} is {@code public final} but falls
- * back to {@code getDefaultLootTable()} (protected, overridable) whenever the private field is unset —
- * which it always is here, since nothing ever touches it — so overriding that hook is enough.
+ * This reimplements it without reflection: {@code Mob.getLootTable()} is {@code public final}, so the
+ * override is applied in {@code dropFromLootTable}, which picks the table when the mimic dies.
  * <p>
  * Treasure2's original also carried a commented-out gradual open/close "amount" system, which wasn't
  * live code either, so it's dropped here rather than ported forward.
@@ -102,7 +106,7 @@ public abstract class Mimic extends GMMMonster {
     /** Server-only, per-instance loot table override — see this class's doc for why. Null = use the
      * entity type's normal registered table ({@code data/<namespace>/loot_table/entities/<id>.json}). */
     @Nullable
-    private ResourceLocation lootTable;
+    private Identifier lootTable;
 
     protected Mimic(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);
@@ -112,20 +116,25 @@ public abstract class Mimic extends GMMMonster {
      * Assigns this specific Mimic instance its own loot table, overriding the entity type's normally
      * registered one. Pass {@code null} to clear the override and go back to the type default.
      */
-    public void setLootTable(@Nullable ResourceLocation lootTable) {
+    public void setLootTable(@Nullable Identifier lootTable) {
         this.lootTable = lootTable;
     }
 
     /** The raw override, or null if none was set — for reading back what was assigned. To get the
      * *effective* loot table (override or type default), use the inherited {@code getLootTable()}. */
     @Nullable
-    public ResourceLocation getLootTableOverride() {
+    public Identifier getLootTableOverride() {
         return this.lootTable;
     }
 
     @Override
-    protected ResourceKey<LootTable> getDefaultLootTable() {
-        return this.lootTable != null ? ResourceKey.create(Registries.LOOT_TABLE, this.lootTable) : super.getDefaultLootTable();
+    protected void dropFromLootTable(ServerLevel level, DamageSource source, boolean playerKilled) {
+        // 26.1 made Mob.getLootTable final, so the override is applied where the loot is dropped
+        if (this.lootTable != null) {
+            this.dropFromLootTable(level, source, playerKilled, ResourceKey.create(Registries.LOOT_TABLE, this.lootTable));
+        } else {
+            super.dropFromLootTable(level, source, playerKilled);
+        }
     }
 
     @Override
@@ -154,7 +163,7 @@ public abstract class Mimic extends GMMMonster {
      */
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-                                         MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
+                                         EntitySpawnReason spawnType, @Nullable SpawnGroupData spawnGroupData) {
         spawnGroupData = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
         snapToBlockPose();
         return spawnGroupData;
@@ -184,7 +193,7 @@ public abstract class Mimic extends GMMMonster {
     /** Persists the loot table override (unrelated to vanilla's own "DeathLootTable" tag, which this
      * class never uses since the private field it targets is intentionally left untouched). */
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         if (this.lootTable != null) {
             tag.putString(TAG_LOOT_TABLE, this.lootTable.toString());
@@ -192,16 +201,16 @@ public abstract class Mimic extends GMMMonster {
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains(TAG_LOOT_TABLE)) {
-            this.lootTable = ResourceLocation.tryParse(tag.getString(TAG_LOOT_TABLE));
+        if (SaveData.has(tag, TAG_LOOT_TABLE)) {
+            this.lootTable = Identifier.tryParse(tag.getStringOr(TAG_LOOT_TABLE, ""));
         }
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         setHasTarget(this.getTarget() != null);
         if (isActive() && getOpenProgress() < 1.0F) {
             setOpenProgress(Math.min(1.0F, getOpenProgress() + OPEN_STEP));
@@ -240,8 +249,8 @@ public abstract class Mimic extends GMMMonster {
 
     /** A punch/attack always blows its cover — a disguise shouldn't feel unresponsive. */
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        boolean hurt = super.hurt(source, amount);
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        boolean hurt = super.hurtServer(level, source, amount);
         if (hurt) {
             activate();
         }
@@ -252,10 +261,10 @@ public abstract class Mimic extends GMMMonster {
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (!isActive()) {
-            if (!this.level().isClientSide) {
+            if (!this.level().isClientSide()) {
                 activate();
             }
-            return InteractionResult.sidedSuccess(this.level().isClientSide);
+            return InteractionResult.SUCCESS;
         }
         return super.mobInteract(player, hand);
     }

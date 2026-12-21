@@ -6,15 +6,15 @@ import mod.gottsch.neo.gmm.core.client.model.MagmaSkeletonModel;
 import mod.gottsch.neo.gmm.core.entity.monster.skeleton.MagmaSkeleton;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * @author Mark Gottschling on Feb 4, 2024
  *
  * @param <T>
  */
-public class MagmaSkeletonRenderer<T extends MagmaSkeleton> extends HumanoidMobRenderer<T, MagmaSkeletonModel<T>> {
-	private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/magma_skeleton.png");
+public class MagmaSkeletonRenderer<T extends MagmaSkeleton> extends GMMHumanoidMobRenderer<T, MagmaSkeletonModel<T>> {
+	private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/magma_skeleton.png");
 	private final float scale;
 
 	public MagmaSkeletonRenderer(EntityRendererProvider.Context context) {
@@ -28,7 +28,7 @@ public class MagmaSkeletonRenderer<T extends MagmaSkeleton> extends HumanoidMobR
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(MagmaSkeleton entity) {
+	public Identifier getTextureLocation(MagmaSkeleton entity) {
 		return TEXTURE;
 	}
 }

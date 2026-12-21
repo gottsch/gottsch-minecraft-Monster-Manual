@@ -2,6 +2,8 @@ package mod.gottsch.neo.gmm.core.entity.monster.construct;
 
 
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.server.level.ServerLevel;
 import mod.gottsch.neo.gmm.core.config.MobConfig;
@@ -98,7 +100,7 @@ public class WoodGolem extends GMMMonster {
         }
         if (config.flag("attacksMonsters", DEFAULT_ATTACKS_MONSTERS)) {
             this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Mob.class, true,
-                    mob -> mob.getType().is(GMMTags.EntityTypes.CATEGORY_HOSTILE_MONSTERS)));
+                    (mob, level) -> mob.is(GMMTags.EntityTypes.CATEGORY_HOSTILE_MONSTERS)));
         }
     }
 
@@ -131,12 +133,12 @@ public class WoodGolem extends GMMMonster {
 
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
     }
 
@@ -146,13 +148,13 @@ public class WoodGolem extends GMMMonster {
      * with knockback scaled against the target's own knockback resistance.
      */
     @Override
-    public boolean doHurtTarget(Entity entity) {
+    public boolean doHurtTarget(ServerLevel level, Entity entity) {
         float attackDamage = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE);
         float calculatedAttackDamage = (int) attackDamage > 0
                 ? attackDamage / 2.0F + (float) this.random.nextInt((int) attackDamage)
                 : attackDamage;
         DamageSource damageSource = this.damageSources().mobAttack(this);
-        boolean isTargetEntityHurt = entity.hurt(damageSource, calculatedAttackDamage);
+        boolean isTargetEntityHurt = entity.hurtOrSimulate(damageSource, calculatedAttackDamage);
         if (isTargetEntityHurt) {
             double targetKnockbackResistance = entity instanceof LivingEntity livingEntity
                     ? livingEntity.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE)

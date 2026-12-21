@@ -18,7 +18,7 @@
 package mod.gottsch.neo.gmm.core.sound;
 
 import mod.gottsch.neo.gmm.core.GMM;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -60,6 +60,6 @@ public class GMMSounds {
 	}
 
 	private static DeferredHolder<SoundEvent, SoundEvent> registerSoundEvent(String name) {
-		return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, name)));
+		return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(GMM.MOD_ID, name)));
 	}
 }
