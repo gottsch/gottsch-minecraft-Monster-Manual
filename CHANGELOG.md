@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.1] (Minecraft 26.1.2) - Unreleased
+## [1.1.1] (Minecraft 26.1.2) - 2026-12-21
 
 Port of 1.1.1 from NeoForge 1.21.1 to NeoForge 26.1.2 (Java 25). Every monster looks, moves and fights as it does on 1.21.1, and mobs saved in 1.21.1 worlds load with their health, gear and owners. Needs Gottsch Core 2.10.0. Mod developers: the API changes are in `CHANGELOG_DEV.md`.
 
