@@ -1,13 +1,15 @@
 package mod.gottsch.neo.gmm.core.client.renderer.entity.layer;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import mod.gottsch.neo.gmm.core.client.renderer.state.GMMRenderState;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
-import net.minecraft.client.renderer.entity.layers.EyesLayer;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.Entity;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
 
 /**
  * Reusable full-brightness eye overlay for any GMM mob whose emissive detail lives in a separate
@@ -18,17 +20,36 @@ import net.neoforged.api.distmarker.OnlyIn;
  *
  * @author Mark Gottschling on 7/3/2026
  */
-@OnlyIn(Dist.CLIENT)
-public class GMMEyesLayer<T extends Entity, M extends EntityModel<T>> extends EyesLayer<T, M> {
-	private final RenderType renderType;
+public class GMMEyesLayer<M extends EntityModel<GMMRenderState>> extends RenderLayer<GMMRenderState, M> {
+	/** Full brightness, as 1.21.1's eye layers passed. */
+	public static final int FULL_BRIGHT = 15728640;
 
-	public GMMEyesLayer(RenderLayerParent<T, M> parent, ResourceLocation eyesTexture) {
+	private final RenderType renderType;
+	private final int light;
+	private final int color;
+
+	public GMMEyesLayer(RenderLayerParent<GMMRenderState, M> parent, Identifier eyesTexture) {
+		this(parent, eyesTexture, FULL_BRIGHT, -1);
+	}
+
+	public GMMEyesLayer(RenderLayerParent<GMMRenderState, M> parent, Identifier eyesTexture, int light, int color) {
 		super(parent);
-		this.renderType = RenderType.eyes(eyesTexture);
+		this.renderType = RenderTypes.eyes(eyesTexture);
+		this.light = light;
+		this.color = color;
 	}
 
 	@Override
-	public RenderType renderType() {
-		return renderType;
+	public void submit(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, GMMRenderState state, float yRot, float xRot) {
+		if (hidden(state)) {
+			return;
+		}
+		collector.order(1).submitModel(this.getParentModel(), state, poseStack, this.renderType, this.light,
+				OverlayTexture.NO_OVERLAY, this.color, null, state.outlineColor, null);
+	}
+
+	/** Whether to leave the glow off this frame. */
+	protected boolean hidden(GMMRenderState state) {
+		return false;
 	}
 }

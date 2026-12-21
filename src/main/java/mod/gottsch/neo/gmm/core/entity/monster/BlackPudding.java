@@ -1,5 +1,8 @@
 package mod.gottsch.neo.gmm.core.entity.monster;
 
+import mod.gottsch.neo.gmm.core.util.SaveData;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import mod.gottsch.neo.gmm.core.config.MobConfigHelper;
 import mod.gottsch.neo.gmm.core.entity.ai.goal.ExtendedReachMeleeAttackGoal;
 import mod.gottsch.neo.gmm.core.entity.ai.goal.target.SummonedOwnerTargetGoal;
@@ -22,7 +25,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -135,7 +138,7 @@ public class BlackPudding extends GMMMonster {
     /** Reads the optional {@code maxSplits} config once at (natural/spawner/summon-goal) spawn. */
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-                                         MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
+                                         EntitySpawnReason spawnType, @Nullable SpawnGroupData spawnGroupData) {
         spawnGroupData = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
         this.splitsRemaining = maxSplits();
         return spawnGroupData;
@@ -159,7 +162,7 @@ public class BlackPudding extends GMMMonster {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (DATA_LASH_ID.equals(key) && this.level().isClientSide) {
+        if (DATA_LASH_ID.equals(key) && this.level().isClientSide()) {
             int id = this.entityData.get(DATA_LASH_ID);
             if (id != this.lastSeenLashId) {
                 this.lastSeenLashId = id;
@@ -257,9 +260,9 @@ public class BlackPudding extends GMMMonster {
      * {@link ExtendedReachMeleeAttackGoal} for how the two avoid adding the bonus twice.
      */
     @Override
-    protected AABB getAttackBoundingBox() {
+    protected AABB getAttackBoundingBox(double horizontalExpansion) {
         double bonus = reachBonus();
-        AABB box = super.getAttackBoundingBox();
+        AABB box = super.getAttackBoundingBox(horizontalExpansion);
         return bonus <= 0.0D ? box : box.inflate(bonus, 0.0D, bonus);
     }
 
@@ -280,7 +283,7 @@ public class BlackPudding extends GMMMonster {
 
     /** Same self-imposed cooldown gate the rest of the family uses — see {@code GelatinousCube}. */
     @Override
-    public boolean doHurtTarget(Entity target) {
+    public boolean doHurtTarget(ServerLevel level, Entity target) {
         int cooldown = (int) MobConfigHelper.get(this).number("attackCooldown", DEFAULT_ATTACK_COOLDOWN);
         if (this.tickCount - this.lastAttackTick < cooldown) {
             // rejected by the cooldown: no strike happened at all, so nothing is shown
@@ -299,7 +302,7 @@ public class BlackPudding extends GMMMonster {
         this.entityData.set(DATA_LASH_DISTANCE, (float) this.distanceTo(target));
         this.entityData.set(DATA_LASH_ID, this.entityData.get(DATA_LASH_ID) + 1);
 
-        boolean hurt = super.doHurtTarget(target);
+        boolean hurt = super.doHurtTarget(level, target);
         if (hurt) {
             this.playSound(SoundEvents.SLIME_ATTACK, 1.0F, (this.random.nextFloat() - this.random.nextFloat()) * 0.2F + 0.8F);
         }
@@ -311,8 +314,8 @@ public class BlackPudding extends GMMMonster {
      * split left and the chain hasn't already hit {@code maxGeneration}.
      */
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        boolean hurt = super.hurt(source, amount);
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        boolean hurt = super.hurtServer(level, source, amount);
         if (hurt && this.isAlive() && this.splitsRemaining > 0
                 && MobConfigHelper.get(this).flag("split", true)
                 && getGeneration() < maxGeneration()
@@ -364,13 +367,13 @@ public class BlackPudding extends GMMMonster {
      * for the resulting descendant bound.
      */
     private void split() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             return;
         }
         this.splitsRemaining--;
         double healthFraction = MobConfigHelper.get(this).number("splitHealthFraction", DEFAULT_SPLIT_HEALTH_FRACTION);
 
-        Entity spawned = this.getType().create(this.level());
+        Entity spawned = this.getType().create(this.level(), EntitySpawnReason.MOB_SUMMONED);
         if (spawned instanceof BlackPudding child) {
             child.setGeneration(this.getGeneration() + 1);
             // create() skips finalizeSpawn, so the child's budget has to be filled here
@@ -383,7 +386,7 @@ public class BlackPudding extends GMMMonster {
             child.setHealth((float) newMaxHealth);
             double offsetX = (this.random.nextDouble() - 0.5D) * 0.8D;
             double offsetZ = (this.random.nextDouble() - 0.5D) * 0.8D;
-            child.moveTo(this.getX() + offsetX, this.getY(), this.getZ() + offsetZ, this.random.nextFloat() * 360.0F, 0.0F);
+            child.snapTo(this.getX() + offsetX, this.getY(), this.getZ() + offsetZ, this.random.nextFloat() * 360.0F, 0.0F);
             if (this.getTarget() != null) {
                 child.setTarget(this.getTarget());
             }
@@ -398,10 +401,10 @@ public class BlackPudding extends GMMMonster {
 
     @Override
     public void aiStep() {
-        if (this.level().isClientSide && this.clientLashTicks > 0) {
+        if (this.level().isClientSide() && this.clientLashTicks > 0) {
             this.clientLashTicks--;
         }
-        if (this.level().isClientSide && this.tickCount % 4 == 0 && isMoving()) {
+        if (this.level().isClientSide() && this.tickCount % 4 == 0 && isMoving()) {
             this.level().addParticle(GMMParticles.SLIME_TRAIL.get(),
                     this.getRandomX(0.4D),
                     this.getY() + 0.02D,
@@ -417,20 +420,20 @@ public class BlackPudding extends GMMMonster {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Generation", this.getGeneration());
         tag.putInt("SplitsRemaining", this.splitsRemaining);
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains("Generation")) {
-            setGeneration(tag.getInt("Generation"));
+        if (SaveData.has(tag, "Generation")) {
+            setGeneration(tag.getIntOr("Generation", 0));
         }
-        if (tag.contains("SplitsRemaining")) {
-            this.splitsRemaining = tag.getInt("SplitsRemaining");
+        if (SaveData.has(tag, "SplitsRemaining")) {
+            this.splitsRemaining = tag.getIntOr("SplitsRemaining", 0);
         }
     }
 }

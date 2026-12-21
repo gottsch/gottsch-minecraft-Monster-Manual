@@ -204,7 +204,7 @@ public class SpikeGrowthSpell extends GMMHurtingProjectile {
 		Entity ownerEntity = this.getOwner();
 		for (LivingEntity target : targets) {
 			DamageSource damageSource = GMMDamageTypes.source(level(), GMMDamageTypes.SPIKE_GROWTH_SPELL, this, ownerEntity);
-			target.hurt(damageSource, damage);
+			target.hurtOrSimulate(damageSource, damage);
 			target.push(0.0D, knockupVelocity, 0.0D);
 			if (ownerEntity instanceof LivingEntity) {
 				EnchantmentHelper.doPostAttackEffects((ServerLevel) this.level(), target, damageSource);

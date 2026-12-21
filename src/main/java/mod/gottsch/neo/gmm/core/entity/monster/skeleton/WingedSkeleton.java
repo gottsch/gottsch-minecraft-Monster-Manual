@@ -2,6 +2,7 @@ package mod.gottsch.neo.gmm.core.entity.monster.skeleton;
 
 
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ProjectileWeaponItem;
 import mod.gottsch.neo.gmm.core.entity.monster.GMMFlyingMonster;
 import mod.gottsch.neo.gottschcore.random.RandomHelper;
@@ -20,12 +21,12 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.animal.IronGolem;
-import net.minecraft.world.entity.animal.Turtle;
+import net.minecraft.world.entity.animal.golem.IronGolem;
+import net.minecraft.world.entity.animal.turtle.Turtle;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
@@ -54,7 +55,7 @@ public class WingedSkeleton extends GMMFlyingMonster implements RangedAttackMob 
     /** Consumer-supplied ambient sound (GMM ships no sound events). Left null = silent. */
     public static Supplier<SoundEvent> ambientSound = () -> GMMSounds.WING_FLAP.get();
 
-    public WingedSkeleton(EntityType<? extends FlyingMob> entityType, Level level) {
+    public WingedSkeleton(EntityType<? extends Mob> entityType, Level level) {
         super(entityType, level);
         this.moveControl = new WingedSkeletonMoveControl(this);
     }
@@ -80,7 +81,7 @@ public class WingedSkeleton extends GMMFlyingMonster implements RangedAttackMob 
     }
 
     @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, SpawnGroupData groupData) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnType, SpawnGroupData groupData) {
 
         groupData = super.finalizeSpawn(level, difficulty, spawnType, groupData);
 
@@ -91,7 +92,7 @@ public class WingedSkeleton extends GMMFlyingMonster implements RangedAttackMob 
     }
 
     protected void populateDefaultEquipmentSlots(RandomSource randomSource, DifficultyInstance difficultyInstance) {
-        this.handDropChances[EquipmentSlot.MAINHAND.getIndex()] = 0.25F;
+        this.setDropChance(EquipmentSlot.MAINHAND, 0.25F);
         if (RandomHelper.checkProbability(randomSource, 55)) {
             this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
         }
@@ -228,7 +229,7 @@ public class WingedSkeleton extends GMMFlyingMonster implements RangedAttackMob 
             // find ground below mob; isAir() also covers cave/void air, and the
             // minBuildHeight guard bounds the loop over a void.
             double groundY = destY;
-            int minY = skeleton.level().getMinBuildHeight();
+            int minY = skeleton.level().getMinY();
             while (groundY > minY && skeleton.level().getBlockState(new BlockPos((int)destX, (int)groundY, (int)destZ)).isAir()) {
                 groundY--;
             }
@@ -380,7 +381,7 @@ public class WingedSkeleton extends GMMFlyingMonster implements RangedAttackMob 
             if (cooldownCount >= cooldownTime) {
                 if (mob.isWithinMeleeAttackRange(mob.getTarget())) {
                     this.mob.swing(InteractionHand.MAIN_HAND);
-                    this.mob.doHurtTarget(mob.getTarget());
+                    this.mob.doHurtTarget((ServerLevel) this.mob.level(), mob.getTarget());
                     this.cooldownCount = 0;
                 }
             }

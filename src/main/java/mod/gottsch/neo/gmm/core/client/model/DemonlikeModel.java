@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.client.model;
 
+import net.minecraft.world.entity.LivingEntity;
 import mod.gottsch.neo.gmm.core.client.model.attribute.Rotation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
@@ -15,7 +16,7 @@ import java.util.Optional;
  *
  * @author by Mark Gottschling on 7/15/2025
  */
-public abstract class DemonlikeModel<T extends Entity> extends HumanlikeModel<T> implements IDemonlikeModel {
+public abstract class DemonlikeModel<T extends LivingEntity> extends HumanlikeModel<T> implements IDemonlikeModel {
     protected ModelPart tail;
     protected ModelPart upperTail;
     protected ModelPart lowerTail;
@@ -32,6 +33,7 @@ public abstract class DemonlikeModel<T extends Entity> extends HumanlikeModel<T>
     protected Rotation tailRots;
 
     protected DemonlikeModel(ModelPart root) {
+        super(root);
     }
 
     @Override

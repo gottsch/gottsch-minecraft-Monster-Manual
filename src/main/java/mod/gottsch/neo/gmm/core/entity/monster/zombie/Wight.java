@@ -4,6 +4,7 @@ package mod.gottsch.neo.gmm.core.entity.monster.zombie;
 
 
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.Holder;
@@ -40,9 +41,9 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.RangedAttackMob;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.Item;
@@ -232,7 +233,7 @@ public class Wight extends GMMMonster implements RangedAttackMob, ICastingMob {
     @Nullable
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor levelAccessor, DifficultyInstance difficultyInstance,
-                                         MobSpawnType spawnType, @Nullable SpawnGroupData groupData) {
+                                         EntitySpawnReason spawnType, @Nullable SpawnGroupData groupData) {
         groupData = super.finalizeSpawn(levelAccessor, difficultyInstance, spawnType, groupData);
         this.populateDefaultEquipmentSlots(levelAccessor.getRandom(), difficultyInstance);
         this.reassessWeaponGoal();
@@ -253,29 +254,29 @@ public class Wight extends GMMMonster implements RangedAttackMob, ICastingMob {
             shield.ifPresent(item -> {
                 this.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(item));
                 // flavor only, matches the robe/weapon below -- neither piece drops
-                this.handDropChances[EquipmentSlot.OFFHAND.getIndex()] = 0.0F;
+                this.setDropChance(EquipmentSlot.OFFHAND, 0.0F);
             });
         }
 
         ItemStack robe = new ItemStack(Items.LEATHER_CHESTPLATE);
-        robe.set(DataComponents.DYED_COLOR, new DyedItemColor(ROBE_COLOR, true));
+        robe.set(DataComponents.DYED_COLOR, new DyedItemColor(ROBE_COLOR));
         this.setItemSlot(EquipmentSlot.CHEST, robe);
         // flavor only, not loot -- neither piece drops
-        this.handDropChances[EquipmentSlot.MAINHAND.getIndex()] = 0.0F;
-        this.armorDropChances[EquipmentSlot.CHEST.getIndex()] = 0.0F;
+        this.setDropChance(EquipmentSlot.MAINHAND, 0.0F);
+        this.setDropChance(EquipmentSlot.CHEST, 0.0F);
     }
 
     @Override
     public void setItemSlot(EquipmentSlot slot, ItemStack stack) {
         super.setItemSlot(slot, stack);
-        if (slot == EquipmentSlot.MAINHAND && this.level() != null && !this.level().isClientSide) {
+        if (slot == EquipmentSlot.MAINHAND && this.level() != null && !this.level().isClientSide()) {
             reassessWeaponGoal();
         }
     }
 
     /** Switches between melee and bow AI based on the currently held weapon (mirrors BowSkeleton). */
     public void reassessWeaponGoal() {
-        if (this.level() == null || this.level().isClientSide) {
+        if (this.level() == null || this.level().isClientSide()) {
             return;
         }
         this.goalSelector.removeGoal(this.meleeGoal);
@@ -304,16 +305,16 @@ public class Wight extends GMMMonster implements RangedAttackMob, ICastingMob {
     }
 
     @Override
-    public boolean canFireProjectileWeapon(ProjectileWeaponItem weapon) {
-        return weapon == Items.BOW;
+    public boolean canUseNonMeleeWeapon(ItemStack item) {
+        return item.is(Items.BOW);
     }
 
     // --- life drain -------------------------------------------------------------------------------
 
     @Override
-    public boolean doHurtTarget(Entity target) {
+    public boolean doHurtTarget(ServerLevel level, Entity target) {
         float healthBefore = (target instanceof LivingEntity living) ? living.getHealth() : 0.0F;
-        boolean hurt = super.doHurtTarget(target);
+        boolean hurt = super.doHurtTarget(level, target);
         if (hurt && target instanceof LivingEntity living) {
             applyWither(living);
             float damageDealt = Math.max(0.0F, healthBefore - living.getHealth());

@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.client.model;
 
+import mod.gottsch.neo.gmm.core.client.renderer.state.GMMRenderState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mod.gottsch.neo.gmm.core.GMM;
@@ -11,7 +12,7 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
@@ -22,9 +23,9 @@ import net.minecraft.world.item.Items;
 /**
  * @author Mark Gottschling on Feb 1, 2024
  */
-public class WingedSkeletonModel<T extends Mob> extends HumanoidModel<T> {
+public class WingedSkeletonModel<T extends Mob> extends HumanoidModel<GMMRenderState> {
 
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "winged_skeleton_model"), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, "winged_skeleton_model"), "main");
 
 	public final ModelPart rightFlapAxis;
 	public final ModelPart leftFlapAxis;
@@ -62,6 +63,9 @@ public class WingedSkeletonModel<T extends Mob> extends HumanoidModel<T> {
 		leftArmPos = new Position(leftArm);
 		rightLegPos = new Position(rightLeg);
 		leftLegPos = new Position(leftLeg);
+		GMMModels.drawOnly(root, body, head, rightArm, leftArm, rightLeg, leftLeg);
+		// 1.21.1 never drew the hat; in 26.1 it is under the head
+		this.hat.visible = false;
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -100,22 +104,40 @@ public class WingedSkeletonModel<T extends Mob> extends HumanoidModel<T> {
 		return LayerDefinition.create(meshdefinition, 64, 64);
 	}
 
-	@Override
-	public void prepareMobModel(T entity, float p_103794_, float p_103795_, float p_103796_) {
-		this.rightArmPose = HumanoidModel.ArmPose.EMPTY;
-		this.leftArmPose = HumanoidModel.ArmPose.EMPTY;
+	protected void prepareMobModel(T entity, float p_103794_, float p_103795_, float p_103796_) {
+		this.state.rightArmPose = HumanoidModel.ArmPose.EMPTY;
+		this.state.leftArmPose = HumanoidModel.ArmPose.EMPTY;
 		ItemStack itemstack = entity.getItemInHand(InteractionHand.MAIN_HAND);
 		if (itemstack.is(Items.BOW) && entity.isAggressive()) {
 			if (entity.getMainArm() == HumanoidArm.RIGHT) {
-				this.rightArmPose = HumanoidModel.ArmPose.BOW_AND_ARROW;
+				this.state.rightArmPose = HumanoidModel.ArmPose.BOW_AND_ARROW;
 			} else {
-				this.leftArmPose = HumanoidModel.ArmPose.BOW_AND_ARROW;
+				this.state.leftArmPose = HumanoidModel.ArmPose.BOW_AND_ARROW;
 			}
 		}
-		super.prepareMobModel(entity, p_103794_, p_103795_, p_103796_);
 	}
 
-	@Override
+    /** The state being drawn; set by {@link #setupAnim(GMMRenderState)}. */
+    protected GMMRenderState state;
+    /** 1.21.1's attack swing and riding flag, from the state. */
+    protected float attackTime;
+    protected boolean riding;
+
+    /**
+     * 26.1 poses a model from a render state. gmm's models still read the mob, which the state
+     * carries, so this hands the state's values to 1.21.1's {@code setupAnim}.
+     */
+    @Override
+    public void setupAnim(GMMRenderState state) {
+        this.state = state;
+        this.attackTime = state.attackTime;
+        this.riding = state.isPassenger;
+        this.resetPose();
+        T entity = state.entity();
+        this.prepareMobModel(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.partialTick);
+        this.setupAnim(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, state.yRot, state.xRot);
+    }
+
 	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
 		// head
 		this.head.yRot = netHeadYaw * ((float)Math.PI / 180F);
@@ -140,14 +162,14 @@ public class WingedSkeletonModel<T extends Mob> extends HumanoidModel<T> {
 
 		if ((itemstack.isEmpty() || !itemstack.is(Items.BOW))) {
 			AnimationUtils.bobArms(this.rightArm, this.leftArm, ageInTicks);
-			setupAttackAnimation(entity, ageInTicks);
+			setupAttackAnimation(this.state);
 		} else if (itemstack.is(Items.BOW) && entity.isAggressive()) {
 			this.poseRightArm(entity);
 		}
 	}
 
 	private void poseRightArm(T p_102876_) {
-		switch (this.rightArmPose) {
+		switch (this.state.rightArmPose) {
 			case BOW_AND_ARROW:
 				this.rightArm.yRot = -0.1F + this.head.yRot;
 				this.leftArm.yRot = 0.1F + this.head.yRot + 0.4F;
@@ -155,7 +177,7 @@ public class WingedSkeletonModel<T extends Mob> extends HumanoidModel<T> {
 				this.leftArm.xRot = (-(float)Math.PI / 2F) + this.head.xRot;
 				break;
 			default:
-				this.rightArmPose.applyTransform(this, p_102876_, net.minecraft.world.entity.HumanoidArm.RIGHT);
+				this.state.rightArmPose.applyTransform(this, this.state, net.minecraft.world.entity.HumanoidArm.RIGHT);
 		}
 	}
 
@@ -180,18 +202,8 @@ public class WingedSkeletonModel<T extends Mob> extends HumanoidModel<T> {
 		leftFlapAxis.yRot = leftFlapAxisRots.y() - yAdjustment;
 	}
 
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-		// don't render the hat
-		body.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		head.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		rightArm.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		leftArm.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		rightLeg.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		leftLeg.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-	}
 
-	public void translateToHand(HumanoidArm arm, PoseStack poseStack) {
+	public void translateToHand(GMMRenderState state, HumanoidArm arm, PoseStack poseStack) {
 		float f = arm == HumanoidArm.RIGHT ? 1.0F : -1.0F;
 		ModelPart modelpart = this.getArm(arm);
 		modelpart.x += f;

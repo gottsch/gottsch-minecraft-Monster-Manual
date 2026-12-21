@@ -1,5 +1,9 @@
 package mod.gottsch.neo.gmm.core.entity.monster;
 
+import net.minecraft.core.UUIDUtil;
+import mod.gottsch.neo.gmm.core.util.SaveData;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import mod.gottsch.neo.gmm.core.GMM;
 import mod.gottsch.neo.gmm.core.config.MobConfigHelper;
 import mod.gottsch.neo.gottschcore.world.WorldInfo;
@@ -81,7 +85,7 @@ public class Boulder extends GMMMonster {
 
 	@Override
 	public void aiStep() {
-		if (this.level().isClientSide) {
+		if (this.level().isClientSide()) {
 			if (this.level().getGameTime() % 20 == 0)
 				this.level().addParticle(ParticleTypes.SPORE_BLOSSOM_AIR, this.getRandomX(0.5D), this.getRandomY(), this.getRandomZ(0.5D), 0.0D, 0.0D, 0.0D);
 		}
@@ -215,7 +219,7 @@ public class Boulder extends GMMMonster {
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
+	public void addAdditionalSaveData(ValueOutput tag) {
 		super.addAdditionalSaveData(tag);
 
 		tag.putString("state", getState());
@@ -223,21 +227,20 @@ public class Boulder extends GMMMonster {
 		tag.putFloat("amount", getAmount());
 		tag.putFloat("bodyAmount", getBodyAmount());
 
-		// retire the legacy lowercase key now that ownership is saved under "Owner" (GMMMonster)
-		tag.remove(LEGACY_OWNER);
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
+	public void readAdditionalSaveData(ValueInput tag) {
 		super.readAdditionalSaveData(tag);
-		this.setState(tag.getString("state"));
+		this.setState(tag.getStringOr("state", ""));
 		if (getState() == null || getState().equals("")) {
 			setState(DORMANT);
 		}
 
 		// backward compat: a pre-migration save's lowercase "owner" tag supersedes "Owner"
-		if (tag.hasUUID(LEGACY_OWNER)) {
-			UUID uuid = tag.getUUID(LEGACY_OWNER);
+		java.util.Optional<UUID> legacyOwner = tag.read(LEGACY_OWNER, UUIDUtil.CODEC);
+		if (legacyOwner.isPresent()) {
+			UUID uuid = legacyOwner.get();
 			try {
 				this.setOwnerId(uuid);
 			} catch (Throwable throwable) {
@@ -245,14 +248,14 @@ public class Boulder extends GMMMonster {
 			}
 		}
 
-		if (tag.contains(LOYALTY_TICKS)) {
-			this.setLoyaltyTicks(tag.getInt(LOYALTY_TICKS));
+		if (SaveData.has(tag, LOYALTY_TICKS)) {
+			this.setLoyaltyTicks(tag.getIntOr(LOYALTY_TICKS, 0));
 		}
-		if (tag.contains("amount")) {
-			this.setAmount(tag.getFloat("amount"));
+		if (SaveData.has(tag, "amount")) {
+			this.setAmount(tag.getFloatOr("amount", 0.0F));
 		}
-		if (tag.contains("bodyAmount")) {
-			this.setBodyAmount(tag.getFloat("bodyAmount"));
+		if (SaveData.has(tag, "bodyAmount")) {
+			this.setBodyAmount(tag.getFloatOr("bodyAmount", 0.0F));
 		}
 	}
 
@@ -262,7 +265,7 @@ public class Boulder extends GMMMonster {
 	}
 
 	protected boolean isSunBurn() {
-		if (this.level().isDay() && !this.level().isClientSide) {
+		if (this.level().isBrightOutside() && !this.level().isClientSide()) {
 			float brightness = this.getLightLevelDependentMagicValue();
 			BlockPos pos = new BlockPos(this.blockPosition());
 			if (brightness > 0.5F && this.level().canSeeSky(pos)) {
@@ -393,7 +396,7 @@ public class Boulder extends GMMMonster {
 			} else if (!this.canTeleportTo(new BlockPos(x, y, z))) {
 				return false;
 			} else {
-				this.boulder.moveTo((double)x + 0.5D, (double)y, (double)z + 0.5D, this.boulder.getYRot(), this.boulder.getXRot());
+				this.boulder.snapTo((double)x + 0.5D, (double)y, (double)z + 0.5D, this.boulder.getYRot(), this.boulder.getXRot());
 				this.navigation.stop();
 				return true;
 			}

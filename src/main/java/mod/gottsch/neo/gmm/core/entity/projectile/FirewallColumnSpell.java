@@ -126,7 +126,7 @@ public class FirewallColumnSpell extends GMMHurtingProjectile implements ItemSup
 			this.onHit(hitresult);
 		}
 
-		this.checkInsideBlocks();
+		this.applyEffectsFromBlocks();
 		Vec3 vec3 = this.getDeltaMovement();
 		double d0 = this.getX() + vec3.x;
 		double d1 = this.getY() + vec3.y;
@@ -163,7 +163,7 @@ public class FirewallColumnSpell extends GMMHurtingProjectile implements ItemSup
 			Entity ownerEntity = this.getOwner();
 
 			DamageSource damageSource = GMMDamageTypes.source(level(), GMMDamageTypes.FIREWALL_SPELL, this, ownerEntity);
-			target.hurt(damageSource, (float) MobConfigHelper.get(this).number("damage", 4.0));
+			target.hurtOrSimulate(damageSource, (float) MobConfigHelper.get(this).number("damage", 4.0));
 			if (target instanceof LivingEntity) {
 				EnchantmentHelper.doPostAttackEffects((ServerLevel) this.level(), target, damageSource);
 			}

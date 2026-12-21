@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.client.model;
 
+import mod.gottsch.neo.gmm.core.client.renderer.state.GMMRenderState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mod.gottsch.neo.gmm.core.GMM;
@@ -8,7 +9,7 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 
@@ -37,10 +38,10 @@ import net.minecraft.world.entity.Mob;
  *
  * @author Mark Gottschling on 7/3/2026
  */
-public class TaintedSkeletonModel<T extends Mob> extends EntityModel<T> {
+public class TaintedSkeletonModel<T extends Mob> extends EntityModel<GMMRenderState> {
 
     public static final ModelLayerLocation LAYER_LOCATION =
-            new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "tainted_skeleton_model"), "main");
+            new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, "tainted_skeleton_model"), "main");
 
     private final ModelPart root;
     private final ModelPart body;
@@ -66,6 +67,7 @@ public class TaintedSkeletonModel<T extends Mob> extends EntityModel<T> {
     private final float baseLeftLegXRot;
 
     public TaintedSkeletonModel(ModelPart root) {
+		super(root);
         this.root = root.getChild("root");
         this.body = this.root.getChild("body");
         this.upperBody = this.body.getChild("upperBody");
@@ -86,7 +88,8 @@ public class TaintedSkeletonModel<T extends Mob> extends EntityModel<T> {
         this.baseLeftArmXRot = this.leftArm.xRot;
         this.baseRightLegXRot = this.rightLeg.xRot;
         this.baseLeftLegXRot = this.leftLeg.xRot;
-    }
+		GMMModels.drawOnly(root, root);
+	}
 
     public static LayerDefinition createBodyLayer() {
         MeshDefinition meshdefinition = new MeshDefinition();
@@ -134,7 +137,31 @@ public class TaintedSkeletonModel<T extends Mob> extends EntityModel<T> {
     private static final float ARM_SWING = 0.35F;   // subtle sway that preserves the reaching pose
     private static final float LEG_SWING = 0.9F;    // legs are near-straight, can take a fuller stride
 
+    /** The state being drawn; set by {@link #setupAnim(GMMRenderState)}. */
+    protected GMMRenderState state;
+    /** 1.21.1's attack swing and riding flag, from the state. */
+    protected float attackTime;
+    protected boolean riding;
+
+    /**
+     * 26.1 poses a model from a render state. gmm's models still read the mob, which the state
+     * carries, so this hands the state's values to 1.21.1's {@code setupAnim}.
+     */
     @Override
+    public void setupAnim(GMMRenderState state) {
+        this.state = state;
+        this.attackTime = state.attackTime;
+        this.riding = state.isPassenger;
+        this.resetPose();
+        T entity = state.entity();
+        this.prepareMobModel(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.partialTick);
+        this.setupAnim(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, state.yRot, state.xRot);
+    }
+
+    /** 1.21.1's hook before posing; nothing by default. */
+    protected void prepareMobModel(T entity, float limbSwing, float limbSwingAmount, float partialTick) {
+    }
+
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         // head look -- add onto the baked forward-hunch tilt rather than overwrite it
         this.head.yRot = netHeadYaw * ((float) Math.PI / 180F);
@@ -187,8 +214,4 @@ public class TaintedSkeletonModel<T extends Mob> extends EntityModel<T> {
         this.leftArm.xRot -= swing * ATTACK_JAB * 0.7F;
     }
 
-    @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-        root.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-    }
 }

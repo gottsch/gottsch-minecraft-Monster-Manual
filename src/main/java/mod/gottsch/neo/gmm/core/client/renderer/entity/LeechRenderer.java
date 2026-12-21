@@ -8,7 +8,7 @@ import mod.gottsch.neo.gmm.core.entity.monster.Leech;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -32,13 +32,13 @@ import net.minecraft.world.phys.Vec3;
  *
  * @author Mark Gottschling on 11/02/2026
  */
-public class LeechRenderer<T extends Leech> extends MobRenderer<T, LeechModel<T>> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/leech.png");
+public class LeechRenderer<T extends Leech> extends GMMMobRenderer<T, LeechModel<T>> {
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/leech.png");
     private static final float SHADOW = 0.2F;
     /** Extra size per feeding stage. */
     private static final float STAGE_GROWTH = 0.15F;
 
-    private ResourceLocation texture = TEXTURE;
+    private Identifier texture = TEXTURE;
     private float scale = 1.0F;
 
     public LeechRenderer(EntityRendererProvider.Context context) {
@@ -50,21 +50,20 @@ public class LeechRenderer<T extends Leech> extends MobRenderer<T, LeechModel<T>
         this.scale = scale;
     }
 
-    public LeechRenderer(EntityRendererProvider.Context context, ResourceLocation texture) {
+    public LeechRenderer(EntityRendererProvider.Context context, Identifier texture) {
         this(context);
         this.texture = texture;
     }
 
-    public LeechRenderer(EntityRendererProvider.Context context, ResourceLocation texture, float scale) {
+    public LeechRenderer(EntityRendererProvider.Context context, Identifier texture, float scale) {
         this(context, texture);
         this.scale = scale;
     }
 
     @Override
-    public void render(T leech, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int light) {
-        // no shadow on a leech that is on someone; the shadow radius is read after render()
-        this.shadowRadius = leech.isAttached() ? 0.0F : SHADOW * this.scale;
-        super.render(leech, yaw, partialTick, poseStack, buffer, light);
+    protected float shadowRadius(T leech) {
+        // no shadow on a leech that is on someone
+        return leech.isAttached() ? 0.0F : SHADOW * this.scale;
     }
 
     private float totalScale(T leech) {
@@ -108,11 +107,11 @@ public class LeechRenderer<T extends Leech> extends MobRenderer<T, LeechModel<T>
     }
 
     @Override
-    public ResourceLocation getTextureLocation(T leech) {
+    public Identifier getTextureLocation(T leech) {
         return this.texture;
     }
 
-    public void setTexture(ResourceLocation texture) {
+    public void setTexture(Identifier texture) {
         this.texture = texture;
     }
 

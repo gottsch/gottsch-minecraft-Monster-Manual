@@ -16,7 +16,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -24,11 +24,15 @@ import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
-import net.minecraft.world.entity.animal.*;
-import net.minecraft.world.entity.animal.horse.Horse;
+import net.minecraft.world.entity.animal.chicken.Chicken;
+import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.animal.turtle.Turtle;
+import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
@@ -36,7 +40,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemStacksResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
+import net.minecraft.world.ItemStackWithSlot;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -54,7 +63,7 @@ import java.util.stream.IntStream;
  * @author by Mark Gottschling on 11/6/2025
  */
 public abstract class AbstractGhoul extends GMMMonster implements IGhoul {
-    private final ItemStackHandler inventory = new ItemStackHandler(getInventoryMaxSize()); // example: 5 inventory slots
+    private final ItemStacksResourceHandler inventory = new ItemStacksResourceHandler(getInventoryMaxSize());
 
     public static final int INVENTORY_MAX_SIZE = 5;
     public static final String INVENTORY_TAG = "mobInventory";
@@ -124,7 +133,7 @@ public abstract class AbstractGhoul extends GMMMonster implements IGhoul {
     }
 
     public void reassessHuntingGoal() {
-        if (this.level() == null || this.level().isClientSide) {
+        if (this.level() == null || this.level().isClientSide()) {
             return;
         }
         
@@ -149,7 +158,7 @@ public abstract class AbstractGhoul extends GMMMonster implements IGhoul {
 
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-                                        MobSpawnType spawnType, SpawnGroupData groupData) {
+                                        EntitySpawnReason spawnType, SpawnGroupData groupData) {
         // vanilla
         groupData =  super.finalizeSpawn(level, difficulty, spawnType, groupData);
 
@@ -176,19 +185,28 @@ public abstract class AbstractGhoul extends GMMMonster implements IGhoul {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
-        super.addAdditionalSaveData(tag);
-
-        tag.put(INVENTORY_TAG, inventory.serializeNBT(this.registryAccess()));
+    public void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        // the 1.21.1 ItemStackHandler layout ("Items" with slots, and "Size"), so either version reads it
+        ValueOutput tag = output.child(INVENTORY_TAG);
+        ValueOutput.TypedOutputList<ItemStackWithSlot> items = tag.list("Items", ItemStackWithSlot.CODEC);
+        for (int slot = 0; slot < inventory.size(); slot++) {
+            ItemStack stack = getInventoryItem(slot);
+            if (!stack.isEmpty()) {
+                items.add(new ItemStackWithSlot(slot, stack));
+            }
+        }
+        tag.putInt("Size", inventory.size());
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
-        super.readAdditionalSaveData(tag);
-
-        if (tag.contains(INVENTORY_TAG)) {
-            inventory.deserializeNBT(this.registryAccess(), tag.getCompound(INVENTORY_TAG));
-        }
+    public void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        input.child(INVENTORY_TAG).ifPresent(tag -> tag.listOrEmpty("Items", ItemStackWithSlot.CODEC).forEach(item -> {
+            if (item.isValidInContainer(inventory.size())) {
+                setInventoryItem(item.slot(), item.stack());
+            }
+        }));
     }
 
     @Override
@@ -206,12 +224,12 @@ public abstract class AbstractGhoul extends GMMMonster implements IGhoul {
     protected void dropAllDeathLoot(ServerLevel level, DamageSource damageSource) {
         super.dropAllDeathLoot(level, damageSource);
 
-        if (!this.level().isClientSide) {
-            for (int i = 0; i < inventory.getSlots(); i++) {
-                ItemStack itemstack = inventory.getStackInSlot(i);
+        if (!this.level().isClientSide()) {
+            for (int i = 0; i < inventory.size(); i++) {
+                ItemStack itemstack = getInventoryItem(i);
                 if (!itemstack.isEmpty()) {
-                    this.spawnAtLocation(itemstack);
-                    inventory.setStackInSlot(i, ItemStack.EMPTY);
+                    this.spawnAtLocation(level, itemstack);
+                    setInventoryItem(i, ItemStack.EMPTY);
                 }
             }
         }
@@ -221,7 +239,7 @@ public abstract class AbstractGhoul extends GMMMonster implements IGhoul {
      * wants to pick up meats, skins, furs, bones, etc
      */
     @Override
-    public boolean wantsToPickUp(ItemStack stack) {
+    public boolean wantsToPickUp(ServerLevel level, ItemStack stack) {
         return stack.is(GMMTags.Items.GHOUL_FOOD) && !isInventoryFull();
     }
 
@@ -229,12 +247,22 @@ public abstract class AbstractGhoul extends GMMMonster implements IGhoul {
      * override to ensure that the ghoul does not attempt to equip item
      */
     @Override
-    public ItemStack equipItemIfPossible(ItemStack stack) {
+    public ItemStack equipItemIfPossible(ServerLevel level, ItemStack stack) {
         return ItemStack.EMPTY;
     }
 
-    public ItemStackHandler getInventory() {
+    public ItemStacksResourceHandler getInventory() {
         return this.inventory;
+    }
+
+    /** A copy of what is in {@code slot}. */
+    public ItemStack getInventoryItem(int slot) {
+        return ItemUtil.getStack(this.inventory, slot);
+    }
+
+    /** Puts {@code stack} in {@code slot}, replacing what was there. */
+    public void setInventoryItem(int slot, ItemStack stack) {
+        this.inventory.set(slot, ItemResource.of(stack), stack.isEmpty() ? 0 : stack.getCount());
     }
 
     @Override
@@ -257,15 +285,15 @@ public abstract class AbstractGhoul extends GMMMonster implements IGhoul {
     }
 
     @Override
-    protected void pickUpItem(ItemEntity itemEntity) {
-        if (this.level().isClientSide || !itemEntity.isAlive()) {
+    protected void pickUpItem(ServerLevel level, ItemEntity itemEntity) {
+        if (this.level().isClientSide() || !itemEntity.isAlive()) {
             return;
         }
 
         getFirstEmptySlot().ifPresent(slot -> {
             ItemStack itemStackToInsert = itemEntity.getItem().copy();
 
-            getInventory().insertItem(slot, itemStackToInsert, false);
+            setInventoryItem(slot, itemStackToInsert);
             // call vanilla method to set last item pickup time/sound/etc.
             this.onItemPickup(itemEntity);
             itemEntity.discard();
@@ -274,8 +302,8 @@ public abstract class AbstractGhoul extends GMMMonster implements IGhoul {
 
     @Override
     public OptionalInt getFoodInventory() {
-        return IntStream.range(0, this.inventory.getSlots())
-                .filter(slot -> inventory.getStackInSlot(slot).is(GMMTags.Items.GHOUL_FOOD))
+        return IntStream.range(0, this.inventory.size())
+                .filter(slot -> getInventoryItem(slot).is(GMMTags.Items.GHOUL_FOOD))
                 .findFirst();
     }
 
@@ -293,8 +321,8 @@ public abstract class AbstractGhoul extends GMMMonster implements IGhoul {
      * an empty slot.
      */
     public boolean isInventoryFull() {
-        for (int slot = 0; slot < this.inventory.getSlots(); slot++) {
-            ItemStack stack = inventory.getStackInSlot(slot);
+        for (int slot = 0; slot < this.inventory.size(); slot++) {
+            ItemStack stack = getInventoryItem(slot);
             if (stack.isEmpty()) {
                 return false;
             }
@@ -303,8 +331,8 @@ public abstract class AbstractGhoul extends GMMMonster implements IGhoul {
     }
 
     public OptionalInt getFirstEmptySlot() {
-        return IntStream.range(0, this.inventory.getSlots())
-                .filter(slot -> inventory.getStackInSlot(slot).isEmpty())
+        return IntStream.range(0, this.inventory.size())
+                .filter(slot -> getInventoryItem(slot).isEmpty())
                 .findFirst();
     }
 

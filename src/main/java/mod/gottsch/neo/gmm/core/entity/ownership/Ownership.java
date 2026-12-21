@@ -7,10 +7,10 @@ import mod.gottsch.neo.gmm.core.entity.ai.goal.thrall.ThrallGuardGoal;
 import mod.gottsch.neo.gmm.core.entity.ai.goal.thrall.ThrallStayGoal;
 import mod.gottsch.neo.gmm.core.entity.monster.IGMMMonster;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
@@ -215,9 +215,9 @@ public final class Ownership {
     public static void unsummon(Mob mob) {
         if (mob.level() instanceof ServerLevel serverLevel) {
             for (int p = 0; p < 20; p++) {
-                double xSpeed = serverLevel.random.nextGaussian() * 0.02D;
-                double ySpeed = serverLevel.random.nextGaussian() * 0.02D;
-                double zSpeed = serverLevel.random.nextGaussian() * 0.02D;
+                double xSpeed = serverLevel.getRandom().nextGaussian() * 0.02D;
+                double ySpeed = serverLevel.getRandom().nextGaussian() * 0.02D;
+                double zSpeed = serverLevel.getRandom().nextGaussian() * 0.02D;
                 serverLevel.sendParticles(ParticleTypes.POOF, mob.getRandomX(0.5D), mob.getRandomY(), mob.getRandomZ(0.5D), 1, xSpeed, ySpeed, zSpeed, 0.15D);
             }
             serverLevel.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.ILLUSIONER_MIRROR_MOVE, mob.getSoundSource(), 1.0F, 1.0F);
@@ -225,70 +225,55 @@ public final class Ownership {
         mob.discard();
     }
 
-    /** Writes ownership state to {@code tag}. Only the "Owner" UUID (modern form) is written here. */
-    public static void save(CompoundTag tag, IOwnable ownable) {
+    /** Writes ownership state. Only the "Owner" UUID (modern form, an int array) is written here. */
+    public static void save(ValueOutput output, IOwnable ownable) {
         if (ownable.getOwnerId() != null) {
-            tag.putUUID(TAG_OWNER, ownable.getOwnerId());
+            output.store(TAG_OWNER, UUIDUtil.CODEC, ownable.getOwnerId());
         }
         if (ownable.getOwnershipType() != OwnershipType.NONE) {
-            tag.putString(TAG_TYPE, ownable.getOwnershipType().name());
+            output.putString(TAG_TYPE, ownable.getOwnershipType().name());
         }
         if (ownable.getRemainingLifespan() >= 0) {
-            tag.putInt(TAG_LIFESPAN, ownable.getRemainingLifespan());
+            output.putInt(TAG_LIFESPAN, ownable.getRemainingLifespan());
         }
         if (ownable.getOwnershipType() == OwnershipType.THRALL) {
-            tag.putString(TAG_THRALL_ORDER, ownable.getThrallOrder().name());
+            output.putString(TAG_THRALL_ORDER, ownable.getThrallOrder().name());
             BlockPos guardPos = ownable.getGuardPos();
             if (guardPos != null) {
-                CompoundTag posTag = new CompoundTag();
+                ValueOutput posTag = output.child(TAG_GUARD_POS);
                 posTag.putInt("X", guardPos.getX());
                 posTag.putInt("Y", guardPos.getY());
                 posTag.putInt("Z", guardPos.getZ());
-                tag.put(TAG_GUARD_POS, posTag);
             }
         }
     }
 
     /**
-     * Reads ownership state from {@code tag}. Only the modern UUID form of "Owner" is handled here; a
-     * caller that must support the legacy string-name owner (see {@code OldUsersConverter}) should
-     * handle that itself after calling this.
+     * Reads ownership state. Only the modern UUID form of "Owner" is handled here; a caller that must
+     * support the legacy string-name owner (see {@code OldUsersConverter}) should handle that itself
+     * after calling this.
      */
-    public static void load(CompoundTag tag, IOwnable ownable) {
-        if (tag.hasUUID(TAG_OWNER)) {
-            ownable.setOwnerId(tag.getUUID(TAG_OWNER));
-        }
-        ownable.setOwnershipType(OwnershipType.byName(tag.getString(TAG_TYPE)));
-        ownable.setRemainingLifespan(tag.contains(TAG_LIFESPAN) ? tag.getInt(TAG_LIFESPAN) : -1);
-        ownable.setThrallOrder(tag.contains(TAG_THRALL_ORDER) ? ThrallOrder.byName(tag.getString(TAG_THRALL_ORDER)) : ThrallOrder.FOLLOW);
-        if (tag.contains(TAG_GUARD_POS)) {
-            CompoundTag posTag = tag.getCompound(TAG_GUARD_POS);
-            ownable.setGuardPos(new BlockPos(posTag.getInt("X"), posTag.getInt("Y"), posTag.getInt("Z")));
-        } else {
-            ownable.setGuardPos(null);
-        }
+    public static void load(ValueInput input, IOwnable ownable) {
+        input.read(TAG_OWNER, UUIDUtil.CODEC).ifPresent(ownable::setOwnerId);
+        ownable.setOwnershipType(OwnershipType.byName(input.getStringOr(TAG_TYPE, "")));
+        ownable.setRemainingLifespan(input.getIntOr(TAG_LIFESPAN, -1));
+        ownable.setThrallOrder(input.getString(TAG_THRALL_ORDER).map(ThrallOrder::byName).orElse(ThrallOrder.FOLLOW));
+        ownable.setGuardPos(input.child(TAG_GUARD_POS)
+                .map(posTag -> new BlockPos(posTag.getIntOr("X", 0), posTag.getIntOr("Y", 0), posTag.getIntOr("Z", 0)))
+                .orElse(null));
     }
 
-    /** Writes an enthraller's thrall-UUID list ({@link IGMMMonster#getThralls()}) to {@code tag}. */
-    public static void saveThralls(CompoundTag tag, List<UUID> thralls) {
+    /** Writes an enthraller's thrall-UUID list ({@link IGMMMonster#getThralls()}), as int arrays. */
+    public static void saveThralls(ValueOutput output, List<UUID> thralls) {
         if (thralls.isEmpty()) {
             return;
         }
-        ListTag list = new ListTag();
-        for (UUID uuid : thralls) {
-            list.add(NbtUtils.createUUID(uuid));
-        }
-        tag.put("Thralls", list);
+        output.store("Thralls", UUIDUtil.CODEC.listOf(), List.copyOf(thralls));
     }
 
-    /** Reads an enthraller's thrall-UUID list from {@code tag} into {@code thralls} (cleared first). */
-    public static void loadThralls(CompoundTag tag, List<UUID> thralls) {
+    /** Reads an enthraller's thrall-UUID list into {@code thralls} (cleared first). */
+    public static void loadThralls(ValueInput input, List<UUID> thralls) {
         thralls.clear();
-        if (tag.contains("Thralls", net.minecraft.nbt.Tag.TAG_LIST)) {
-            ListTag list = tag.getList("Thralls", net.minecraft.nbt.Tag.TAG_INT_ARRAY);
-            for (int i = 0; i < list.size(); i++) {
-                thralls.add(NbtUtils.loadUUID(list.get(i)));
-            }
-        }
+        input.read("Thralls", UUIDUtil.CODEC.listOf()).ifPresent(thralls::addAll);
     }
 }

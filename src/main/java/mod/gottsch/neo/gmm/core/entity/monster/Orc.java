@@ -2,6 +2,10 @@ package mod.gottsch.neo.gmm.core.entity.monster;
 
 
 
+import mod.gottsch.neo.gmm.core.util.SaveData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import mod.gottsch.neo.gmm.core.config.MobConfigHelper;
@@ -16,7 +20,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -93,7 +97,10 @@ import java.util.Random;
 public class Orc extends GMMMonster {
     private static final EntityDataAccessor<Byte> DATA = SynchedEntityData.defineId(Orc.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> IS_RANGED = SynchedEntityData.defineId(Orc.class, EntityDataSerializers.BOOLEAN);
-    private static final String DATA_TAG = "data";
+    /** 26.1 keeps every entity's custom data under "data", so the orc's own byte moved. */
+    private static final String DATA_TAG = "orc_data";
+    /** where 1.21.1 saved it */
+    private static final String LEGACY_DATA_TAG = "data";
     private static final String IS_RANGED_TAG = "isRanged";
     protected static final byte RIGHT_SHOULDER_PAD = 0;
     protected static final byte LEFT_SHOULDER_PAD = 1;
@@ -138,7 +145,8 @@ public class Orc extends GMMMonster {
 
     public Orc(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);
-        Arrays.fill(this.handDropChances, 0.25F);
+        this.setDropChance(EquipmentSlot.MAINHAND, 0.25F);
+        this.setDropChance(EquipmentSlot.OFFHAND, 0.25F);
         this.reassessWeaponGoal();
     }
 
@@ -174,8 +182,8 @@ public class Orc extends GMMMonster {
 
     /** Lets the pathfinder plan through closed doors only while hunting; see {@link HuntingBreakDoorGoal}. */
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         if (this.breakDoorGoal != null) {
             this.breakDoorGoal.updateNavigation();
         }
@@ -183,7 +191,7 @@ public class Orc extends GMMMonster {
 
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-                                        MobSpawnType spawnType, SpawnGroupData groupData) {
+                                        EntitySpawnReason spawnType, SpawnGroupData groupData) {
         double healthBonus = round(random.nextDouble() * 10D, 2);
         this.getAttribute(Attributes.MAX_HEALTH).addPermanentModifier(new AttributeModifier(GMMMonster.RANDOM_SPAWN_BONUS_ID, healthBonus, AttributeModifier.Operation.ADD_VALUE));
 
@@ -242,7 +250,7 @@ public class Orc extends GMMMonster {
      * unless a subclass supplies its own {@link #getCombatGoalOverride()}.
      */
     public void reassessWeaponGoal() {
-        if (this.level() != null && !this.level().isClientSide) {
+        if (this.level() != null && !this.level().isClientSide()) {
             this.goalSelector.removeGoal(this.meleeGoal);
             this.goalSelector.removeGoal(this.throwGoal);
             Goal override = getCombatGoalOverride();
@@ -291,20 +299,22 @@ public class Orc extends GMMMonster {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putByte(DATA_TAG, getData());
         tag.putBoolean(IS_RANGED_TAG, isRanged());
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains(DATA_TAG)) {
-            this.setData(tag.getByte(DATA_TAG));
+        if (SaveData.has(tag, DATA_TAG)) {
+            this.setData(tag.getByteOr(DATA_TAG, (byte) 0));
+        } else {
+            SaveData.numberIfNumber(tag, LEGACY_DATA_TAG).ifPresent(data -> this.setData(data.byteValue()));
         }
-        if (tag.contains(IS_RANGED_TAG)) {
-            this.setRanged(tag.getBoolean(IS_RANGED_TAG));
+        if (SaveData.has(tag, IS_RANGED_TAG)) {
+            this.setRanged(tag.getBooleanOr(IS_RANGED_TAG, false));
         }
         this.reassessWeaponGoal();
     }

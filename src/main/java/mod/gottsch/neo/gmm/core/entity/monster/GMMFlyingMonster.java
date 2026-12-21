@@ -1,6 +1,8 @@
 package mod.gottsch.neo.gmm.core.entity.monster;
 
 
+import mod.gottsch.neo.gmm.core.util.SaveData;
+import mod.gottsch.neo.gmm.core.util.LegacyMobData;
 import net.minecraft.core.Holder;
 import mod.gottsch.neo.gmm.core.config.MobConfig;
 import mod.gottsch.neo.gmm.core.config.MobConfigHelper;
@@ -9,8 +11,12 @@ import mod.gottsch.neo.gmm.core.util.Anchor;
 import mod.gottsch.neo.gmm.core.entity.ownership.OwnershipType;
 import mod.gottsch.neo.gmm.core.entity.ownership.ThrallOrder;
 import mod.gottsch.neo.gmm.core.util.CompanionSpawner;
+import mod.gottsch.neo.gmm.core.util.SunBurn;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.entity.EntityReference;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -18,11 +24,14 @@ import net.minecraft.server.players.OldUsersConverter;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.FlyingMob;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -47,8 +56,8 @@ import java.util.function.Predicate;
  *
  * @author by Mark Gottschling
  */
-public abstract class GMMFlyingMonster extends FlyingMob implements OwnableEntity, IGMMMonster {
-    protected static final EntityDataAccessor<Optional<UUID>> DATA_OWNERUUID_ID = SynchedEntityData.defineId(GMMFlyingMonster.class, EntityDataSerializers.OPTIONAL_UUID);
+public abstract class GMMFlyingMonster extends Mob implements OwnableEntity, IGMMMonster {
+    protected static final EntityDataAccessor<Optional<EntityReference<LivingEntity>>> DATA_OWNERUUID_ID = SynchedEntityData.defineId(GMMFlyingMonster.class, EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE);
 
     // ownership kind + summon lifespan are server-side only (see Ownership); the owner UUID above is synced.
     private OwnershipType ownershipType = OwnershipType.NONE;
@@ -58,11 +67,26 @@ public abstract class GMMFlyingMonster extends FlyingMob implements OwnableEntit
     private BlockPos guardPos;
     private final List<UUID> thralls = new ArrayList<>();
 
-    protected GMMFlyingMonster(EntityType<? extends FlyingMob> entityType, Level level) {
+    protected GMMFlyingMonster(EntityType<? extends Mob> entityType, Level level) {
         super(entityType, level);
     }
 
-    public final Predicate<LivingEntity> playerNotOwner = (entity) -> {
+    // 26.1 dropped FlyingMob; these are what it did, as vanilla's Ghast and Phantom now do themselves.
+    @Override
+    protected void checkFallDamage(double ya, boolean onGround, BlockState onState, BlockPos pos) {
+    }
+
+    @Override
+    public boolean onClimbable() {
+        return false;
+    }
+
+    @Override
+    public void travel(Vec3 input) {
+        this.travelFlying(input, 0.02F);
+    }
+
+    public final TargetingConditions.Selector playerNotOwner = (entity, level) -> {
         if (entity instanceof Player) {
             return getOwnerId() == null || !getOwnerId().equals(entity.getUUID());
         }
@@ -76,8 +100,8 @@ public abstract class GMMFlyingMonster extends FlyingMob implements OwnableEntit
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         Ownership.tickLifespan(this);
     }
 
@@ -88,7 +112,7 @@ public abstract class GMMFlyingMonster extends FlyingMob implements OwnableEntit
      */
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-                                         MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
+                                         EntitySpawnReason spawnType, @Nullable SpawnGroupData spawnGroupData) {
         spawnGroupData = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
         applyConfigAttributes(MobConfigHelper.get(level, EntityType.getKey(this.getType())));
         trySpawnCompanions(level, spawnType);
@@ -127,12 +151,12 @@ public abstract class GMMFlyingMonster extends FlyingMob implements OwnableEntit
     }
 
     /** See {@link GMMMonster#triggersCompanions} — identical logic, duplicated for the FlyingMob side. */
-    private static boolean triggersCompanions(MobSpawnType spawnType) {
-        return spawnType == MobSpawnType.NATURAL;
+    private static boolean triggersCompanions(EntitySpawnReason spawnType) {
+        return spawnType == EntitySpawnReason.NATURAL;
     }
 
     /** See {@link GMMMonster#trySpawnCompanions} — identical logic (now delegating to {@link CompanionSpawner}), duplicated for the FlyingMob side. */
-    private void trySpawnCompanions(ServerLevelAccessor level, MobSpawnType spawnType) {
+    private void trySpawnCompanions(ServerLevelAccessor level, EntitySpawnReason spawnType) {
         TagKey<EntityType<?>> pool = getCompanionPool();
         if (pool == null || !triggersCompanions(spawnType)) {
             return;
@@ -148,22 +172,23 @@ public abstract class GMMFlyingMonster extends FlyingMob implements OwnableEntit
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         Ownership.save(tag, this);
         Ownership.saveThralls(tag, thralls);
-        Anchor.save(tag, this);
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
+        LegacyMobData.upgrade(this, tag);
         Ownership.load(tag, this);
         Ownership.loadThralls(tag, thralls);
-        Anchor.load(tag, this);
+        Anchor.loadLegacy(tag, this);
         // legacy fallback: a pre-UUID "Owner" stored as a player name string.
-        if (getOwnerId() == null && tag.contains(Ownership.TAG_OWNER)) {
-            UUID uuid = OldUsersConverter.convertMobOwnerIfNecessary(this.getServer(), tag.getString(Ownership.TAG_OWNER));
+        String legacyOwner = SaveData.stringIfString(tag, Ownership.TAG_OWNER);
+        if (getOwnerId() == null && !legacyOwner.isEmpty() && this.level().getServer() != null) {
+            UUID uuid = OldUsersConverter.convertMobOwnerIfNecessary(this.level().getServer(), legacyOwner);
             if (uuid != null) {
                 try {
                     this.setOwnerId(uuid);
@@ -177,8 +202,14 @@ public abstract class GMMFlyingMonster extends FlyingMob implements OwnableEntit
      * (GMM's own {@link mod.gottsch.neo.gmm.core.entity.ownership.IOwnable} contract) just delegates here. */
     @Override
     @Nullable
+    public EntityReference<LivingEntity> getOwnerReference() {
+        return this.entityData.get(DATA_OWNERUUID_ID).orElse(null);
+    }
+
+    @Nullable
     public UUID getOwnerUUID() {
-        return this.entityData.get(DATA_OWNERUUID_ID).orElse((UUID) null);
+        EntityReference<LivingEntity> owner = getOwnerReference();
+        return owner == null ? null : owner.getUUID();
     }
 
     @Override
@@ -189,7 +220,7 @@ public abstract class GMMFlyingMonster extends FlyingMob implements OwnableEntit
 
     @Override
     public void setOwnerId(@Nullable UUID uuid) {
-        this.entityData.set(DATA_OWNERUUID_ID, Optional.ofNullable(uuid));
+        this.entityData.set(DATA_OWNERUUID_ID, Optional.ofNullable(uuid).map(EntityReference::of));
     }
 
     @Override
@@ -274,7 +305,7 @@ public abstract class GMMFlyingMonster extends FlyingMob implements OwnableEntit
      */
     @Override
     public void checkDespawn() {
-        if (this.hasRestriction()) {
+        if (this.hasHome()) {
             return;
         }
         super.checkDespawn();
@@ -291,11 +322,11 @@ public abstract class GMMFlyingMonster extends FlyingMob implements OwnableEntit
      * original placement however far combat has dragged the mob since.</p>
      */
     @Override
-    public boolean isWithinRestriction(BlockPos pos) {
+    public boolean isWithinHome(BlockPos pos) {
         if (isAnchorSuspended()) {
             return true;
         }
-        return super.isWithinRestriction(pos);
+        return super.isWithinHome(pos);
     }
 
     /**
@@ -307,5 +338,10 @@ public abstract class GMMFlyingMonster extends FlyingMob implements OwnableEntit
      */
     protected boolean isAnchorSuspended() {
         return this.getTarget() != null;
+    }
+
+    /** Vanilla's daylight-burn test, which 26.1 made private to {@code Mob}; see {@link SunBurn}. */
+    protected boolean isSunBurnTick() {
+        return SunBurn.isSunBurnTick(this);
     }
 }

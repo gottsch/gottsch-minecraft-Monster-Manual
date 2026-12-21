@@ -7,7 +7,7 @@ import mod.gottsch.neo.gmm.core.client.renderer.entity.layer.SpectatorEyeLayer;
 import mod.gottsch.neo.gmm.core.entity.monster.beholderkin.Spectator;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Generalized from Dungeon Denizens.
@@ -16,8 +16,8 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param <T>
  */
-public class SpectatorRenderer<T extends Spectator> extends MobRenderer<T, SpectatorModel<T>> {
-	private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/spectator.png");
+public class SpectatorRenderer<T extends Spectator> extends GMMMobRenderer<T, SpectatorModel<T>> {
+	private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/spectator.png");
 	private final float scale;
 
 	public SpectatorRenderer(EntityRendererProvider.Context context) {
@@ -32,7 +32,7 @@ public class SpectatorRenderer<T extends Spectator> extends MobRenderer<T, Spect
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(Spectator entity) {
+	public Identifier getTextureLocation(Spectator entity) {
 		return TEXTURE;
 	}
 }

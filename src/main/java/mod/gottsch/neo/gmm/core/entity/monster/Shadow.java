@@ -2,6 +2,9 @@ package mod.gottsch.neo.gmm.core.entity.monster;
 
 
 
+import mod.gottsch.neo.gmm.core.util.WeaponTier;
+import net.minecraft.world.item.ToolMaterial;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import mod.gottsch.neo.gmm.core.GMM;
@@ -91,7 +94,7 @@ public class Shadow extends GMMMonster {
     }
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-                                        MobSpawnType spawnType, SpawnGroupData groupData) {
+                                        EntitySpawnReason spawnType, SpawnGroupData groupData) {
         groupData = super.finalizeSpawn(level, difficulty, spawnType, groupData);
 
         RandomSource randomSource = level.getRandom();
@@ -102,7 +105,7 @@ public class Shadow extends GMMMonster {
 
     @Override
     protected void populateDefaultEquipmentSlots(RandomSource randomSource, DifficultyInstance difficultyInstance) {
-        this.handDropChances[EquipmentSlot.MAINHAND.getIndex()] = 0.75F;
+        this.setDropChance(EquipmentSlot.MAINHAND, 0.75F);
         Optional<Item> weapon = BuiltInRegistries.ITEM.getRandomElementOf(GMMTags.Items.SHADOW_WEAPONS, this.random).map(Holder::value);
         this.setItemSlot(EquipmentSlot.MAINHAND, weapon.map(item -> new ItemStack(item)).orElse(ItemStack.EMPTY));
     }
@@ -117,8 +120,8 @@ public class Shadow extends GMMMonster {
     }
 
     @Override
-    public boolean doHurtTarget(Entity target) {
-        if (super.doHurtTarget(target)) {
+    public boolean doHurtTarget(ServerLevel level, Entity target) {
+        if (super.doHurtTarget(level, target)) {
             if (target instanceof Player) {
                 // inflict blindness and/or weakness (tuning from the gmm:mob_config datapack)
                 MobConfig config = MobConfigHelper.get(this);
@@ -151,7 +154,7 @@ public class Shadow extends GMMMonster {
      * makes it flee. (Shadows have no armor, so adjusting the raw amount here is the final word.)
      */
     @Override
-    public boolean hurt(DamageSource damageSource, float amount) {
+    public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
         if (this.level().isClientSide()) {
             return false;
         }
@@ -167,14 +170,13 @@ public class Shadow extends GMMMonster {
                     amount += 2.0F + weaknessNegation(player);
                 } else if (heldStack.is(GMMTags.Items.SHADOW_MINOR_BANE)) {
                     amount += 1.0F + weaknessNegation(player);
-                } else if (heldStack.getItem() instanceof TieredItem tieredItem) {
+                } else if (WeaponTier.isTiered(heldStack)) {
                     // metal resistance: higher tiers are absorbed more
-                    Tier tier = tieredItem.getTier();
-                    if (tier == Tiers.NETHERITE) {
+                    if (WeaponTier.is(heldStack, ToolMaterial.NETHERITE)) {
                         amount += -3;
-                    } else if (tier == Tiers.DIAMOND) {
+                    } else if (WeaponTier.is(heldStack, ToolMaterial.DIAMOND)) {
                         amount += -2;
-                    } else if (tier == Tiers.IRON) {
+                    } else if (WeaponTier.is(heldStack, ToolMaterial.IRON)) {
                         amount += -1;
                     }
                     // stone / wood: no penalty
@@ -185,7 +187,7 @@ public class Shadow extends GMMMonster {
                 GMM.LOGGER.debug("strike with [{}] -> new amount {}", heldStack.getHoverName().getString(), amount);
             }
         }
-        return super.hurt(damageSource, amount);
+        return super.hurtServer(level, damageSource, amount);
     }
 
     /** Bonus that cancels out the attacker's WEAKNESS penalty so bane weapons always land full force. */

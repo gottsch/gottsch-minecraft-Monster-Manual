@@ -17,24 +17,13 @@
  */
 package mod.gottsch.neo.gmm.core.client.particle;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.util.RandomSource;
+import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
-import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.client.particle.TextureSheetParticle;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 /**
  * A short-lived electric spark: a bright, flickering star that fades out fast. Rendered
@@ -45,13 +34,12 @@ import net.neoforged.api.distmarker.OnlyIn;
  *
  * @author Mark Gottschling on 7/4/2026
  */
-@OnlyIn(Dist.CLIENT)
-public class ElectricSparkParticle extends TextureSheetParticle {
+public class ElectricSparkParticle extends SingleQuadParticle {
 	private final SpriteSet sprites;
 
 	protected ElectricSparkParticle(ClientLevel level, double x, double y, double z,
 									double dx, double dy, double dz, SpriteSet sprites) {
-		super(level, x, y, z, 0.0D, 0.0D, 0.0D);
+		super(level, x, y, z, 0.0D, 0.0D, 0.0D, sprites.first());
 		this.sprites = sprites;
 		this.gravity = 0.0F;
 		this.friction = 0.6F;
@@ -82,36 +70,16 @@ public class ElectricSparkParticle extends TextureSheetParticle {
 
 	/** Full-bright: a spark is its own light source. */
 	@Override
-	public int getLightColor(float partialTick) {
+	protected int getLightCoords(float partialTick) {
 		return 0xF000F0;
 	}
 
 	@Override
-	public ParticleRenderType getRenderType() {
-		return ADDITIVE_GLOW;
+	public SingleQuadParticle.Layer getLayer() {
+		return GMMParticleLayers.ADDITIVE_GLOW;
 	}
 
-	/** Additive, full-bright particle pass (like the translucent sheet but glow-blended, no depth write). */
-	private static final ParticleRenderType ADDITIVE_GLOW = new ParticleRenderType() {
-		@Override
-		public BufferBuilder begin(Tesselator tesselator, TextureManager textureManager) {
-			RenderSystem.depthMask(false);
-			RenderSystem.enableBlend();
-			RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-			RenderSystem.setShader(GameRenderer::getParticleShader);
-			RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_PARTICLES);
-			return tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
-		}
 
-		// 1.21 has no end() hook: ParticleEngine draws the batch, then restores depthMask/blend itself.
-
-		@Override
-		public String toString() {
-			return "GMM_ELECTRIC_GLOW";
-		}
-	};
-
-	@OnlyIn(Dist.CLIENT)
 	public static class Provider implements ParticleProvider<SimpleParticleType> {
 		private final SpriteSet sprites;
 
@@ -121,7 +89,7 @@ public class ElectricSparkParticle extends TextureSheetParticle {
 
 		@Override
 		public Particle createParticle(SimpleParticleType type, ClientLevel level,
-									   double x, double y, double z, double dx, double dy, double dz) {
+									   double x, double y, double z, double dx, double dy, double dz, RandomSource random) {
 			return new ElectricSparkParticle(level, x, y, z, dx, dy, dz, this.sprites);
 		}
 	}

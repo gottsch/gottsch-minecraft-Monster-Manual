@@ -1,5 +1,7 @@
 package mod.gottsch.neo.gmm.core.entity.monster;
 
+import mod.gottsch.neo.gmm.core.util.WeaponTier;
+import net.minecraft.world.item.ToolMaterial;
 import mod.gottsch.neo.gmm.core.GMM;
 import mod.gottsch.neo.gmm.core.config.MobConfig;
 import mod.gottsch.neo.gmm.core.config.MobConfigHelper;
@@ -27,7 +29,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -44,9 +46,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.Tier;
-import net.minecraft.world.item.Tiers;
-import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
@@ -143,7 +142,7 @@ public class Shadowlord extends GMMMonster {
 	}
 	@Override
 	public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-			MobSpawnType spawnType, SpawnGroupData groupData) {
+			EntitySpawnReason spawnType, SpawnGroupData groupData) {
 
 		groupData = super.finalizeSpawn(level, difficulty, spawnType, groupData);
 
@@ -154,7 +153,7 @@ public class Shadowlord extends GMMMonster {
 	}
 
 	protected void populateDefaultEquipmentSlots(RandomSource randomSource, DifficultyInstance difficultyInstance) {
-		this.handDropChances[EquipmentSlot.MAINHAND.getIndex()] = 0.75F;
+		this.setDropChance(EquipmentSlot.MAINHAND, 0.75F);
 		if (weapon != null) {
 			this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(weapon.get()));
 		}
@@ -228,8 +227,8 @@ public class Shadowlord extends GMMMonster {
 	}
 
 	@Override
-	public boolean doHurtTarget(Entity target) {
-		if (super.doHurtTarget(target)) {
+	public boolean doHurtTarget(ServerLevel level, Entity target) {
+		if (super.doHurtTarget(level, target)) {
 			if (target instanceof Player) {
 				// inflict poison
 				if (RandomHelper.checkProbability(this.random, MobConfigHelper.get(this).number("poisonProbability", 25.0))) {
@@ -248,7 +247,7 @@ public class Shadowlord extends GMMMonster {
 	 * non-weapon strikes.
 	 */
 	@Override
-	public boolean hurt(DamageSource damageSource, float amount) {
+	public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
 		if (WorldInfo.isClientSide(this.level())) {
 			return false;
 		}
@@ -262,16 +261,15 @@ public class Shadowlord extends GMMMonster {
 					amount += 2.0F + weaknessNegation(player);
 				}
 				else {
-					if (heldStack.getItem() instanceof TieredItem tieredItem) {
+					if (WeaponTier.isTiered(heldStack)) {
 						int penalty = 0;
-						Tier tier = tieredItem.getTier();
-						if (tier == Tiers.NETHERITE) {
+						if (WeaponTier.is(heldStack, ToolMaterial.NETHERITE)) {
 							penalty = -3;
-						} else if (tier == Tiers.DIAMOND) {
+						} else if (WeaponTier.is(heldStack, ToolMaterial.DIAMOND)) {
 							penalty = -2;
-						} else if (tier == Tiers.IRON) {
+						} else if (WeaponTier.is(heldStack, ToolMaterial.IRON)) {
 							penalty = -1;
-						} else if (tier == Tiers.STONE || tier == Tiers.WOOD) {
+						} else if (WeaponTier.is(heldStack, ToolMaterial.STONE) || WeaponTier.is(heldStack, ToolMaterial.WOOD)) {
 							// don't incur a penalty
 						}
 						amount += penalty;
@@ -283,7 +281,7 @@ public class Shadowlord extends GMMMonster {
 				GMM.LOGGER.debug("new strike amount -> {}", amount);
 			}
 		}
-		return super.hurt(damageSource, amount);
+		return super.hurtServer(level, damageSource, amount);
 	}
 
 	/** Bonus that cancels out the attacker's WEAKNESS penalty so bane weapons always land full force. */

@@ -3,8 +3,10 @@ package mod.gottsch.neo.gmm.core.entity.monster;
 
 
 
+import mod.gottsch.neo.gmm.core.util.SaveData;
+import mod.gottsch.neo.gmm.core.util.LegacyMobData;
 import mod.gottsch.neo.gmm.core.GMM;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.core.Holder;
 import mod.gottsch.neo.gmm.core.config.MobConfig;
 import mod.gottsch.neo.gmm.core.config.MobConfigHelper;
@@ -13,8 +15,12 @@ import mod.gottsch.neo.gmm.core.util.Anchor;
 import mod.gottsch.neo.gmm.core.entity.ownership.OwnershipType;
 import mod.gottsch.neo.gmm.core.entity.ownership.ThrallOrder;
 import mod.gottsch.neo.gmm.core.util.CompanionSpawner;
+import mod.gottsch.neo.gmm.core.util.SunBurn;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.entity.EntityReference;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -25,12 +31,13 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -52,12 +59,12 @@ public abstract class GMMMonster extends Monster implements OwnableEntity, IGMMM
      * 1.21 identifies attribute modifiers by id, not by a random UUID; one id is enough because each
      * mob adds at most one bonus per attribute. Mirrors vanilla's {@code minecraft:random_spawn_bonus}.
      */
-    public static final ResourceLocation RANDOM_SPAWN_BONUS_ID = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "random_spawn_bonus");
+    public static final Identifier RANDOM_SPAWN_BONUS_ID = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "random_spawn_bonus");
 
     /* the owner's UUID.
      * an owner in GMM is any entity that summons or conjures another entity.
      */
-    protected static final EntityDataAccessor<Optional<UUID>> DATA_OWNERUUID_ID = SynchedEntityData.defineId(GMMMonster.class, EntityDataSerializers.OPTIONAL_UUID);
+    protected static final EntityDataAccessor<Optional<EntityReference<LivingEntity>>> DATA_OWNERUUID_ID = SynchedEntityData.defineId(GMMMonster.class, EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE);
 
     // ownership kind + summon lifespan are server-side only (see Ownership); the owner UUID above is
     // synced because it predates this and may be wanted client-side.
@@ -72,7 +79,7 @@ public abstract class GMMMonster extends Monster implements OwnableEntity, IGMMM
         super(entityType, level);
     }
 
-    public final Predicate<LivingEntity> playerNotOwner = (entity) -> {
+    public final TargetingConditions.Selector playerNotOwner = (entity, level) -> {
         if (entity instanceof Player) {
             return getOwnerId() == null || !getOwnerId().equals(entity.getUUID());
         }
@@ -86,8 +93,8 @@ public abstract class GMMMonster extends Monster implements OwnableEntity, IGMMM
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         Ownership.tickLifespan(this);
     }
 
@@ -102,7 +109,7 @@ public abstract class GMMMonster extends Monster implements OwnableEntity, IGMMM
      */
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-                                         MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
+                                         EntitySpawnReason spawnType, @Nullable SpawnGroupData spawnGroupData) {
         spawnGroupData = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
         applyConfigAttributes(MobConfigHelper.get(level, EntityType.getKey(this.getType())));
         trySpawnCompanions(level, spawnType);
@@ -156,18 +163,18 @@ public abstract class GMMMonster extends Monster implements OwnableEntity, IGMMM
      * Spawn types that may trigger the tag-driven auto-spawn: real wild spawns, plus the two ways a
      * person deliberately places one (spawn egg, {@code /summon}). <b>The actual runaway/cyclical-
      * spawning guard is not this list</b> — it's that {@link CompanionSpawner} always finalizes a
-     * companion with {@code MobSpawnType.MOB_SUMMONED}, a type deliberately left out of this list. As
+     * companion with {@code EntitySpawnReason.MOB_SUMMONED}, a type deliberately left out of this list. As
      * long as {@code MOB_SUMMONED} is never in here, recursion is capped at exactly one level by
      * construction (no depth counter or NBT marker needed) no matter how permissive the rest of this
      * list is — so it's safe to widen this further later (e.g. mob spawners) without touching the
      * safety guarantee at all. A consumer that wants a hand-picked, one-off escort (e.g. a mini-boss
      * room spawner) can bypass this entirely and call {@link CompanionSpawner} directly instead.
      */
-    private static boolean triggersCompanions(MobSpawnType spawnType) {
-        return spawnType == MobSpawnType.NATURAL;
+    private static boolean triggersCompanions(EntitySpawnReason spawnType) {
+        return spawnType == EntitySpawnReason.NATURAL;
     }
 
-    private void trySpawnCompanions(ServerLevelAccessor level, MobSpawnType spawnType) {
+    private void trySpawnCompanions(ServerLevelAccessor level, EntitySpawnReason spawnType) {
         TagKey<EntityType<?>> pool = getCompanionPool();
         if (pool == null || !triggersCompanions(spawnType)) {
             return;
@@ -183,22 +190,23 @@ public abstract class GMMMonster extends Monster implements OwnableEntity, IGMMM
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         Ownership.save(tag, this);
         Ownership.saveThralls(tag, thralls);
-        Anchor.save(tag, this);
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
+        LegacyMobData.upgrade(this, tag);
         Ownership.load(tag, this);
         Ownership.loadThralls(tag, thralls);
-        Anchor.load(tag, this);
+        Anchor.loadLegacy(tag, this);
         // legacy fallback: a pre-UUID "Owner" stored as a player name string.
-        if (getOwnerId() == null && tag.contains(Ownership.TAG_OWNER)) {
-            UUID uuid = OldUsersConverter.convertMobOwnerIfNecessary(this.getServer(), tag.getString(Ownership.TAG_OWNER));
+        String legacyOwner = SaveData.stringIfString(tag, Ownership.TAG_OWNER);
+        if (getOwnerId() == null && !legacyOwner.isEmpty() && this.level().getServer() != null) {
+            UUID uuid = OldUsersConverter.convertMobOwnerIfNecessary(this.level().getServer(), legacyOwner);
             if (uuid != null) {
                 try {
                     this.setOwnerId(uuid);
@@ -212,8 +220,14 @@ public abstract class GMMMonster extends Monster implements OwnableEntity, IGMMM
      * (GMM's own {@link mod.gottsch.neo.gmm.core.entity.ownership.IOwnable} contract) just delegates here. */
     @Override
     @Nullable
+    public EntityReference<LivingEntity> getOwnerReference() {
+        return this.entityData.get(DATA_OWNERUUID_ID).orElse(null);
+    }
+
+    @Nullable
     public UUID getOwnerUUID() {
-        return this.entityData.get(DATA_OWNERUUID_ID).orElse((UUID)null);
+        EntityReference<LivingEntity> owner = getOwnerReference();
+        return owner == null ? null : owner.getUUID();
     }
 
     @Override
@@ -224,7 +238,7 @@ public abstract class GMMMonster extends Monster implements OwnableEntity, IGMMM
 
     @Override
     public void setOwnerId(@Nullable UUID uuid) {
-        this.entityData.set(DATA_OWNERUUID_ID, Optional.ofNullable(uuid));
+        this.entityData.set(DATA_OWNERUUID_ID, Optional.ofNullable(uuid).map(EntityReference::of));
     }
 
     @Override
@@ -309,7 +323,7 @@ public abstract class GMMMonster extends Monster implements OwnableEntity, IGMMM
      */
     @Override
     public void checkDespawn() {
-        if (this.hasRestriction()) {
+        if (this.hasHome()) {
             return;
         }
         super.checkDespawn();
@@ -326,11 +340,11 @@ public abstract class GMMMonster extends Monster implements OwnableEntity, IGMMM
      * original placement however far combat has dragged the mob since.</p>
      */
     @Override
-    public boolean isWithinRestriction(BlockPos pos) {
+    public boolean isWithinHome(BlockPos pos) {
         if (isAnchorSuspended()) {
             return true;
         }
-        return super.isWithinRestriction(pos);
+        return super.isWithinHome(pos);
     }
 
     /**
@@ -342,5 +356,10 @@ public abstract class GMMMonster extends Monster implements OwnableEntity, IGMMM
      */
     protected boolean isAnchorSuspended() {
         return this.getTarget() != null;
+    }
+
+    /** Vanilla's daylight-burn test, which 26.1 made private to {@code Mob}; see {@link SunBurn}. */
+    protected boolean isSunBurnTick() {
+        return SunBurn.isSunBurnTick(this);
     }
 }

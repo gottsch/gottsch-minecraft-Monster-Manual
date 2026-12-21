@@ -20,13 +20,18 @@ package mod.gottsch.neo.gmm.core.entity.projectile;
 
 
 
+import java.util.List;
+import com.mojang.serialization.Codec;
+import mod.gottsch.neo.gmm.core.util.SaveData;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.damagesource.DamageSource;
 import mod.gottsch.neo.gmm.core.config.MobConfigHelper;
 import mod.gottsch.neo.gmm.core.damagesource.GMMDamageTypes;
 import mod.gottsch.neo.gottschcore.world.WorldInfo;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -117,7 +122,7 @@ public class FireSpoutSpell extends GMMHurtingProjectile implements ItemSupplier
 			this.onHit(hitresult);
 		}
 
-		this.checkInsideBlocks();
+		this.applyEffectsFromBlocks();
 		Vec3 vec3 = this.getDeltaMovement();
 		double d0 = this.getX();
 		double d1 = this.getY() + vec3.y;
@@ -141,7 +146,7 @@ public class FireSpoutSpell extends GMMHurtingProjectile implements ItemSupplier
 	protected void onHit(HitResult hitResult) {
 		super.onHit(hitResult);
 		if (!WorldInfo.isClientSide(level())) {
-			boolean flag = net.neoforged.neoforge.event.EventHooks.canEntityGrief(this.level(), this.getOwner());
+			boolean flag = net.neoforged.neoforge.event.EventHooks.canEntityGrief((ServerLevel) this.level(), this.getOwner());
 			this.level().explode((Entity)null, this.getX(), this.getY(), this.getZ(), (float)getExplosionPower(), flag, flag ? Level.ExplosionInteraction.BLOCK : Level.ExplosionInteraction.NONE);
 			this.discard();
 		}
@@ -155,7 +160,7 @@ public class FireSpoutSpell extends GMMHurtingProjectile implements ItemSupplier
 			Entity ownerEntity = this.getOwner();
 
 			DamageSource damageSource = GMMDamageTypes.source(level(), GMMDamageTypes.FIRESPOUT_SPELL, this, ownerEntity);
-			target.hurt(damageSource, (int) MobConfigHelper.get(this).number("damage", 6.0));
+			target.hurtOrSimulate(damageSource, (int) MobConfigHelper.get(this).number("damage", 6.0));
 			if (target instanceof LivingEntity) {
 				EnchantmentHelper.doPostAttackEffects((ServerLevel) this.level(), target, damageSource);
 			}
@@ -192,33 +197,29 @@ public class FireSpoutSpell extends GMMHurtingProjectile implements ItemSupplier
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
+	public void addAdditionalSaveData(ValueOutput tag) {
 		super.addAdditionalSaveData(tag);
 		ItemStack itemStack = this.getItemRaw();
 		if (!itemStack.isEmpty()) {
-			tag.put("Item", itemStack.save(this.registryAccess()));
+			tag.store("Item", ItemStack.CODEC, itemStack);
 		}
 		tag.putByte("ExplosionPower", (byte)getExplosionPower());
 
 		if (getOriginalPosition()  != null) {
-			tag.put(ORIGINAL_POSITION_TAG, this.newDoubleList(new double[] { getOriginalPosition().x, getOriginalPosition().y, getOriginalPosition().z }));
+			tag.store(ORIGINAL_POSITION_TAG, Codec.DOUBLE.listOf(), List.of(getOriginalPosition().x, getOriginalPosition().y, getOriginalPosition().z));
 		}
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
+	public void readAdditionalSaveData(ValueInput tag) {
 		super.readAdditionalSaveData(tag);
-		ItemStack itemStack = ItemStack.parseOptional(this.registryAccess(), tag.getCompound("Item"));
+		ItemStack itemStack = tag.read("Item", ItemStack.CODEC).orElse(ItemStack.EMPTY);
 		this.setItem(itemStack);
-		if (tag.contains("ExplosionPower", 99)) {
-			this.explosionPower = tag.getByte("ExplosionPower");
+		if (SaveData.has(tag, "ExplosionPower")) {
+			this.explosionPower = tag.getByteOr("ExplosionPower", (byte) 0);
 		}
-		if (tag.contains(ORIGINAL_POSITION_TAG, 9)) {
-			ListTag listTag = tag.getList(ORIGINAL_POSITION_TAG, 6);
-			if (listTag.size() == 3) {
-				setOriginalPosition(new Vec3(listTag.getDouble(0),  listTag.getDouble(1), listTag.getDouble(2)));
-			}
-		}
+		tag.read(ORIGINAL_POSITION_TAG, Codec.DOUBLE.listOf()).filter(list -> list.size() == 3)
+				.ifPresent(list -> setOriginalPosition(new Vec3(list.get(0), list.get(1), list.get(2))));
 	}
 
 	public int getExplosionPower() {

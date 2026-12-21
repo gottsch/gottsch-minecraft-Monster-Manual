@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.entity.ai.goal;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
@@ -150,7 +151,7 @@ public class ThrowProjectileGoal extends Goal {
         }
         if (inMeleeRange && this.meleeCooldown <= 0) {
             mob.swing(InteractionHand.MAIN_HAND);
-            mob.doHurtTarget(target);
+            mob.doHurtTarget((ServerLevel) mob.level(), target);
             this.meleeCooldown = MELEE_COOLDOWN_TIME;
         }
 

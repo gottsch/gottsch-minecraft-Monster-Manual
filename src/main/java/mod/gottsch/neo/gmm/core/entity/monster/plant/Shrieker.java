@@ -1,5 +1,8 @@
 package mod.gottsch.neo.gmm.core.entity.monster.plant;
 
+import mod.gottsch.neo.gmm.core.util.SaveData;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import mod.gottsch.neo.gmm.core.config.MobConfigHelper;
 import mod.gottsch.neo.gmm.core.effect.GMMMobEffects;
 import mod.gottsch.neo.gmm.core.entity.ai.goal.target.AllyAlertUtil;
@@ -16,7 +19,7 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -111,7 +114,7 @@ public class Shrieker extends GMMMonster {
     /** Permanently rooted -- no goals, no pathing, ever. */
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-                                         MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
+                                         EntitySpawnReason spawnType, @Nullable SpawnGroupData spawnGroupData) {
         spawnGroupData = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
         this.setNoAi(true);
         return spawnGroupData;
@@ -219,7 +222,7 @@ public class Shrieker extends GMMMonster {
         // server-authoritative only: entityData must never be written from the client-side copy of this
         // entity, and swayTicksRemaining/alertCooldownTicks are plain (unsynced) fields that only the
         // server ever advances -- the client just reads isAlerting() each frame via the synced boolean.
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             return;
         }
         if (swayTicksRemaining > 0) {
@@ -278,7 +281,7 @@ public class Shrieker extends GMMMonster {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (this.level().isClientSide && isAlerting()) {
+        if (this.level().isClientSide() && isAlerting()) {
             for (int i = 0; i < 2; i++) {
                 this.level().addParticle(ParticleTypes.SPORE_BLOSSOM_AIR,
                         this.getRandomX(0.7D), this.getY(0.7D) + this.random.nextDouble() * 0.5D, this.getRandomZ(0.7D),
@@ -290,16 +293,16 @@ public class Shrieker extends GMMMonster {
     // --- persistence (maxAlerts must survive a save/reload, same lesson GraveZombie's restrictTo hit) --
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt(TAG_ALERT_COUNT, alertCount);
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains(TAG_ALERT_COUNT)) {
-            alertCount = tag.getInt(TAG_ALERT_COUNT);
+        if (SaveData.has(tag, TAG_ALERT_COUNT)) {
+            alertCount = tag.getIntOr(TAG_ALERT_COUNT, 0);
         }
     }
 }

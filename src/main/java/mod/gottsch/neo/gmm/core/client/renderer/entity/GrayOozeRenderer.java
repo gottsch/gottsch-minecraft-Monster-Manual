@@ -3,12 +3,9 @@ package mod.gottsch.neo.gmm.core.client.renderer.entity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import mod.gottsch.neo.gmm.core.GMM;
 import mod.gottsch.neo.gmm.core.entity.monster.GrayOoze;
-import net.minecraft.client.model.SlimeModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.client.renderer.entity.layers.SlimeOuterLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 /**
@@ -25,17 +22,16 @@ import net.minecraft.util.Mth;
  *
  * @author Mark Gottschling on 7/8/2026
  */
-public class GrayOozeRenderer extends MobRenderer<GrayOoze, SlimeModel<GrayOoze>> {
-    private static final ResourceLocation DORMANT_TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/gray_ooze_dormant.png");
-    private static final ResourceLocation ACTIVE_TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/gray_ooze.png");
+public class GrayOozeRenderer extends GMMSlimeRenderer<GrayOoze> {
+    private static final Identifier DORMANT_TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/gray_ooze_dormant.png");
+    private static final Identifier ACTIVE_TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/gray_ooze.png");
     // Big Slime (full-sized) renders at ~2.04 blocks; this keeps the ooze well under that when revealed.
     private static final float SCALE = 1.8F;
     // native model height is 0.5 block; 0.5 * SCALE * 0.05 =~ 0.045 block, under a pressure plate's 0.0625
     private static final float MIN_HEIGHT_SCALE = 0.05F;
 
     public GrayOozeRenderer(EntityRendererProvider.Context context) {
-        super(context, new SlimeModel<>(context.bakeLayer(ModelLayers.SLIME)), 0.25F * SCALE);
-        this.addLayer(new SlimeOuterLayer<>(this, context.getModelSet()));
+        super(context, 0.25F * SCALE);
     }
 
     @Override
@@ -45,7 +41,7 @@ public class GrayOozeRenderer extends MobRenderer<GrayOoze, SlimeModel<GrayOoze>
     }
 
     @Override
-    public ResourceLocation getTextureLocation(GrayOoze entity) {
+    public Identifier getTextureLocation(GrayOoze entity) {
         return entity.getRevealProgress() <= 0.0F ? DORMANT_TEXTURE : ACTIVE_TEXTURE;
     }
 }

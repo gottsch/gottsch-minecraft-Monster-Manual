@@ -7,7 +7,7 @@ import mod.gottsch.neo.gmm.core.entity.monster.Daemon;
 
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Generalized from Dungeon Denizens.
@@ -16,8 +16,8 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param <T>
  */
-public class DaemonRenderer<T extends Daemon> extends MobRenderer<T, DaemonModel<T>> {
-	private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/daemon.png");
+public class DaemonRenderer<T extends Daemon> extends GMMMobRenderer<T, DaemonModel<T>> {
+	private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/daemon.png");
 
 	public DaemonRenderer(EntityRendererProvider.Context context) {
         super(context, new DaemonModel<>(context.bakeLayer(DaemonModel.LAYER_LOCATION)), 0F);
@@ -25,7 +25,7 @@ public class DaemonRenderer<T extends Daemon> extends MobRenderer<T, DaemonModel
     }
 
      @Override
-    public ResourceLocation getTextureLocation(Daemon entity) {
+    public Identifier getTextureLocation(Daemon entity) {
         return TEXTURE;
     }
 }

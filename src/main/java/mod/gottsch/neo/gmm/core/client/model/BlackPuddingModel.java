@@ -1,5 +1,8 @@
 package mod.gottsch.neo.gmm.core.client.model;
 
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import mod.gottsch.neo.gmm.core.client.renderer.state.GMMRenderState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mod.gottsch.neo.gmm.core.GMM;
@@ -13,7 +16,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import org.joml.Vector3f;
 
@@ -39,10 +42,10 @@ import org.joml.Vector3f;
  *
  * @author Mark Gottschling on 8/24/2026
  */
-public class BlackPuddingModel extends EntityModel<BlackPudding> {
+public class BlackPuddingModel extends EntityModel<GMMRenderState> {
 
     public static final ModelLayerLocation LAYER_LOCATION =
-            new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "black_pudding"), "main");
+            new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, "black_pudding"), "main");
 
     /**
      * Render scale for this mob. Lives here rather than in the renderer because the lash maths needs
@@ -95,7 +98,9 @@ public class BlackPuddingModel extends EntityModel<BlackPudding> {
     private float lashYaw;
 
     public BlackPuddingModel(ModelPart root) {
+		super(root);
         this.body = root.getChild("body");
+        GMMModels.drawOnly(root, body);
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -109,13 +114,31 @@ public class BlackPuddingModel extends EntityModel<BlackPudding> {
         return LayerDefinition.create(mesh, 64, 32);
     }
 
-    @Override
-    public void prepareMobModel(BlackPudding entity, float limbSwing, float limbSwingAmount, float partialTick) {
-        super.prepareMobModel(entity, limbSwing, limbSwingAmount, partialTick);
+    protected void prepareMobModel(BlackPudding entity, float limbSwing, float limbSwingAmount, float partialTick) {
         this.partialTick = partialTick;
     }
 
+    /** The state being drawn; set by {@link #setupAnim(GMMRenderState)}. */
+    protected GMMRenderState state;
+    /** 1.21.1's attack swing and riding flag, from the state. */
+    protected float attackTime;
+    protected boolean riding;
+
+    /**
+     * 26.1 poses a model from a render state. gmm's models still read the mob, which the state
+     * carries, so this hands the state's values to 1.21.1's {@code setupAnim}.
+     */
     @Override
+    public void setupAnim(GMMRenderState state) {
+        this.state = state;
+        this.attackTime = state.attackTime;
+        this.riding = state.isPassenger;
+        this.resetPose();
+        BlackPudding entity = state.entity();
+        this.prepareMobModel(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.partialTick);
+        this.setupAnim(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, state.yRot, state.xRot);
+    }
+
     public void setupAnim(BlackPudding entity, float limbSwing, float limbSwingAmount, float ageInTicks,
                           float netHeadYaw, float headPitch) {
         // The body itself is never posed here — the renderer's idle pulse handles its only movement.
@@ -155,27 +178,25 @@ public class BlackPuddingModel extends EntityModel<BlackPudding> {
         lashYaw = netHeadYaw * DEG_TO_RAD;
     }
 
-    /** Emits the lash as procedural geometry in the model's own space. */
-    private void renderLash(PoseStack poseStack, VertexConsumer consumer, int packedLight, int packedOverlay,
-                            int color) {
+    /**
+     * Submits the lash, if it is out, as procedural geometry in the model's own space. 26.1 draws the
+     * whole model itself, so the lash goes from the renderer's lash layer, after {@code setupAnim}.
+     */
+    public void submitLash(PoseStack poseStack, SubmitNodeCollector collector, RenderType renderType,
+                           int packedLight, int packedOverlay, int color) {
+        if (!lashActive) {
+            return;
+        }
         float cosPitch = Mth.cos(lashPitch);
         Vector3f from = new Vector3f(0.0F, LASH_ORIGIN_Y, LASH_ORIGIN_Z);
         Vector3f to = new Vector3f(
                 from.x - Mth.sin(lashYaw) * cosPitch * lashLength,
                 from.y + Mth.sin(lashPitch) * lashLength,
                 from.z - Mth.cos(lashYaw) * cosPitch * lashLength);
-
-        TendrilRenderer.render(poseStack, consumer, packedLight, packedOverlay, color,
-                from, to, lashArc, LASH_START_RADIUS, LASH_END_RADIUS,
-                LASH_SEGMENTS, LASH_SIDES, LASH_U0, LASH_V0, LASH_U1, LASH_V1);
-    }
-
-    @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight,
-                               int packedOverlay, int color) {
-        body.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-        if (lashActive) {
-            renderLash(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-        }
+        float arc = lashArc;
+        collector.submitCustomGeometry(poseStack, renderType, (pose, consumer) ->
+                TendrilRenderer.render(pose, consumer, packedLight, packedOverlay, color,
+                        from, to, arc, LASH_START_RADIUS, LASH_END_RADIUS,
+                        LASH_SEGMENTS, LASH_SIDES, LASH_U0, LASH_V0, LASH_U1, LASH_V1));
     }
 }

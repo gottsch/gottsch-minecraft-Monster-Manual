@@ -6,22 +6,22 @@ import mod.gottsch.neo.gmm.core.entity.monster.Orc;
 
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * @author Mark Gottschling on Apr 28, 2022
  *
  * @param <T>
  */
-public class OrcRenderer<T extends Orc> extends HumanoidMobRenderer<T, OrcModel<T>> {
-	private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/orc.png");
+public class OrcRenderer<T extends Orc> extends GMMHumanoidMobRenderer<T, OrcModel<T>> {
+	private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/orc.png");
 
 	public OrcRenderer(EntityRendererProvider.Context context) {
 		super(context, new OrcModel<>(context.bakeLayer(OrcModel.LAYER_LOCATION)), 0.8F);
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(Orc entity) {
+	public Identifier getTextureLocation(Orc entity) {
 		return TEXTURE;
 	}
 }

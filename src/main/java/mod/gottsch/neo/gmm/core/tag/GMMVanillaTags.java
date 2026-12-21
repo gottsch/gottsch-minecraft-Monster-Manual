@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.tag;
 
+import net.minecraft.data.tags.TagAppender;
 import mod.gottsch.neo.gmm.core.entity.monster.Shadow;
 import mod.gottsch.neo.gmm.core.entity.monster.Shadowlord;
 import mod.gottsch.neo.gmm.core.entity.monster.ghoul.AbstractGhoul;
@@ -67,7 +68,7 @@ public final class GMMVanillaTags {
      *
      * @param tagger {@code this::tag} from an {@code EntityTypeTagsProvider}
      */
-    public static void addTo(Function<TagKey<EntityType<?>>, IntrinsicHolderTagsProvider.IntrinsicTagAppender<EntityType<?>>> tagger,
+    public static void addTo(Function<TagKey<EntityType<?>>, TagAppender<EntityType<?>, EntityType<?>>> tagger,
                              EntityType<?> type, Class<? extends Entity> entityClass) {
         for (TagKey<EntityType<?>> tag : tagsFor(entityClass)) {
             tagger.apply(tag).add(type);

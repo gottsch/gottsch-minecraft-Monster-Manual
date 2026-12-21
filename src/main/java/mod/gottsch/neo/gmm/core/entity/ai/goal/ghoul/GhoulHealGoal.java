@@ -31,9 +31,10 @@ public class GhoulHealGoal extends Goal {
     @Override
     public void start() {
         getGhoul().getFoodInventory().ifPresent(slot -> {
-            ItemStack foodStack = getGhoul().getInventory().getStackInSlot(slot);
+            ItemStack foodStack = getGhoul().getInventoryItem(slot);
             if (!foodStack.isEmpty()) {
                 foodStack.shrink(1);
+                getGhoul().setInventoryItem(slot, foodStack);
                 // heal self
                 getGhoul().heal(getGhoul().getHealAmount());
                 // visual feedback: scatter heart particles around the ghoul's upper body

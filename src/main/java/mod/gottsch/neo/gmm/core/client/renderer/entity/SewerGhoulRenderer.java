@@ -7,16 +7,16 @@ import mod.gottsch.neo.gmm.core.client.model.SewerGhoulModel;
 import mod.gottsch.neo.gmm.core.entity.monster.ghoul.SewerGhoul;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * @author Mark Gottschling on11/6/2025
  *
  */
-public class SewerGhoulRenderer<T extends SewerGhoul> extends MobRenderer<T, SewerGhoulModel<T>> {
+public class SewerGhoulRenderer<T extends SewerGhoul> extends GMMMobRenderer<T, SewerGhoulModel<T>> {
 
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/sewer_ghoul.png");
-    private ResourceLocation texture = TEXTURE;
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/sewer_ghoul.png");
+    private Identifier texture = TEXTURE;
     private float scale = 1.0F;
 
 	/**
@@ -32,7 +32,7 @@ public class SewerGhoulRenderer<T extends SewerGhoul> extends MobRenderer<T, Sew
         this.scale = scale;
     }
 
-    public SewerGhoulRenderer(EntityRendererProvider.Context context, ResourceLocation texture) {
+    public SewerGhoulRenderer(EntityRendererProvider.Context context, Identifier texture) {
         super(context, new SewerGhoulModel<>(context.bakeLayer(SewerGhoulModel.LAYER_LOCATION)), 0.1F);
         this.texture = texture;
     }
@@ -43,11 +43,11 @@ public class SewerGhoulRenderer<T extends SewerGhoul> extends MobRenderer<T, Sew
     }
 
     @Override
-    public ResourceLocation getTextureLocation(SewerGhoul entity) {
+    public Identifier getTextureLocation(SewerGhoul entity) {
         return texture;
     }
 
-    public void setTexture(ResourceLocation texture) {
+    public void setTexture(Identifier texture) {
         this.texture = texture;
     }
 

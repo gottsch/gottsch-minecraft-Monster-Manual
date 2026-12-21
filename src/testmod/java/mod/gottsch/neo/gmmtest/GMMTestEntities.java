@@ -1,5 +1,7 @@
 package mod.gottsch.neo.gmmtest;
 
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import mod.gottsch.neo.gmm.core.entity.monster.AlligatorGar;
 import mod.gottsch.neo.gmm.core.entity.monster.BlackPudding;
 import mod.gottsch.neo.gmm.core.entity.monster.Boulder;
@@ -156,6 +158,10 @@ public final class GMMTestEntities {
 
     private GMMTestEntities() { }
 
+    private static ResourceKey<EntityType<?>> key(String name) {
+        return ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(GMMTest.MOD_ID, name));
+    }
+
     private static <T extends Mob> DeferredHolder<EntityType<?>, EntityType<T>> mob(String name, EntityType.EntityFactory<T> factory, Class<T> entityClass,
                                                                                     float width, float height, boolean fireImmune,
                                                                                     Supplier<AttributeSupplier.Builder> attributes, int eggBase, int eggSpots) {
@@ -166,14 +172,14 @@ public final class GMMTestEntities {
             if (fireImmune) {
                 builder.fireImmune();
             }
-            return builder.build(name);
+            return builder.build(key(name));
         });
         MOBS.add(new MobEntry<>(name, holder, entityClass, attributes, eggBase, eggSpots));
         return holder;
     }
 
     private static <T extends Entity> DeferredHolder<EntityType<?>, EntityType<T>> projectile(String name, EntityType.Builder<T> builder) {
-        DeferredHolder<EntityType<?>, EntityType<T>> holder = ENTITIES.register(name, () -> builder.build(name));
+        DeferredHolder<EntityType<?>, EntityType<T>> holder = ENTITIES.register(name, () -> builder.build(key(name)));
         PROJECTILES.add(holder);
         return holder;
     }

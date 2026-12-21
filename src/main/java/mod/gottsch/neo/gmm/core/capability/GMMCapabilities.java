@@ -4,7 +4,9 @@ import mod.gottsch.neo.gmm.core.GMM;
 import mod.gottsch.neo.gmm.core.entity.monster.ghoul.AbstractGhoul;
 import mod.gottsch.neo.gmm.core.entity.ownership.Ownership;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import mod.gottsch.neo.gmm.core.entity.ownership.OwnershipType;
 import net.minecraft.world.entity.EntityType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -36,20 +38,19 @@ public class GMMCapabilities {
 
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<OwnershipData>> OWNERSHIP =
             ATTACHMENT_TYPES.register("ownership", () -> AttachmentType.builder(OwnershipData::new)
-                    .serialize(new IAttachmentSerializer<CompoundTag, OwnershipData>() {
+                    .serialize(new IAttachmentSerializer<OwnershipData>() {
                         @Override
-                        public OwnershipData read(IAttachmentHolder holder, CompoundTag tag, HolderLookup.Provider provider) {
+                        public OwnershipData read(IAttachmentHolder holder, ValueInput input) {
                             OwnershipData data = new OwnershipData();
-                            Ownership.load(tag, data);
+                            Ownership.load(input, data);
                             return data;
                         }
 
-                        @Nullable
                         @Override
-                        public CompoundTag write(OwnershipData data, HolderLookup.Provider provider) {
-                            CompoundTag tag = new CompoundTag();
-                            Ownership.save(tag, data);
-                            return tag.isEmpty() ? null : tag;
+                        public boolean write(OwnershipData data, ValueOutput output) {
+                            Ownership.save(output, data);
+                            return data.getOwnerId() != null || data.getOwnershipType() != OwnershipType.NONE
+                                    || data.getRemainingLifespan() >= 0;
                         }
                     })
                     .build());
@@ -61,12 +62,12 @@ public class GMMCapabilities {
     }
 
     /**
-     * Exposes a ghoul's carried items as {@link Capabilities.ItemHandler#ENTITY} (Forge exposed it as
+     * Exposes a ghoul's carried items as {@link Capabilities.Item#ENTITY} (Forge exposed it as
      * {@code ForgeCapabilities.ITEM_HANDLER} on every ghoul). Optional: call it from your own
      * {@code RegisterCapabilitiesEvent} listener for each ghoul type you register, if something
      * (a hopper minecart, another mod) should be able to reach into the ghoul's inventory.
      */
     public static void registerGhoulInventory(RegisterCapabilitiesEvent event, EntityType<? extends AbstractGhoul> type) {
-        event.registerEntity(Capabilities.ItemHandler.ENTITY, type, (ghoul, context) -> ghoul.getInventory());
+        event.registerEntity(Capabilities.Item.ENTITY, type, (ghoul, context) -> ghoul.getInventory());
     }
 }

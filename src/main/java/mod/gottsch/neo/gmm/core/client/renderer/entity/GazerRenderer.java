@@ -8,7 +8,7 @@ import mod.gottsch.neo.gmm.core.entity.monster.beholderkin.Gazer;
 
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Generalized from Dungeon Denizens.
@@ -17,8 +17,8 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param <T>
  */
-public class GazerRenderer<T extends Gazer> extends MobRenderer<T, GazerModel<T>> {
-	private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/gazer.png");
+public class GazerRenderer<T extends Gazer> extends GMMMobRenderer<T, GazerModel<T>> {
+	private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/gazer.png");
 	private final float scale;
 
 	public GazerRenderer(EntityRendererProvider.Context context) {
@@ -33,7 +33,7 @@ public class GazerRenderer<T extends Gazer> extends MobRenderer<T, GazerModel<T>
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(Gazer entity) {
+	public Identifier getTextureLocation(Gazer entity) {
 		return TEXTURE;
 	}
 }

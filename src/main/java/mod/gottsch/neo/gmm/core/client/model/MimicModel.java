@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.client.model;
 
+import mod.gottsch.neo.gmm.core.client.renderer.state.GMMRenderState;
 import mod.gottsch.neo.gmm.core.entity.monster.mimic.Mimic;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -24,11 +25,39 @@ import net.minecraft.util.Mth;
  * @param <T> the concrete Mimic entity this model renders
  * @author Mark Gottschling on 7/8/2026 -- ported from Treasure2's MimicModel
  */
-public abstract class MimicModel<T extends Mimic> extends EntityModel<T> {
+public abstract class MimicModel<T extends Mimic> extends EntityModel<GMMRenderState> {
     protected static final float MAX_OPEN_RADIANS = -0.3926991F;
     protected static final float BODY_RADIANS = 0.2618F;
 
+    protected MimicModel(ModelPart root) {
+        super(root);
+    }
+
+    /** The state being drawn; set by {@link #setupAnim(GMMRenderState)}. */
+    protected GMMRenderState state;
+    /** 1.21.1's attack swing and riding flag, from the state. */
+    protected float attackTime;
+    protected boolean riding;
+
+    /**
+     * 26.1 poses a model from a render state. gmm's models still read the mob, which the state
+     * carries, so this hands the state's values to 1.21.1's {@code setupAnim}.
+     */
     @Override
+    public void setupAnim(GMMRenderState state) {
+        this.state = state;
+        this.attackTime = state.attackTime;
+        this.riding = state.isPassenger;
+        this.resetPose();
+        T entity = state.entity();
+        this.prepareMobModel(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.partialTick);
+        this.setupAnim(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, state.yRot, state.xRot);
+    }
+
+    /** 1.21.1's hook before posing; nothing by default. */
+    protected void prepareMobModel(T entity, float limbSwing, float limbSwingAmount, float partialTick) {
+    }
+
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         if (!entity.isActive()) {
             hiddenAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);

@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.client.model;
 
+import mod.gottsch.neo.gmm.core.client.renderer.state.GMMRenderState;
 import net.minecraft.client.model.AnimationUtils;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -23,15 +24,39 @@ import net.minecraft.world.entity.Mob;
  *
  * @author Mark Gottschling on 7/3/2026
  */
-public class GMMZombieModel<T extends Mob> extends HumanoidModel<T> {
+public class GMMZombieModel<T extends Mob> extends HumanoidModel<GMMRenderState> {
 
     public GMMZombieModel(ModelPart root) {
         super(root);
     }
 
+    /** The state being drawn; set by {@link #setupAnim(GMMRenderState)}. */
+    protected GMMRenderState state;
+    /** 1.21.1's attack swing and riding flag, from the state. */
+    protected float attackTime;
+    protected boolean riding;
+
+    /**
+     * 26.1 poses a model from a render state. gmm's models still read the mob, which the state
+     * carries, so this hands the state's values to 1.21.1's {@code setupAnim}.
+     */
     @Override
+    public void setupAnim(GMMRenderState state) {
+        this.state = state;
+        this.attackTime = state.attackTime;
+        this.riding = state.isPassenger;
+        this.resetPose();
+        T entity = state.entity();
+        this.prepareMobModel(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.partialTick);
+        this.setupAnim(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, state.yRot, state.xRot);
+    }
+
+    /** 1.21.1's hook before posing; nothing by default. */
+    protected void prepareMobModel(T entity, float limbSwing, float limbSwingAmount, float partialTick) {
+    }
+
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-        super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
+        super.setupAnim(this.state);
         animateArms(entity, ageInTicks);
     }
 
@@ -41,6 +66,6 @@ public class GMMZombieModel<T extends Mob> extends HumanoidModel<T> {
      * them to the ~-120deg aggro-lunge pose (angled up toward the sky).
      */
     protected void animateArms(T entity, float ageInTicks) {
-        AnimationUtils.animateZombieArms(this.leftArm, this.rightArm, false, this.attackTime, ageInTicks);
+        GMMAnimationUtils.animateZombieArms(this.leftArm, this.rightArm, false, this.attackTime, ageInTicks);
     }
 }

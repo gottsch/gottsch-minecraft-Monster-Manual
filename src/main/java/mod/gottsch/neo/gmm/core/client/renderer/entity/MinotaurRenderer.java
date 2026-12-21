@@ -5,7 +5,7 @@ import mod.gottsch.neo.gmm.core.client.model.MinotaurModel;
 import mod.gottsch.neo.gmm.core.entity.monster.Minotaur;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Renders the Minotaur. {@link HumanoidMobRenderer} is used rather than a plain {@code MobRenderer}
@@ -19,15 +19,15 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @author Mark Gottschling on 9/7/2026
  */
-public class MinotaurRenderer<T extends Minotaur> extends HumanoidMobRenderer<T, MinotaurModel<T>> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/minotaur.png");
+public class MinotaurRenderer<T extends Minotaur> extends GMMHumanoidMobRenderer<T, MinotaurModel<T>> {
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/minotaur.png");
 
     public MinotaurRenderer(EntityRendererProvider.Context context) {
         super(context, new MinotaurModel<>(context.bakeLayer(MinotaurModel.LAYER_LOCATION)), 0.8F);
     }
 
     @Override
-    public ResourceLocation getTextureLocation(T entity) {
+    public Identifier getTextureLocation(T entity) {
         return TEXTURE;
     }
 }

@@ -17,7 +17,7 @@
  */
 package mod.gottsch.neo.gmm.core.config;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.LevelAccessor;
@@ -37,7 +37,7 @@ public class MobConfigHelper {
      * Looks up the config for the given mob id, returning {@link MobConfig#DEFAULT} when no entry
      * (or no registry) is present so callers never deal with null.
      */
-    public static MobConfig get(LevelAccessor level, ResourceLocation entityId) {
+    public static MobConfig get(LevelAccessor level, Identifier entityId) {
         return find(level, entityId).orElse(MobConfig.DEFAULT);
     }
 
@@ -50,10 +50,10 @@ public class MobConfigHelper {
      * Returns the config entry if one actually exists, or empty. Lets callers distinguish a real
      * datapack entry from "no data" (e.g. the DD spawn bridge falls back to Forge Config on empty).
      */
-    public static Optional<MobConfig> find(LevelAccessor level, ResourceLocation entityId) {
+    public static Optional<MobConfig> find(LevelAccessor level, Identifier entityId) {
         return level.registryAccess()
-                .registry(GMMRegistries.MOB_CONFIG)
-                .flatMap(registry -> Optional.ofNullable(registry.get(entityId)));
+                .lookup(GMMRegistries.MOB_CONFIG)
+                .flatMap(registry -> Optional.ofNullable(registry.getValue(entityId)));
     }
 
     /** Convenience overload keyed by the entity's registered type. */

@@ -1,11 +1,46 @@
-# Changelog for gottsch's Monster Manual (NeoForge 1.21.1)
+# Changelog for gottsch's Monster Manual (NeoForge)
 
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.1] - 2026-12-17
+## [1.1.1] (Minecraft 26.1.2) - Unreleased
+
+Port to NeoForge 26.1.2.130, Java 25, GottschCore 2.10.0. Package names are unchanged.
+
+### Changed (API)
+- `GMMFlyingMonster` extends `Mob` (26.1 removed `FlyingMob`) and carries vanilla's flying movement itself.
+- Save methods take `ValueInput`/`ValueOutput`. `SaveData` has helpers for reading 1.21.1 keys.
+- Ownership: the owner is an `EntityReference`. 1.21.1 worlds' owner UUIDs are read as before.
+- `WeaponTier.isTiered(stack)` and `WeaponTier.is(stack, ToolMaterial)` replace `Tier` checks
+  (26.1 removed `Tier`/`Tiers`; a tool's material is found by its repair tag).
+- Client: models take a `GMMRenderState` (a `HumanoidRenderState` that carries the mob), so
+  1.21.1 animation code still reads the mob. Subclass renderers extend `GMMMobRenderer`,
+  `GMMHumanoidMobRenderer` or `GMMSlimeRenderer` and keep their `getTextureLocation(T)`,
+  `scale(T, ...)` and `setupRotations(T, ...)` hooks.
+- `GMMModels.drawOnly(root, parts...)` stands in for a 1.21.1 `renderToBuffer` that drew
+  only some parts. 26.1 always draws the whole root.
+- Eye layers extend `GMMEyesLayer`. Particles that glow use `GMMParticleLayers.ADDITIVE_GLOW`.
+- Humanoid meshes put `hat` under `head`, as 26.1's `HumanoidModel` requires.
+
+### Fixed (worlds from 1.21.1)
+- `LegacyMobData.upgrade(mob, input)`, called after `super.readAdditionalSaveData` in
+  `GMMMonster`, `GMMFlyingMonster`, `AlligatorGar` and `Leech`. Minecraft's data fixer only
+  upgrades entity types it knows, so a modded mob keeps 1.21.1's `HandItems`/`ArmorItems`, their
+  drop chances and `generic.` attribute ids, and 26.1 drops all of them. The helper hands those
+  keys to the data fixer as a vanilla zombie's and applies the result. A subclass from another
+  mod that extends a vanilla mob directly needs the same call.
+- `Orc` saves its look byte as `orc_data`; 26.1's `Entity` keeps custom data under `data`.
+  1.21.1's `data` byte is still read.
+- The pre-UUID `Owner` name is only read when it was saved as a string, so 26.1 saves no longer
+  log a warning for every owned mob.
+
+### Known
+- Model parts are reset to their default pose every frame in 26.1, so animations that add to a
+  part's angle (`+=`) now start from the default pose instead of last frame's.
+
+## [1.1.1] - 2026-12-17 (Minecraft 1.21.1)
 
 ### Fixed
 - Cooldowns counted down in `canUse()` ran at half speed: `Mob#serverAiStep` only calls

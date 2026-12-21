@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.client.model;
 
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mod.gottsch.neo.gmm.core.GMM;
@@ -8,8 +9,7 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.resources.Identifier;
 
 /**
  * A single severed-arm cuboid, sized and UV-mapped exactly like the vanilla humanoid/zombie right
@@ -20,14 +20,15 @@ import net.minecraft.world.entity.Entity;
  *
  * @author Mark Gottschling on 7/14/2026
  */
-public class BloaterArmModel extends EntityModel<Entity> {
+public class BloaterArmModel extends EntityModel<EntityRenderState> {
 
     public static final ModelLayerLocation LAYER_LOCATION =
-            new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "bloater_arm"), "main");
+            new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, "bloater_arm"), "main");
 
     private final ModelPart arm;
 
     public BloaterArmModel(ModelPart root) {
+        super(root);
         this.arm = root.getChild("arm");
     }
 
@@ -39,12 +40,5 @@ public class BloaterArmModel extends EntityModel<Entity> {
         return LayerDefinition.create(mesh, 64, 64);
     }
 
-    @Override
-    public void setupAnim(Entity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-    }
 
-    @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-        arm.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-    }
 }

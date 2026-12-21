@@ -3,7 +3,7 @@ package mod.gottsch.neo.gmm.core.entity.monster.zombie;
 
 
 import mod.gottsch.neo.gmm.core.GMM;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import mod.gottsch.neo.gmm.core.config.MobConfigHelper;
 import mod.gottsch.neo.gmm.core.damagesource.GMMDamageTypes;
 import mod.gottsch.neo.gmm.core.entity.ai.goal.CastSpellGoal;
@@ -133,7 +133,7 @@ public class Bodak extends GMMMonster {
     private static final double DEFAULT_JERK_MAX_ANGLE_DEGREES = 12.0D;
     private static final int DEFAULT_JERK_PERIOD_TICKS = 16;
 
-    private static final ResourceLocation SUN_PANIC_SPEED_MODIFIER_ID = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "bodak_sun_panic");
+    private static final Identifier SUN_PANIC_SPEED_MODIFIER_ID = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "bodak_sun_panic");
 
     // Withering Gaze: how long the cast takes to charge, the "don't cast this close" range buffer
     // (the melee goal handles point-blank instead), and the cooldown after a completed cast --
@@ -424,11 +424,11 @@ public class Bodak extends GMMMonster {
             } else {
                 float toOne = target.getHealth() - 1.0F;
                 if (toOne > 0.0F) {
-                    target.hurt(source, toOne);
+                    target.hurtOrSimulate(source, toOne);
                 }
             }
         } else {
-            target.hurt(source, (float) gazeDamage());
+            target.hurtOrSimulate(source, (float) gazeDamage());
         }
         if (this.level() instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(ParticleTypes.SOUL, target.getX(), target.getEyeY(), target.getZ(),
@@ -475,8 +475,8 @@ public class Bodak extends GMMMonster {
         return true;
     }
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         tickDeathGaze();
         tickAuraOfAnnihilation();
     }
@@ -512,13 +512,13 @@ public class Bodak extends GMMMonster {
         DamageSource source = GMMDamageTypes.source(this.level(), GMMDamageTypes.DEATH_GAZE);
         float damage = (float) (auraDamage() * charge);
         for (Player player : nearby) {
-            player.hurt(source, damage);
+            player.hurtOrSimulate(source, damage);
         }
     }
 
     @Override
     public void aiStep() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             // ambient mouth + eye smoke -- two anchors (not one shared random point), each with its own
             // roll so both are visible independently. Base rate bumped up from the original pass (which
             // read as too sparse to notice) -- roughly a particle every second or so per anchor at rest.
@@ -574,7 +574,7 @@ public class Bodak extends GMMMonster {
         } else {
             if (this.isSunBurnTick()) {
                 this.igniteForSeconds(8);
-                this.hurt(this.damageSources().onFire(), (float) sunBonusDamage());
+                this.hurtOrSimulate(this.damageSources().onFire(), (float) sunBonusDamage());
             }
             updateSunPanic();
         }

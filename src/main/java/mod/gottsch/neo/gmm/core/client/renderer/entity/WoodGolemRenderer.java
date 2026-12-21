@@ -8,7 +8,7 @@ import mod.gottsch.neo.gmm.core.client.renderer.entity.layer.GMMEyesLayer;
 import mod.gottsch.neo.gmm.core.entity.monster.construct.WoodGolem;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Renders Wood Golem on its ported {@link WoodGolemModel} rig. The walking side-to-side lean (ported
@@ -18,9 +18,9 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @author Mark Gottschling
  */
-public class WoodGolemRenderer<T extends WoodGolem> extends MobRenderer<T, WoodGolemModel<T>> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/wood_golem.png");
-    private static final ResourceLocation EYES_TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/layer/wood_golem_eyes.png");
+public class WoodGolemRenderer<T extends WoodGolem> extends GMMMobRenderer<T, WoodGolemModel<T>> {
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/wood_golem.png");
+    private static final Identifier EYES_TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/layer/wood_golem_eyes.png");
 
     public WoodGolemRenderer(EntityRendererProvider.Context context) {
         super(context, new WoodGolemModel<>(context.bakeLayer(WoodGolemModel.LAYER_LOCATION)), 0.7F);
@@ -28,7 +28,7 @@ public class WoodGolemRenderer<T extends WoodGolem> extends MobRenderer<T, WoodG
     }
 
     @Override
-    public ResourceLocation getTextureLocation(T entity) {
+    public Identifier getTextureLocation(T entity) {
         return TEXTURE;
     }
 

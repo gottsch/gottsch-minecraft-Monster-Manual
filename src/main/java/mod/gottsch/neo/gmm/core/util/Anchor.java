@@ -1,14 +1,14 @@
 package mod.gottsch.neo.gmm.core.util;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.entity.Mob;
 
 /**
  * Anchoring: a mob posted to guard a position rather than roam.
  *
  * <h2>What this is for</h2>
- * <p>A consumer calls vanilla's own {@code Mob#restrictTo(BlockPos, int)} on an instance it has just
+ * <p>A consumer calls vanilla's own {@code Mob#setHomeTo(BlockPos, int)} on an instance it has just
  * placed &mdash; a boss in a dungeon room, a guardian in an alcove, a zombie in its grave &mdash; and
  * that instance then stays where it was put and stops despawning. An unanchored instance is untouched
  * and behaves exactly as it always has, so this is opt-in per <em>instance</em>, not per mob type.</p>
@@ -55,27 +55,17 @@ public final class Anchor {
 
     /** Posts {@code mob} to guard {@code pos}. Convenience for a consumer placing a mob. */
     public static void guard(Mob mob, BlockPos pos, int radius) {
-        mob.restrictTo(pos, radius);
+        mob.setHomeTo(pos, radius);
     }
 
-    /** Writes the restriction, if there is one. Nothing is written for an unanchored mob. */
-    public static void save(CompoundTag tag, Mob mob) {
-        if (!mob.hasRestriction()) {
-            return;
-        }
-        BlockPos home = mob.getRestrictCenter();
-        tag.putInt(TAG_HOME_X, home.getX());
-        tag.putInt(TAG_HOME_Y, home.getY());
-        tag.putInt(TAG_HOME_Z, home.getZ());
-        tag.putInt(TAG_HOME_RADIUS, (int) mob.getRestrictRadius());
-    }
-
-    /** Restores a saved restriction. A mob saved without one is left unanchored. */
-    public static void load(CompoundTag tag, Mob mob) {
-        if (!tag.contains(TAG_HOME_X)) {
-            return;
-        }
-        mob.restrictTo(new BlockPos(tag.getInt(TAG_HOME_X), tag.getInt(TAG_HOME_Y),
-                tag.getInt(TAG_HOME_Z)), tag.getInt(TAG_HOME_RADIUS));
+    /**
+     * Restores an anchor saved by 1.21.1, which kept it under GMM's own keys. 26.1 saves a mob's home
+     * itself ({@code home_pos}, {@code home_radius}), so nothing is written here, and a mob saved
+     * without the old keys is left as vanilla loaded it.
+     */
+    public static void loadLegacy(ValueInput input, Mob mob) {
+        input.getInt(TAG_HOME_X).ifPresent(x -> mob.setHomeTo(
+                new BlockPos(x, input.getIntOr(TAG_HOME_Y, 0), input.getIntOr(TAG_HOME_Z, 0)),
+                input.getIntOr(TAG_HOME_RADIUS, 0)));
     }
 }

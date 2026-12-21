@@ -23,17 +23,17 @@ import mod.gottsch.neo.gmm.core.client.model.RatModel;
 import mod.gottsch.neo.gmm.core.entity.monster.Rat;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * @author Mark Gottschling on Apr 1, 2022
  *
  */
-public class RatRenderer<T extends Rat> extends MobRenderer<T, RatModel<T>> {
+public class RatRenderer<T extends Rat> extends GMMMobRenderer<T, RatModel<T>> {
 
     // TODO change this to pull from some sort of registry or config or this is just the DEFAULT texture;
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/rat.png");
-    private ResourceLocation texture = TEXTURE;
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/rat.png");
+    private Identifier texture = TEXTURE;
     private float scale = 1.0F;
 
 	/**
@@ -49,12 +49,12 @@ public class RatRenderer<T extends Rat> extends MobRenderer<T, RatModel<T>> {
         this.scale = scale;
     }
 
-    public RatRenderer(EntityRendererProvider.Context context, ResourceLocation texture) {
+    public RatRenderer(EntityRendererProvider.Context context, Identifier texture) {
         this(context);
         this.texture = texture;
     }
 
-    public RatRenderer(EntityRendererProvider.Context context, ResourceLocation texture, float scale) {
+    public RatRenderer(EntityRendererProvider.Context context, Identifier texture, float scale) {
         this(context, texture);
         this.texture = texture;
         this.scale = scale;
@@ -66,11 +66,11 @@ public class RatRenderer<T extends Rat> extends MobRenderer<T, RatModel<T>> {
     }
     
     @Override
-    public ResourceLocation getTextureLocation(Rat entity) {
+    public Identifier getTextureLocation(Rat entity) {
         return texture;
     }
 
-    public void setTexture(ResourceLocation texture) {
+    public void setTexture(Identifier texture) {
         this.texture = texture;
     }
 

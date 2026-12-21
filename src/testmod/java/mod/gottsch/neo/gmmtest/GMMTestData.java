@@ -1,13 +1,20 @@
 package mod.gottsch.neo.gmmtest;
 
+import java.util.Map;
+import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.ArrayList;
+import java.nio.file.Path;
+import net.minecraft.data.DataProvider;
+import net.minecraft.data.CachedOutput;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonArray;
 import mod.gottsch.neo.gmm.core.GMM;
 import mod.gottsch.neo.gmm.core.tag.GMMVanillaTags;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.EntityTypeTagsProvider;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.client.model.generators.ItemModelProvider;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.common.data.LanguageProvider;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 
@@ -21,20 +28,19 @@ public final class GMMTestData {
 
     private GMMTestData() { }
 
-    public static void gatherData(GatherDataEvent event) {
+    public static void gatherData(GatherDataEvent.Client event) {
         if (!event.getModContainer().getModId().equals(GMMTest.MOD_ID)) {
             return;
         }
-        PackOutput output = event.getGenerator().getPackOutput();
-        ExistingFileHelper files = event.getExistingFileHelper();
-        event.getGenerator().addProvider(event.includeServer(), new Tags(output, event.getLookupProvider(), files));
-        event.getGenerator().addProvider(event.includeClient(), new Models(output, files));
-        event.getGenerator().addProvider(event.includeClient(), new Lang(output));
+        // the item models come back in the client stage, with 26.1's model generators
+        event.createProvider(Tags::new);
+        event.createProvider(Lang::new);
+        event.createProvider(ItemFiles::new);
     }
 
     private static final class Tags extends EntityTypeTagsProvider {
-        Tags(PackOutput output, CompletableFuture<HolderLookup.Provider> lookup, ExistingFileHelper files) {
-            super(output, lookup, GMMTest.MOD_ID, files);
+        Tags(PackOutput output, CompletableFuture<HolderLookup.Provider> lookup) {
+            super(output, lookup, GMMTest.MOD_ID);
         }
 
         @Override
@@ -45,18 +51,69 @@ public final class GMMTestData {
         }
     }
 
-    private static final class Models extends ItemModelProvider {
-        Models(PackOutput output, ExistingFileHelper files) {
-            super(output, GMMTest.MOD_ID, files);
+    /**
+     * The test items' models and {@code items/<id>.json} files. 26.1 has no item model provider for a
+     * mod, and no spawn egg template: an egg is a shared egg-and-spots model coloured by two constant
+     * tints, the mob's 1.21.1 egg colours.
+     */
+    private static final class ItemFiles implements DataProvider {
+        private static final String[] SPELLS = {"paralysis_spell", "harm_spell", "disintegrate_spell", "disarm_spell", "withering_gaze_spell", "rock"};
+        private final Path assets;
+
+        ItemFiles(PackOutput output) {
+            this.assets = output.getOutputFolder(PackOutput.Target.RESOURCE_PACK).resolve(GMMTest.MOD_ID);
         }
 
         @Override
-        protected void registerModels() {
-            GMMTest.EGGS.keySet().forEach(name -> withExistingParent(name + "_egg", mcLoc("item/template_spawn_egg")));
-            for (String spell : new String[]{"paralysis_spell", "harm_spell", "disintegrate_spell", "disarm_spell", "withering_gaze_spell", "rock"}) {
-                singleTexture(spell, mcLoc("item/generated"), "layer0", ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "item/" + spell));
+        public CompletableFuture<?> run(CachedOutput cache) {
+            Map<String, JsonObject> files = new LinkedHashMap<>();
+            files.put("models/item/spawn_egg", generated(GMMTest.MOD_ID + ":item/spawn_egg", GMMTest.MOD_ID + ":item/spawn_egg_overlay"));
+            for (GMMTestEntities.MobEntry<?> mob : GMMTestEntities.MOBS) {
+                files.put("items/" + mob.name() + "_egg", item(GMMTest.MOD_ID + ":item/spawn_egg", mob.eggBase(), mob.eggSpots()));
             }
-            withExistingParent("shadow_blade", mcLoc("item/iron_sword"));
+            for (String spell : SPELLS) {
+                files.put("models/item/" + spell, generated(GMM.MOD_ID + ":item/" + spell));
+                files.put("items/" + spell, item(GMMTest.MOD_ID + ":item/" + spell));
+            }
+            files.put("items/shadow_blade", item("minecraft:item/iron_sword"));
+            List<CompletableFuture<?>> writes = new ArrayList<>();
+            files.forEach((path, json) -> writes.add(DataProvider.saveStable(cache, json, this.assets.resolve(path + ".json"))));
+            return CompletableFuture.allOf(writes.toArray(CompletableFuture[]::new));
+        }
+
+        private static JsonObject generated(String... layers) {
+            JsonObject model = new JsonObject();
+            model.addProperty("parent", "minecraft:item/generated");
+            JsonObject textures = new JsonObject();
+            for (int i = 0; i < layers.length; i++) {
+                textures.addProperty("layer" + i, layers[i]);
+            }
+            model.add("textures", textures);
+            return model;
+        }
+
+        private static JsonObject item(String modelId, int... tints) {
+            JsonObject model = new JsonObject();
+            model.addProperty("type", "minecraft:model");
+            model.addProperty("model", modelId);
+            if (tints.length > 0) {
+                JsonArray array = new JsonArray();
+                for (int color : tints) {
+                    JsonObject tint = new JsonObject();
+                    tint.addProperty("type", "minecraft:constant");
+                    tint.addProperty("value", color);
+                    array.add(tint);
+                }
+                model.add("tints", array);
+            }
+            JsonObject item = new JsonObject();
+            item.add("model", model);
+            return item;
+        }
+
+        @Override
+        public String getName() {
+            return "gmmtest item models";
         }
     }
 

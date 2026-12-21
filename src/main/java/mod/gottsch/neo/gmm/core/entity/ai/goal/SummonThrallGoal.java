@@ -14,7 +14,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.neoforged.neoforge.event.EventHooks;
 
@@ -124,15 +124,15 @@ public class SummonThrallGoal extends Goal {
             return;
         }
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getRandomElementOf(poolTag, mob.getRandom()).map(Holder::value).orElse(EntityType.ZOMBIE);
-        Entity spawned = type.create(serverLevel);
+        Entity spawned = type.create(serverLevel, EntitySpawnReason.MOB_SUMMONED);
         if (!(spawned instanceof Mob raised)) {
             return;
         }
         double angle = mob.getRandom().nextDouble() * Math.PI * 2.0D;
         double x = mob.getX() + Math.cos(angle) * spawnRadius;
         double z = mob.getZ() + Math.sin(angle) * spawnRadius;
-        raised.moveTo(x, mob.getY(), z, mob.getYRot(), 0.0F);
-        EventHooks.finalizeMobSpawn(raised, serverLevel, serverLevel.getCurrentDifficultyAt(raised.blockPosition()), MobSpawnType.MOB_SUMMONED, null);
+        raised.snapTo(x, mob.getY(), z, mob.getYRot(), 0.0F);
+        EventHooks.finalizeMobSpawn(raised, serverLevel, serverLevel.getCurrentDifficultyAt(raised.blockPosition()), EntitySpawnReason.MOB_SUMMONED, null);
         serverLevel.addFreshEntityWithPassengers(raised);
         if (mob.getTarget() != null) {
             raised.setTarget(mob.getTarget());

@@ -1,11 +1,22 @@
-# Changelog for gottsch's Monster Manual (NeoForge 1.21.1)
+# Changelog for gottsch's Monster Manual (NeoForge)
 
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.1] - 2026-12-17
+## [1.1.1] (Minecraft 26.1.2) - 2026-12-21
+
+Port of 1.1.1 from NeoForge 1.21.1 to NeoForge 26.1.2 (Java 25). Every monster looks, moves and fights as it does on 1.21.1, and mobs saved in 1.21.1 worlds load with their health, gear and owners. Needs Gottsch Core 2.10.0. Mod developers: the API changes are in `CHANGELOG_DEV.md`.
+
+### Fixed (worlds from 1.21.1)
+- Mobs keep their weapons, armour and drop chances, and their spawn bonuses (such as extra health), when a 1.21.1 world is opened. Minecraft's own upgrade skips modded mobs, so they were losing all of these.
+- Orcs keep their shoulder pads and other looks. Their saved setting used a name that 26.1 now uses for something else.
+
+### Changed
+- Glowing particles (the Burning Skeleton's flames, the Electric Skeleton's sparks and the Beholder's orbs) are drawn with their own additive render pipeline, as 26.1 requires.
+
+## [1.1.1] - 2026-12-17 (Minecraft 1.21.1)
 
 ### Fixed
 - The Stone Colossus slams twice as often as before. Its slam cooldown, and the boulder throw's (used by Dungeons2), were running at half speed, so a 7-second cooldown lasted 14.

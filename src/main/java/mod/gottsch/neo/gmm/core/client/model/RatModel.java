@@ -1,5 +1,7 @@
 package mod.gottsch.neo.gmm.core.client.model;
 
+import net.minecraft.world.entity.LivingEntity;
+import mod.gottsch.neo.gmm.core.client.renderer.state.GMMRenderState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mod.gottsch.neo.gmm.core.GMM;
@@ -8,15 +10,15 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 
 import java.util.Optional;
 
-public class RatModel<T extends Entity> extends EntityModel<T> implements IAnimalModel {
+public class RatModel<T extends LivingEntity> extends EntityModel<GMMRenderState> implements IAnimalModel {
 	public static final String MODEL_NAME = "rat_model";
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, MODEL_NAME), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, MODEL_NAME), "main");
 
 	private final ModelPart rat;
 	private final ModelPart head;
@@ -30,6 +32,7 @@ public class RatModel<T extends Entity> extends EntityModel<T> implements IAnima
 	private final ModelPart part3;
 
 	public RatModel(ModelPart root) {
+		super(root);
 		this.rat = root.getChild("rat");
 		this.head = this.rat.getChild("head");
 		this.body = root.getChild("body");
@@ -40,6 +43,7 @@ public class RatModel<T extends Entity> extends EntityModel<T> implements IAnima
 		this.tail = this.body.getChild("tail");
 		this.part2 = this.tail.getChild("part2");
 		this.part3 = this.part2.getChild("part3");
+		GMMModels.drawOnly(root, rat, body);
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -69,7 +73,31 @@ public class RatModel<T extends Entity> extends EntityModel<T> implements IAnima
 		return LayerDefinition.create(meshdefinition, 32, 32);
 	}
 
-	@Override
+    /** The state being drawn; set by {@link #setupAnim(GMMRenderState)}. */
+    protected GMMRenderState state;
+    /** 1.21.1's attack swing and riding flag, from the state. */
+    protected float attackTime;
+    protected boolean riding;
+
+    /**
+     * 26.1 poses a model from a render state. gmm's models still read the mob, which the state
+     * carries, so this hands the state's values to 1.21.1's {@code setupAnim}.
+     */
+    @Override
+    public void setupAnim(GMMRenderState state) {
+        this.state = state;
+        this.attackTime = state.attackTime;
+        this.riding = state.isPassenger;
+        this.resetPose();
+        T entity = state.entity();
+        this.prepareMobModel(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.partialTick);
+        this.setupAnim(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, state.yRot, state.xRot);
+    }
+
+    /** 1.21.1's hook before posing; nothing by default. */
+    protected void prepareMobModel(T entity, float limbSwing, float limbSwingAmount, float partialTick) {
+    }
+
 	public void setupAnim(Entity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
 		// normalize the sine wave output from [-1, 1] to [0, 1]
 		double normalizedSin = (Math.sin(limbSwing) + 1) / 2.0;
@@ -89,11 +117,6 @@ public class RatModel<T extends Entity> extends EntityModel<T> implements IAnima
 		getTail().ifPresent(tail -> tail.yRot = -0.25F * Mth.sin(0.25F * ageInTicks) );
 	}
 
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-		rat.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		body.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-	}
 
 	public void swivelHead(float netYaw, float pitch, float minYaw, float maxYaw, float minPitch, float maxPitch) {
 		getHead().ifPresent(head -> {

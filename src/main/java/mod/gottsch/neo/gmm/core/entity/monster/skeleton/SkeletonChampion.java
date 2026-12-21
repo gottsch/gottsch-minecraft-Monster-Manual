@@ -149,7 +149,7 @@ public class SkeletonChampion extends GMMMonster {
 
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-                                        MobSpawnType spawnType, SpawnGroupData groupData) {
+                                        EntitySpawnReason spawnType, SpawnGroupData groupData) {
         groupData = super.finalizeSpawn(level, difficulty, spawnType, groupData);
         this.populateDefaultEquipmentSlots(level.getRandom(), difficulty);
         return groupData;
@@ -166,19 +166,19 @@ public class SkeletonChampion extends GMMMonster {
         if (weapon.isPresent()) {
             // an elite carries a pristine blade (no worn damage, unlike the rank-and-file warrior);
             // a modest drop chance makes felling one a worthwhile prize without flooding the loot pool
-            this.handDropChances[EquipmentSlot.MAINHAND.getIndex()] = 0.15F;
+            this.setDropChance(EquipmentSlot.MAINHAND, 0.15F);
             this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(weapon.get()));
         }
         Optional<Item> shield = BuiltInRegistries.ITEM.getRandomElementOf(GMMTags.Items.SKELETON_CHAMPION_SHIELDS, this.random).map(Holder::value);
         if (shield.isPresent()) {
-            this.handDropChances[EquipmentSlot.OFFHAND.getIndex()] = 0.15F;
+            this.setDropChance(EquipmentSlot.OFFHAND, 0.15F);
             this.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(shield.get()));
         }
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         // rally the pack on the configured cadence — a leader is only worth the name while it lives
         if (rallies() && this.tickCount % Math.max(1, rallyInterval()) == 0
                 && this.level() instanceof ServerLevel serverLevel) {
@@ -196,15 +196,15 @@ public class SkeletonChampion extends GMMMonster {
     private void rally(ServerLevel level) {
         List<Mob> allies = level.getEntitiesOfClass(Mob.class,
                 this.getBoundingBox().inflate(rallyRange()),
-                m -> m != this && m.isAlive() && m.getType().is(GMMTags.EntityTypes.SKELETON_CHAMPION_RALLY_ALLIES));
+                m -> m != this && m.isAlive() && m.is(GMMTags.EntityTypes.SKELETON_CHAMPION_RALLY_ALLIES));
         if (allies.isEmpty()) {
             return;
         }
         int duration = rallyDuration();
         for (Mob ally : allies) {
             // ambient=false, visible=true, showIcon=false — a battlefield buff, not a beacon aura
-            ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, duration, 0, false, true, false), this);
-            ally.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, duration, 0, false, true, false), this);
+            ally.addEffect(new MobEffectInstance(MobEffects.STRENGTH, duration, 0, false, true, false), this);
+            ally.addEffect(new MobEffectInstance(MobEffects.SPEED, duration, 0, false, true, false), this);
             // a small empower-puff on the ally that was just rallied
             level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING,
                     ally.getX(), ally.getY(0.6D), ally.getZ(), 6, 0.25D, 0.4D, 0.25D, 0.05D);

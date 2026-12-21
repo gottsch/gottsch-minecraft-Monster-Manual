@@ -3,12 +3,9 @@ package mod.gottsch.neo.gmm.core.client.renderer.entity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import mod.gottsch.neo.gmm.core.GMM;
 import mod.gottsch.neo.gmm.core.entity.monster.OchreJelly;
-import net.minecraft.client.model.SlimeModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.client.renderer.entity.layers.SlimeOuterLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 /**
@@ -20,14 +17,13 @@ import net.minecraft.util.Mth;
  *
  * @author Mark Gottschling on 7/8/2026
  */
-public class OchreJellyRenderer extends MobRenderer<OchreJelly, SlimeModel<OchreJelly>> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/ochre_jelly.png");
+public class OchreJellyRenderer extends GMMSlimeRenderer<OchreJelly> {
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/ochre_jelly.png");
     // Big Slime (full-sized) renders at ~2.04 blocks; this keeps the jelly well under that.
     private static final float SCALE = 1.8F;
 
     public OchreJellyRenderer(EntityRendererProvider.Context context) {
-        super(context, new SlimeModel<>(context.bakeLayer(ModelLayers.SLIME)), 0.25F * SCALE);
-        this.addLayer(new SlimeOuterLayer<>(this, context.getModelSet()));
+        super(context, 0.25F * SCALE);
     }
 
     @Override
@@ -38,7 +34,7 @@ public class OchreJellyRenderer extends MobRenderer<OchreJelly, SlimeModel<Ochre
     }
 
     @Override
-    public ResourceLocation getTextureLocation(OchreJelly entity) {
+    public Identifier getTextureLocation(OchreJelly entity) {
         return TEXTURE;
     }
 }

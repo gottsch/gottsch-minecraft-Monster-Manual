@@ -7,7 +7,7 @@ import mod.gottsch.neo.gmm.core.entity.monster.construct.AnimatedWeapon;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Renders the Animated Weapon with {@link AnimatedWeaponModel} (a body-less rig — see that class's
@@ -17,12 +17,12 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @author Mark Gottschling on 7/13/2026
  */
-public class AnimatedWeaponRenderer<T extends AnimatedWeapon> extends MobRenderer<T, AnimatedWeaponModel<T>> {
-	private static final ResourceLocation BLANK = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/blank.png");
+public class AnimatedWeaponRenderer<T extends AnimatedWeapon> extends GMMMobRenderer<T, AnimatedWeaponModel<T>> {
+	private static final Identifier BLANK = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/blank.png");
 
 	public AnimatedWeaponRenderer(EntityRendererProvider.Context context) {
 		super(context, new AnimatedWeaponModel<>(context.bakeLayer(AnimatedWeaponModel.LAYER_LOCATION)), 0.3F);
-		this.addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
+		this.addLayer(new ItemInHandLayer<>(this));
 	}
 
 	@Override
@@ -35,7 +35,7 @@ public class AnimatedWeaponRenderer<T extends AnimatedWeapon> extends MobRendere
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(T entity) {
+	public Identifier getTextureLocation(T entity) {
 		return BLANK;
 	}
 }

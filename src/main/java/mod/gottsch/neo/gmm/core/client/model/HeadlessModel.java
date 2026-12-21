@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.client.model;
 
+import net.minecraft.world.entity.LivingEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mod.gottsch.neo.gmm.core.GMM;
@@ -11,7 +12,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 
@@ -21,9 +22,9 @@ import java.util.Optional;
  * @author Mark Gottschling on Apr 6, 2022
  * @param <T>
  */
-public class HeadlessModel<T extends Entity> extends HumanlikeModel<T> {
+public class HeadlessModel<T extends LivingEntity> extends HumanlikeModel<T> {
 	public static final String MODEL_NAME = "headless_model";
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, MODEL_NAME), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, MODEL_NAME), "main");
 
 	private final ModelPart leftLeg;
 	private final ModelPart rightLeg;
@@ -50,6 +51,7 @@ public class HeadlessModel<T extends Entity> extends HumanlikeModel<T> {
 	private long changeAttackArmTime;
 
 	public HeadlessModel(ModelPart root) {
+		super(root);
 		this.leftLeg = root.getChild("left_leg");
 		this.rightLeg = root.getChild("right_leg");
 		this.body = root.getChild("body");
@@ -70,6 +72,7 @@ public class HeadlessModel<T extends Entity> extends HumanlikeModel<T> {
 		attackArm = this.leftArm;
 		changeAttackArm = false;
 		changeAttackArmTime = 0;
+		GMMModels.drawOnly(root, leftLeg, rightLeg, body, leftArm, rightArm, loinCloth);
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -93,7 +96,6 @@ public class HeadlessModel<T extends Entity> extends HumanlikeModel<T> {
 		return LayerDefinition.create(meshdefinition, 64, 64);
 	}
 
-	@Override
 	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
 		// legs
 		float f = 1.0F;
@@ -135,15 +137,6 @@ public class HeadlessModel<T extends Entity> extends HumanlikeModel<T> {
 		part.zRot += direction * (Mth.cos(age * /*0.09F*/ 0.15F) * 0.05F + 0.05F);
 	}
 
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
-		leftLeg.render(poseStack, buffer, packedLight, packedOverlay);
-		rightLeg.render(poseStack, buffer, packedLight, packedOverlay);
-		body.render(poseStack, buffer, packedLight, packedOverlay);
-		leftArm.render(poseStack, buffer, packedLight, packedOverlay);
-		rightArm.render(poseStack, buffer, packedLight, packedOverlay);
-		loinCloth.render(poseStack, buffer, packedLight, packedOverlay);
-	}
 
 	@Override
 	public void resetSwing(T entity) {

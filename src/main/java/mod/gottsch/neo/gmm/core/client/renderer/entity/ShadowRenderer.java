@@ -7,13 +7,13 @@ import mod.gottsch.neo.gmm.core.entity.monster.Shadow;
 
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * @author Mark Gottschling on Apr 12, 2022
  */
-public class ShadowRenderer<T extends Shadow> extends HumanoidMobRenderer<T, ShadowModel<T>> {
-	private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/shadow.png");
+public class ShadowRenderer<T extends Shadow> extends GMMHumanoidMobRenderer<T, ShadowModel<T>> {
+	private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/shadow.png");
 
 	public ShadowRenderer(EntityRendererProvider.Context context) {
 		super(context, new ShadowModel<>(context.bakeLayer(ShadowModel.LAYER_LOCATION)), 0F);
@@ -21,7 +21,7 @@ public class ShadowRenderer<T extends Shadow> extends HumanoidMobRenderer<T, Sha
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(Shadow entity) {
+	public Identifier getTextureLocation(Shadow entity) {
 		return TEXTURE;
 	}
 }

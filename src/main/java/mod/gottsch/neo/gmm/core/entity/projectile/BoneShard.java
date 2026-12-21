@@ -1,12 +1,15 @@
 package mod.gottsch.neo.gmm.core.entity.projectile;
 
+import mod.gottsch.neo.gmm.core.util.SaveData;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -40,7 +43,7 @@ public class BoneShard extends AbstractArrow {
 
     public BoneShard(EntityType<? extends BoneShard> entityType, LivingEntity shooter, Level level) {
         super(entityType, shooter, level, new ItemStack(Items.BONE), null);
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             this.setVariant((byte) this.random.nextInt(VARIANTS));
         }
     }
@@ -74,14 +77,14 @@ public class BoneShard extends AbstractArrow {
 
     /** True once the shard has stuck in a block (arrow-style). */
     public boolean isStuck() {
-        return this.inGround;
+        return this.isInGround();
     }
 
     @Override
     public void tick() {
         super.tick();
         // keep tumbling only while actually flying; stops on contact / when velocity dies
-        if (!this.inGround && this.getDeltaMovement().lengthSqr() > 1.0E-6D) {
+        if (!this.isInGround() && this.getDeltaMovement().lengthSqr() > 1.0E-6D) {
             this.spinTicks++;
         }
     }
@@ -92,18 +95,18 @@ public class BoneShard extends AbstractArrow {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putByte("Variant", (byte) this.getVariant());
         tag.putFloat("Scale", this.getScale());
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        this.setVariant(tag.getByte("Variant"));
-        if (tag.contains("Scale")) {
-            this.setScale(tag.getFloat("Scale"));
+        this.setVariant(tag.getByteOr("Variant", (byte) 0));
+        if (SaveData.has(tag, "Scale")) {
+            this.setScale(tag.getFloatOr("Scale", 0.0F));
         }
     }
 }

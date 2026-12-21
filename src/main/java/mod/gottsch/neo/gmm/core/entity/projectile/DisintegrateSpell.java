@@ -19,12 +19,14 @@ package mod.gottsch.neo.gmm.core.entity.projectile;
 
 
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.damagesource.DamageSource;
 import mod.gottsch.neo.gmm.core.config.MobConfigHelper;
 import mod.gottsch.neo.gmm.core.damagesource.GMMDamageTypes;
 import mod.gottsch.neo.gottschcore.world.WorldInfo;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -130,11 +132,11 @@ public class DisintegrateSpell extends GMMHurtingProjectile implements ItemSuppl
 	@Override
 	protected void onHitEntity(EntityHitResult hitResult) {
 		super.onHitEntity(hitResult);
-		if (!this.level().isClientSide) {
+		if (!this.level().isClientSide()) {
 			Entity target = hitResult.getEntity();
 			Entity ownerEntity = this.getOwner();
 			DamageSource damageSource = GMMDamageTypes.source(level(), GMMDamageTypes.DISINTEGRATE_SPELL, this, ownerEntity);
-			target.hurt(damageSource, (float) MobConfigHelper.get(this).number("damage", 8.0));
+			target.hurtOrSimulate(damageSource, (float) MobConfigHelper.get(this).number("damage", 8.0));
 			if (target instanceof LivingEntity) {
 				EnchantmentHelper.doPostAttackEffects((ServerLevel) this.level(), target, damageSource);
 				discard();
@@ -171,19 +173,19 @@ public class DisintegrateSpell extends GMMHurtingProjectile implements ItemSuppl
 	}
 
 	@Override
-	public void addAdditionalSaveData(CompoundTag tag) {
+	public void addAdditionalSaveData(ValueOutput tag) {
 		super.addAdditionalSaveData(tag);
 		ItemStack itemstack = this.getItemRaw();
 		if (!itemstack.isEmpty()) {
-			tag.put("Item", itemstack.save(this.registryAccess()));
+			tag.store("Item", ItemStack.CODEC, itemstack);
 		}
 
 	}
 
 	@Override
-	public void readAdditionalSaveData(CompoundTag tag) {
+	public void readAdditionalSaveData(ValueInput tag) {
 		super.readAdditionalSaveData(tag);
-		ItemStack itemStack = ItemStack.parseOptional(this.registryAccess(), tag.getCompound("Item"));
+		ItemStack itemStack = tag.read("Item", ItemStack.CODEC).orElse(ItemStack.EMPTY);
 		this.setItem(itemStack);
 	}
 

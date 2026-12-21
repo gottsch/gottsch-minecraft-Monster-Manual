@@ -47,7 +47,7 @@ import java.util.List;
  *
  * @author Mark Gottschling on 11/02/2026
  */
-@EventBusSubscriber(modid = GMM.MOD_ID, bus = EventBusSubscriber.Bus.GAME)
+@EventBusSubscriber(modid = GMM.MOD_ID)
 public class LeechEvents {
     private static final String COOLDOWN_KEY = GMM.MOD_ID + ":leechRemovalTime";
     private static final int REMOVAL_COOLDOWN_TICKS = 20;
@@ -69,7 +69,7 @@ public class LeechEvents {
      */
     @SubscribeEvent
     public static void onHurt(LivingDamageEvent.Pre event) {
-        if (event.getEntity().level().isClientSide || !event.getSource().is(DamageTypeTags.IS_FIRE)) {
+        if (event.getEntity().level().isClientSide() || !event.getSource().is(DamageTypeTags.IS_FIRE)) {
             return;
         }
         for (Leech leech : Leech.attachedTo(event.getEntity())) {
@@ -90,7 +90,7 @@ public class LeechEvents {
         Action action = selfAction(event.getEntity(), true);
         if (action != null) {
             event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
+            event.setCancellationResult(InteractionResult.SUCCESS);
             perform(event.getEntity(), action);
         }
     }
@@ -100,7 +100,7 @@ public class LeechEvents {
         Action action = selfAction(event.getEntity(), false);
         if (action != null) {
             event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
+            event.setCancellationResult(InteractionResult.SUCCESS);
             perform(event.getEntity(), action);
         }
     }
@@ -116,9 +116,9 @@ public class LeechEvents {
             return;
         }
         event.setCanceled(true);
-        event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
+        event.setCancellationResult(InteractionResult.SUCCESS);
         Player helper = event.getEntity();
-        if (!helper.level().isClientSide && offCooldown(helper)) {
+        if (!helper.level().isClientSide() && offCooldown(helper)) {
             leeches.get(0).detach(Leech.DetachReason.PULLED);
         }
     }
@@ -151,7 +151,7 @@ public class LeechEvents {
     }
 
     private static void perform(Player player, Action action) {
-        if (player.level().isClientSide || !offCooldown(player)) {
+        if (player.level().isClientSide() || !offCooldown(player)) {
             return;
         }
         List<Leech> leeches = Leech.attachedTo(player);
@@ -168,7 +168,7 @@ public class LeechEvents {
             leech.detach(Leech.DetachReason.BURNED);
             if (!player.getAbilities().instabuild) {
                 if (stack.isDamageableItem()) {
-                    stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+                    stack.hurtAndBreak(1, player, hand.asEquipmentSlot());
                 } else if (stack.is(Items.FIRE_CHARGE)) {
                     stack.shrink(1);
                 }
@@ -177,7 +177,7 @@ public class LeechEvents {
             float damage = leech.ripDamage();
             leech.detach(Leech.DetachReason.RIPPED);
             if (damage > 0.0F) {
-                player.hurt(GMMDamageTypes.source(player.level(), GMMDamageTypes.LEECH_RIP), damage);
+                player.hurtOrSimulate(GMMDamageTypes.source(player.level(), GMMDamageTypes.LEECH_RIP), damage);
             }
         }
     }
@@ -185,7 +185,7 @@ public class LeechEvents {
     /** True, and starts the cooldown, if the player has not removed a leech in the last second. */
     private static boolean offCooldown(Player player) {
         long now = player.level().getGameTime();
-        long last = player.getPersistentData().getLong(COOLDOWN_KEY);
+        long last = player.getPersistentData().getLongOr(COOLDOWN_KEY, 0L);
         if (now - last < REMOVAL_COOLDOWN_TICKS && now >= last) {
             return false;
         }

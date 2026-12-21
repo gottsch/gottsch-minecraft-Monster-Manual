@@ -10,7 +10,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 /**
@@ -68,7 +68,7 @@ import net.minecraft.util.Mth;
  */
 public class BodakModel<T extends Bodak> extends GMMZombieModel<T> {
 
-    public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "bodak"), "main");
+    public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, "bodak"), "main");
 
     public BodakModel(ModelPart root) {
         super(root);
@@ -87,7 +87,7 @@ public class BodakModel<T extends Bodak> extends GMMZombieModel<T> {
                 CubeListBuilder.create().texOffs(0, 33).addBox(-2.5F, 0.0F, -4.0F, 5.0F, 3.0F, 3.0F, CubeDeformation.NONE),
                 PartPose.offset(0.0F, 0.0F, 0.0F));
 
-        partdefinition.addOrReplaceChild("hat",
+        partdefinition.getChild("head").addOrReplaceChild("hat",
                 CubeListBuilder.create().texOffs(32, 0).addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, CubeDeformation.NONE.extend(0.5F)),
                 PartPose.offset(0.0F, 0.0F, 0.0F));
 
@@ -114,7 +114,6 @@ public class BodakModel<T extends Bodak> extends GMMZombieModel<T> {
         return LayerDefinition.create(meshdefinition, 64, 64);
     }
 
-    @Override
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
 
@@ -135,6 +134,5 @@ public class BodakModel<T extends Bodak> extends GMMZombieModel<T> {
         // happened inside super.setupAnim() above, before this mutation -- re-copy unconditionally (both
         // branches) so the hat layer never lags a frame stale (same gotcha GraveZombieModel's pose
         // mutations hit).
-        this.hat.copyFrom(this.head);
     }
 }

@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.entity.ai.goal;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
@@ -57,7 +58,7 @@ public class PassiveMeleeAttackGoal extends Goal {
         if (cooldownCount >= cooldownTime) {
             if (this.getAttackReachSqr(mob.getTarget()) >= this.mob.distanceToSqr(mob.getTarget().getX(), mob.getTarget().getY(), mob.getTarget().getZ())) {
                 doAttackAmin(mob);
-                this.mob.doHurtTarget(mob.getTarget());
+                this.mob.doHurtTarget((ServerLevel) this.mob.level(), mob.getTarget());
                 this.cooldownCount = 0;
             }
         }

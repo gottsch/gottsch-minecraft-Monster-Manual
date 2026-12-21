@@ -17,6 +17,8 @@
  */
 package mod.gottsch.neo.gmm.core.client.model;
 
+import net.minecraft.world.entity.LivingEntity;
+import mod.gottsch.neo.gmm.core.client.renderer.state.GMMRenderState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mod.gottsch.neo.gmm.core.GMM;
@@ -26,8 +28,7 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FastColor;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 
@@ -39,9 +40,9 @@ import java.util.Optional;
  *
  * @author Mark Gottschling on 11/02/2026
  */
-public class EmberHoundModel<T extends Entity> extends EntityModel<T> implements IAnimalModel {
+public class EmberHoundModel<T extends LivingEntity> extends EntityModel<GMMRenderState> implements IAnimalModel {
 	public static final String MODEL_NAME = "ember_hound";
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, MODEL_NAME), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, MODEL_NAME), "main");
 
 	private final ModelPart head;
 	private final ModelPart body;
@@ -53,10 +54,10 @@ public class EmberHoundModel<T extends Entity> extends EntityModel<T> implements
 	private final ModelPart tail;
 
 	// a doused hound's coat goes from glowing ember to dull cinder
-	private static final float DOUSED_TINT = 0.55F;
-	private float tint = 1.0F;
+	public static final float DOUSED_TINT = 0.55F;
 
 	public EmberHoundModel(ModelPart root) {
+		super(root);
 		this.head = root.getChild("head");
 		this.body = root.getChild("body");
 		this.upperBody = root.getChild("upperBody");
@@ -99,9 +100,7 @@ public class EmberHoundModel<T extends Entity> extends EntityModel<T> implements
 		return LayerDefinition.create(meshdefinition, 64, 64);
 	}
 
-	@Override
-	public void prepareMobModel(T entity, float limbSwing, float limbSwingAmount, float partialTick) {
-		this.tint = entity instanceof EmberHound hound && hound.isDoused() ? DOUSED_TINT : 1.0F;
+	protected void prepareMobModel(T entity, float limbSwing, float limbSwingAmount, float partialTick) {
 
 		// tail swish + wolf trot (diagonal leg pairs in phase), all absolute
 		this.tail.yRot = Mth.cos(limbSwing * 0.6662F) * 1.4F * limbSwingAmount;
@@ -111,29 +110,32 @@ public class EmberHoundModel<T extends Entity> extends EntityModel<T> implements
 		this.leftFrontLeg.xRot = Mth.cos(limbSwing * 0.6662F) * 1.4F * limbSwingAmount;
 	}
 
-	@Override
+    /** The state being drawn; set by {@link #setupAnim(GMMRenderState)}. */
+    protected GMMRenderState state;
+    /** 1.21.1's attack swing and riding flag, from the state. */
+    protected float attackTime;
+    protected boolean riding;
+
+    /**
+     * 26.1 poses a model from a render state. gmm's models still read the mob, which the state
+     * carries, so this hands the state's values to 1.21.1's {@code setupAnim}.
+     */
+    @Override
+    public void setupAnim(GMMRenderState state) {
+        this.state = state;
+        this.attackTime = state.attackTime;
+        this.riding = state.isPassenger;
+        this.resetPose();
+        T entity = state.entity();
+        this.prepareMobModel(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.partialTick);
+        this.setupAnim(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, state.yRot, state.xRot);
+    }
+
 	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
 		this.head.xRot = headPitch * ((float) Math.PI / 180F);
 		this.head.yRot = netHeadYaw * ((float) Math.PI / 180F);
 	}
 
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-		if (tint < 1.0F) {
-			color = FastColor.ARGB32.color(FastColor.ARGB32.alpha(color),
-					(int) (FastColor.ARGB32.red(color) * tint),
-					(int) (FastColor.ARGB32.green(color) * tint),
-					(int) (FastColor.ARGB32.blue(color) * tint));
-		}
-		head.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		body.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		upperBody.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		rightRearLeg.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		leftRearLeg.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		rightFrontLeg.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		leftFrontLeg.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		tail.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-	}
 
 	@Override
 	public Optional<ModelPart> getHead() {

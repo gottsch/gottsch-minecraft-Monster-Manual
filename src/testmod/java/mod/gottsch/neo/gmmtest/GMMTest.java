@@ -1,5 +1,8 @@
 package mod.gottsch.neo.gmmtest;
 
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.item.ToolMaterial;
+import net.minecraft.world.item.SpawnEggItem;
 import mod.gottsch.neo.gmm.core.config.GMMRegistries;
 import mod.gottsch.neo.gmm.core.entity.ai.goal.CastSpellGoal;
 import mod.gottsch.neo.gmm.core.entity.monster.Daemon;
@@ -42,18 +45,14 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.Tiers;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
-import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -86,7 +85,7 @@ public class GMMTest {
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
 
     /** Spawn eggs, keyed by mob name, in {@link GMMTestEntities#MOBS} order. */
-    public static final Map<String, DeferredItem<DeferredSpawnEggItem>> EGGS = new LinkedHashMap<>();
+    public static final Map<String, DeferredItem<SpawnEggItem>> EGGS = new LinkedHashMap<>();
 
     // in-flight visuals for the spell projectiles; textures ship in gmm
     public static final DeferredItem<Item> PARALYSIS_SPELL_ITEM = ITEMS.registerSimpleItem("paralysis_spell");
@@ -95,13 +94,14 @@ public class GMMTest {
     public static final DeferredItem<Item> DISARM_SPELL_ITEM = ITEMS.registerSimpleItem("disarm_spell");
     public static final DeferredItem<Item> WITHERING_GAZE_SPELL_ITEM = ITEMS.registerSimpleItem("withering_gaze_spell");
     public static final DeferredItem<Item> ROCK_ITEM = ITEMS.registerSimpleItem("rock");
-    public static final DeferredItem<SwordItem> SHADOW_BLADE = ITEMS.register("shadow_blade",
-            () -> new SwordItem(Tiers.IRON, new Item.Properties().attributes(SwordItem.createAttributes(Tiers.IRON, 3, -2F))));
+    public static final DeferredItem<Item> SHADOW_BLADE = ITEMS.registerItem("shadow_blade", Item::new,
+            props -> props.sword(ToolMaterial.IRON, 3, -2F));
 
     static {
         for (GMMTestEntities.MobEntry<?> mob : GMMTestEntities.MOBS) {
-            EGGS.put(mob.name(), ITEMS.register(mob.name() + "_egg",
-                    () -> new DeferredSpawnEggItem(mob.type(), mob.eggBase(), mob.eggSpots(), new Item.Properties())));
+            // 26.1 eggs have no tint colours, so eggBase/eggSpots go unused here
+            EGGS.put(mob.name(), ITEMS.registerItem(mob.name() + "_egg", SpawnEggItem::new,
+                    props -> props.spawnEgg(mob.type().get())));
         }
     }
 
@@ -122,7 +122,8 @@ public class GMMTest {
         modEventBus.addListener(GMMTest::onAttributeCreate);
         modEventBus.addListener(GMMTest::onSpawnPlacements);
         modEventBus.addListener(GMMTestData::gatherData);
-        modEventBus.addListener((RegisterGameTestsEvent event) -> event.register(GMMSmokeTests.class));
+        modEventBus.addListener(GMMSmokeTests::onRegister);
+        modEventBus.addListener(GMMSmokeTests::onRegisterTests);
         NeoForge.EVENT_BUS.addListener(GMMTest::onServerStarted);
     }
 
@@ -265,7 +266,7 @@ public class GMMTest {
             EntityType<?> type = mob.type().get();
             Entity entity;
             try {
-                entity = type.create(level);
+                entity = type.create(level, EntitySpawnReason.COMMAND);
             } catch (RuntimeException e) {
                 problems.add(mob.name() + ": failed to construct (" + e + ")");
                 continue;
@@ -275,7 +276,7 @@ public class GMMTest {
                 continue;
             }
             boolean undead = entity instanceof IGMMMonster gmm && gmm.isUndead();
-            boolean tagged = type.is(EntityTypeTags.UNDEAD);
+            boolean tagged = type.builtInRegistryHolder().is(EntityTypeTags.UNDEAD);
             if (undead != tagged) {
                 problems.add(mob.name() + ": isUndead()=" + undead + " but #minecraft:undead=" + tagged);
             }
@@ -285,7 +286,7 @@ public class GMMTest {
             entity.discard();
         }
         // the datapack registry is gmm's one piece of loader wiring that a mob test does not exercise
-        int configs = level.registryAccess().registry(GMMRegistries.MOB_CONFIG).map(r -> r.size()).orElse(-1);
+        int configs = level.registryAccess().lookup(GMMRegistries.MOB_CONFIG).map(r -> r.size()).orElse(-1);
         if (configs <= 0) {
             problems.add("gmm:mob_config registry " + (configs < 0 ? "missing" : "empty") + " -- datapack entries did not load");
         } else {

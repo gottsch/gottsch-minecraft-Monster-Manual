@@ -12,7 +12,6 @@ import mod.gottsch.neo.gottschcore.random.WeightedCollection;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.FlyingMob;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -52,7 +51,7 @@ public class Beholder extends Beholderkin {
 		return GMMTags.EntityTypes.BEHOLDER_COMPANIONS;
 	}
 
-	public Beholder(EntityType<? extends FlyingMob> entityType, Level level) {
+	public Beholder(EntityType<? extends Mob> entityType, Level level) {
 		super(entityType, level);
 		this.moveControl = new BeholderkinMoveControl(this);
 		this.xpReward = 20;

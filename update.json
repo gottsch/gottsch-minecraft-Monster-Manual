@@ -2,10 +2,15 @@
   "homepage": "https://minecraft.curseforge.com/projects/gottschs-monster-manual",
   "promos": {
     "1.21.1-latest": "1.1.1",
-    "1.21.1-recommended": "1.1.1"
+    "1.21.1-recommended": "1.1.1",
+    "26.1.2-latest": "1.1.1",
+    "26.1.2-recommended": "1.1.1"
   },
   "1.21.1": {
     "1.1.1": "See https://raw.githubusercontent.com/gottsch/gottsch-minecraft-Monster-Manual/neoforge-1.21.1-main/CHANGELOG.md",
     "1.1.0": "See https://raw.githubusercontent.com/gottsch/gottsch-minecraft-Monster-Manual/neoforge-1.21.1-main/CHANGELOG.md"
+  },
+  "26.1.2": {
+    "1.1.1": "See https://raw.githubusercontent.com/gottsch/gottsch-minecraft-Monster-Manual/neoforge-26.1.2-main/CHANGELOG.md"
   }
 }

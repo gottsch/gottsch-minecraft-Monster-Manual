@@ -20,8 +20,8 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -96,7 +96,7 @@ public class TaintedSkeleton extends GMMMonster {
     }
 
     private void explode() {
-        if (this.level().isClientSide || this.hasExploded) {
+        if (this.level().isClientSide() || this.hasExploded) {
             return;
         }
         this.hasExploded = true;
@@ -136,7 +136,7 @@ public class TaintedSkeleton extends GMMMonster {
             this.igniteForSeconds(8);
         }
         // a faint 'unstable' wisp so it's identifiable while alive
-        if (this.level().isClientSide && this.random.nextInt(8) == 0) {
+        if (this.level().isClientSide() && this.random.nextInt(8) == 0) {
             this.level().addParticle(ParticleTypes.SMOKE,
                     this.getRandomX(0.5D), this.getY() + this.random.nextDouble() * 1.6D, this.getRandomZ(0.5D),
                     0.0D, 0.0D, 0.0D);

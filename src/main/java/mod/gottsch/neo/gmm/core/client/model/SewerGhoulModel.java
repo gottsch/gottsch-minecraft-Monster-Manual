@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.client.model;
 
+import net.minecraft.world.entity.LivingEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mod.gottsch.neo.gmm.core.GMM;
@@ -9,7 +10,7 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 
@@ -18,8 +19,8 @@ import java.util.Optional;
 /**
  * @author by Mark Gottschling on 11/6/2025
  */
-public class SewerGhoulModel<T extends Entity> extends HumanlikeModel<T> {
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "sewer_ghoul"), "main");
+public class SewerGhoulModel<T extends LivingEntity> extends HumanlikeModel<T> {
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, "sewer_ghoul"), "main");
 
 	private final ModelPart ghoul;
 	private final ModelPart body;
@@ -59,6 +60,7 @@ public class SewerGhoulModel<T extends Entity> extends HumanlikeModel<T> {
 
 
 	public SewerGhoulModel(ModelPart root) {
+		super(root);
         this.ghoul = root.getChild("ghoul");
 		this.body = this.ghoul.getChild("body");
 		this.torso = this.body.getChild("torso");
@@ -95,6 +97,7 @@ public class SewerGhoulModel<T extends Entity> extends HumanlikeModel<T> {
 
 		rightArmRot = new Rotation(this.rightArm);
 		leftArmRot = new Rotation(this.leftArm);
+		GMMModels.drawOnly(root, ghoul);
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -160,7 +163,6 @@ public class SewerGhoulModel<T extends Entity> extends HumanlikeModel<T> {
 		return LayerDefinition.create(meshdefinition, 64, 64);
 	}
 
-	@Override
 	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
 
 		swivelHead(netHeadYaw, headPitch, ageInTicks);
@@ -232,8 +234,4 @@ public class SewerGhoulModel<T extends Entity> extends HumanlikeModel<T> {
 		return Optional.of(this.rightLeg);
 	}
 
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-		ghoul.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-	}
 }

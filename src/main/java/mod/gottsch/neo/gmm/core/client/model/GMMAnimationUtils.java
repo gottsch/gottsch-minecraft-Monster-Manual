@@ -26,4 +26,23 @@ public class GMMAnimationUtils {
         arm.xRot = arm.xRot * 0.5F - 0.9424779F + Mth.clamp(head.xRot, (float) (-Math.PI * 4.0 / 9.0), 0.43633232F);
         arm.yRot = (isRightArm ? -30.0F : 30.0F) * ((float) Math.PI / 180.0F) + Mth.clamp(head.yRot, (float) (-Math.PI / 6.0), (float) (Math.PI / 6.0));
     }
+
+    /**
+     * 1.21.1's {@code AnimationUtils.animateZombieArms}. 26.1's takes an undead render state, which
+     * gmm's state is not, so the old maths is kept here.
+     */
+    public static void animateZombieArms(ModelPart leftArm, ModelPart rightArm, boolean aggressive, float attackTime, float ageInTicks) {
+        float swing = Mth.sin(attackTime * (float) Math.PI);
+        float lift = Mth.sin((1.0F - (1.0F - attackTime) * (1.0F - attackTime)) * (float) Math.PI);
+        rightArm.zRot = 0.0F;
+        leftArm.zRot = 0.0F;
+        rightArm.yRot = -(0.1F - swing * 0.6F);
+        leftArm.yRot = 0.1F - swing * 0.6F;
+        float drop = -(float) Math.PI / (aggressive ? 1.5F : 2.25F);
+        rightArm.xRot = drop;
+        leftArm.xRot = drop;
+        rightArm.xRot += swing * 1.2F - lift * 0.4F;
+        leftArm.xRot += swing * 1.2F - lift * 0.4F;
+        net.minecraft.client.model.AnimationUtils.bobArms(rightArm, leftArm, ageInTicks);
+    }
 }

@@ -1,5 +1,8 @@
 package mod.gottsch.neo.gmm.core.entity.monster.zombie;
 
+import mod.gottsch.neo.gmm.core.util.SaveData;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import mod.gottsch.neo.gmm.core.config.MobConfigHelper;
 import mod.gottsch.neo.gmm.core.entity.ai.goal.target.SummonedOwnerTargetGoal;
 import mod.gottsch.neo.gmm.core.entity.monster.GMMMonster;
@@ -26,7 +29,7 @@ import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -172,7 +175,7 @@ public class GraveZombie extends GMMMonster {
     /** Spawns already burrowed (invisible, AI off) unless the ambush gimmick is disabled. */
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-                                         MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData) {
+                                         EntitySpawnReason spawnType, @Nullable SpawnGroupData spawnGroupData) {
         spawnGroupData = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
         if (ambushEnabled()) {
             this.setNoAi(true);
@@ -188,9 +191,9 @@ public class GraveZombie extends GMMMonster {
      * the ground (see {@link #beginReburrow()}, which snuffs the fire immediately instead).
      */
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        boolean hurt = super.hurt(source, amount);
-        if (hurt && !this.level().isClientSide && !source.is(DamageTypeTags.IS_FIRE)) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        boolean hurt = super.hurtServer(level, source, amount);
+        if (hurt && !this.level().isClientSide() && !source.is(DamageTypeTags.IS_FIRE)) {
             int phase = getPhase();
             if (phase == PHASE_BURROWED || phase == PHASE_REBURROWING) {
                 beginSurfacingInPlace(source.getEntity() instanceof LivingEntity living ? living : null);
@@ -213,7 +216,7 @@ public class GraveZombie extends GMMMonster {
             this.phaseTicks++;
         }
 
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             return;
         }
 
@@ -256,7 +259,7 @@ public class GraveZombie extends GMMMonster {
         }
         // structure-placed (a grave with restrictTo() set by a consumer -- see the class doc): a
         // preset grave never relocates, it only ever rises exactly where it's buried.
-        if (this.hasRestriction()) {
+        if (this.hasHome()) {
             beginSurfacingInPlace(player);
             return;
         }
@@ -312,7 +315,7 @@ public class GraveZombie extends GMMMonster {
 
     /** Teleports to the spot found by {@link #trySurfaceNear} and begins the surfacing telegraph. */
     private void beginSurfacing(LivingEntity target) {
-        this.moveTo(this.pendingSurfaceX, this.pendingSurfaceY, this.pendingSurfaceZ, this.getYRot(), this.getXRot());
+        this.snapTo(this.pendingSurfaceX, this.pendingSurfaceY, this.pendingSurfaceZ, this.getYRot(), this.getXRot());
         beginSurfacingInPlace(target);
     }
 
@@ -405,16 +408,16 @@ public class GraveZombie extends GMMMonster {
     // --- persistence ----------------------------------------------------------------------------
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Phase", getPhase());
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains("Phase")) {
-            setPhase(tag.getInt("Phase"));
+        if (SaveData.has(tag, "Phase")) {
+            setPhase(tag.getIntOr("Phase", 0));
             this.lastPhase = getPhase();
             // Invisibility is the other HALF of what "burrowed" means, and unlike NoAi -- which Mob
             // persists for us -- vanilla never saves it. Entity#saveWithoutId writes Glowing,
@@ -449,7 +452,7 @@ public class GraveZombie extends GMMMonster {
             this.igniteForSeconds(8);
         }
         // a steady trickle of kicked-up dirt for the whole digging-up / digging-down animation.
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             int phase = getPhase();
             if ((phase == PHASE_SURFACING || phase == PHASE_REBURROWING) && this.random.nextInt(3) == 0) {
                 spawnDiggingParticles();

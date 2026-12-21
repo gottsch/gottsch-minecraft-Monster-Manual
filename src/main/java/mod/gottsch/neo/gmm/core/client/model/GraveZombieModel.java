@@ -62,7 +62,6 @@ public class GraveZombieModel<T extends GraveZombie> extends GMMZombieModel<T> {
         this.baseLeftLegX = this.leftLeg.x; this.baseLeftLegY = this.leftLeg.y; this.baseLeftLegZ = this.leftLeg.z;
     }
 
-    @Override
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         // normal shamble pose first (from GMMZombieModel) -- the "risen" end of the arm blend below.
         super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
@@ -94,6 +93,5 @@ public class GraveZombieModel<T extends GraveZombie> extends GMMZombieModel<T> {
         this.leftArm.x = baseLeftArmX + shakeX; this.leftArm.y = baseLeftArmY + sink; this.leftArm.z = baseLeftArmZ + shakeZ;
         this.rightLeg.x = baseRightLegX + shakeX; this.rightLeg.y = baseRightLegY + sink; this.rightLeg.z = baseRightLegZ + shakeZ;
         this.leftLeg.x = baseLeftLegX + shakeX; this.leftLeg.y = baseLeftLegY + sink; this.leftLeg.z = baseLeftLegZ + shakeZ;
-        this.hat.copyFrom(this.head);
     }
 }

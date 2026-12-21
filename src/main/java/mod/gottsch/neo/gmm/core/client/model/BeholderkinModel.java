@@ -1,9 +1,11 @@
 package mod.gottsch.neo.gmm.core.client.model;
 
+import net.minecraft.world.entity.LivingEntity;
+import mod.gottsch.neo.gmm.core.client.renderer.state.GMMRenderState;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 
@@ -16,14 +18,41 @@ import java.util.function.Function;
  *
  * @param <T>
  */
-public abstract class BeholderkinModel<T extends Entity> extends EntityModel<T> {
+public abstract class BeholderkinModel<T extends LivingEntity> extends EntityModel<GMMRenderState> {
 
-    public BeholderkinModel() {
-        super();
+    public BeholderkinModel(ModelPart root) {
+        super(root);
+    }
+    /** The state being drawn; set by {@link #setupAnim(GMMRenderState)}. */
+    protected GMMRenderState state;
+    /** 1.21.1's attack swing and riding flag, from the state. */
+    protected float attackTime;
+    protected boolean riding;
+
+    /**
+     * 26.1 poses a model from a render state. gmm's models still read the mob, which the state
+     * carries, so this hands the state's values to 1.21.1's {@code setupAnim}.
+     */
+    @Override
+    public void setupAnim(GMMRenderState state) {
+        this.state = state;
+        this.attackTime = state.attackTime;
+        this.riding = state.isPassenger;
+        this.resetPose();
+        T entity = state.entity();
+        this.prepareMobModel(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.partialTick);
+        this.setupAnim(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, state.yRot, state.xRot);
     }
 
-    public BeholderkinModel(Function<ResourceLocation, RenderType> renderType) {
-        super(renderType);
+    /** 1.21.1's hook before posing; nothing by default. */
+    protected void prepareMobModel(T entity, float limbSwing, float limbSwingAmount, float partialTick) {
+    }
+
+    /** Poses the model for {@code entity}, as 1.21.1's {@code EntityModel.setupAnim} did. */
+    public abstract void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch);
+
+    public BeholderkinModel(ModelPart root, Function<Identifier, RenderType> renderType) {
+        super(root, renderType);
     }
 
     public void setRestrictedEyeRotations(float netYaw, float pitch, float minYaw, float maxYaw, float minPitch, float maxPitch) {

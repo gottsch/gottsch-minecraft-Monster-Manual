@@ -35,7 +35,7 @@ public final class AllyAlertUtil {
         AABB aabb = AABB.unitCubeFromLowerCorner(source.position()).inflate(horizontalRange, verticalRange, horizontalRange);
         List<? extends Mob> nearby = source.level().getEntitiesOfClass(Mob.class, aabb, EntitySelector.NO_SPECTATORS);
         for (Mob otherMob : nearby) {
-            if (source != otherMob && otherMob.getTarget() == null && otherMob.getType().is(allyTag)) {
+            if (source != otherMob && otherMob.getTarget() == null && otherMob.is(allyTag)) {
                 otherMob.setTarget(target);
             }
         }

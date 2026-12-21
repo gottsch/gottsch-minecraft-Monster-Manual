@@ -182,12 +182,12 @@ public class GroundSlamGoal extends Goal {
             // Full force underfoot, a shove at the rim. Never nothing -- being clipped by it should
             // still tell the player they were too close.
             float falloff = (float) Math.max(0.35D, 1.0D - distance / this.radius);
-            victim.hurt(source, this.damage * falloff);
+            victim.hurtOrSimulate(source, this.damage * falloff);
             victim.knockback(KNOCKBACK * falloff, -dx, -dz);
             victim.setDeltaMovement(victim.getDeltaMovement().add(0.0D, LIFT * falloff, 0.0D));
             // without this the server's velocity change never reaches a player's client
             victim.hurtMarked = true;
-            victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
+            victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS,
                     SLOW_TICKS, SLOW_AMPLIFIER));
         }
 

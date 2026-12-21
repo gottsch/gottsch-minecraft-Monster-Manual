@@ -2,7 +2,7 @@ package mod.gottsch.neo.gmm.core.tag;
 
 import mod.gottsch.neo.gmm.core.GMM;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
@@ -89,7 +89,7 @@ public class GMMTags {
         public static final TagKey<Item> ANIMATED_WEAPON_WEAPONS = mod(GMM.MOD_ID, "animated_weapon/weapons");
 
         public static TagKey<Item> mod(String domain, String path) {
-            return ItemTags.create(ResourceLocation.fromNamespaceAndPath(domain, path));
+            return ItemTags.create(Identifier.fromNamespaceAndPath(domain, path));
         }
     }
 
@@ -166,7 +166,7 @@ public class GMMTags {
         public static final TagKey<EntityType<?>> CATEGORY_HOSTILE_MONSTERS = mod(GMM.MOD_ID, "category/hostile_monsters");
 
         public static TagKey<EntityType<?>> mod(String domain, String path) {
-            return TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(domain, path));
+            return TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(domain, path));
         }
     }
 
@@ -183,7 +183,7 @@ public class GMMTags {
                 mod(GMM.MOD_ID, "bloody_bones/true_kill");
 
         public static TagKey<net.minecraft.world.damagesource.DamageType> mod(String domain, String path) {
-            return TagKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(domain, path));
+            return TagKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(domain, path));
         }
     }
 }

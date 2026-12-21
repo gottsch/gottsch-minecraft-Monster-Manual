@@ -37,7 +37,6 @@ public class BloodyBonesModel<T extends BloodyBones> extends SkeletonWarriorMode
         this.baseLegY = this.rightLeg.y;
     }
 
-    @Override
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         // standing pose first (walk / attack / head-look)
         super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
@@ -77,7 +76,6 @@ public class BloodyBonesModel<T extends BloodyBones> extends SkeletonWarriorMode
             this.head.y = baseHeadY;
             restoreLimbY();
         }
-        this.hat.copyFrom(this.head);
     }
 
     private void restoreLimbY() {

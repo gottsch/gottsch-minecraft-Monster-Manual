@@ -45,7 +45,7 @@ public class IronSkeleton extends BowSkeleton {
 
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-                                        MobSpawnType spawnType, SpawnGroupData groupData) {
+                                        EntitySpawnReason spawnType, SpawnGroupData groupData) {
 
         double attackBonus = round(random.nextDouble() * 8D, 2);
         this.getAttribute(Attributes.ATTACK_DAMAGE).addPermanentModifier(new AttributeModifier(GMMMonster.RANDOM_SPAWN_BONUS_ID, attackBonus, AttributeModifier.Operation.ADD_VALUE));
@@ -62,7 +62,7 @@ public class IronSkeleton extends BowSkeleton {
     public void aiStep() {
         if (this.isSunBurnTick()) {
             // BUT doesn't not get damaged
-            if (!level().isClientSide) {
+            if (!level().isClientSide()) {
                 if (level().getGameTime() % 2 == 0) {
                     for (int i = 0; i < 3; ++i) {
                         ((ServerLevel) level()).sendParticles(ParticleTypes.SMOKE, this.getRandomX(0.5D), this.getRandomY(), this.getRandomZ(0.5D),3,  0D, 0D, 0D, 0);
@@ -103,7 +103,7 @@ public class IronSkeleton extends BowSkeleton {
         public boolean canUse() {
             if (this.mob.getTarget() != null) {
                 return false;
-            } else if (!this.level.isDay()) {
+            } else if (!this.level.isBrightOutside()) {
                 return false;
             } else if (!this.level.canSeeSky(this.mob.blockPosition())) {
                 return false;

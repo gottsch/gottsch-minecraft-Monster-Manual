@@ -3,7 +3,7 @@ package mod.gottsch.neo.gmm.core.client;
 import mod.gottsch.neo.gmm.core.GMM;
 import mod.gottsch.neo.gmm.core.effect.GMMMobEffects;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.neoforged.api.distmarker.Dist;
@@ -35,7 +35,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
  *
  * @author Mark Gottschling on 7/10/2026
  */
-@EventBusSubscriber(modid = GMM.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
+@EventBusSubscriber(modid = GMM.MOD_ID, value = Dist.CLIENT)
 public class ShriekerDarknessOverlay {
 
     private static final float FADE_TICKS = 10.0F; // fade back to normal over the last ~0.5s
@@ -54,7 +54,7 @@ public class ShriekerDarknessOverlay {
         float alpha = Math.min(1.0F, instance.getDuration() / FADE_TICKS) * targetOpacity;
         int color = (int) (alpha * 255.0F) << 24; // black, alpha channel only
 
-        GuiGraphics graphics = event.getGuiGraphics();
+        GuiGraphicsExtractor graphics = event.getGuiGraphics();
         graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), color);
     }
 }

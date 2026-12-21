@@ -17,15 +17,13 @@
  */
 package mod.gottsch.neo.gmm.core.client.particle;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
-import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 /**
  * A caustic acid droplet. It clings for a moment (a "drip" forming on the bone), then gravity takes
@@ -34,12 +32,11 @@ import net.neoforged.api.distmarker.OnlyIn;
  *
  * @author Mark Gottschling on 7/3/2026
  */
-@OnlyIn(Dist.CLIENT)
-public class AcidDripParticle extends TextureSheetParticle {
+public class AcidDripParticle extends SingleQuadParticle {
 	private final int hangTime;
 
 	protected AcidDripParticle(ClientLevel level, double x, double y, double z, SpriteSet sprites) {
-		super(level, x, y, z, 0.0D, 0.0D, 0.0D);
+		super(level, x, y, z, 0.0D, 0.0D, 0.0D, sprites.first());
 		this.setSize(0.1F, 0.1F);
 		this.gravity = 0.0F;                 // cling first; gravity engages after the hang
 		this.friction = 1.0F;
@@ -47,12 +44,12 @@ public class AcidDripParticle extends TextureSheetParticle {
 		this.lifetime = 40 + this.random.nextInt(20);
 		this.hangTime = 2 + this.random.nextInt(3);
 		this.quadSize = 0.06F + this.random.nextFloat() * 0.03F;
-		this.pickSprite(sprites);
+		this.setSprite(sprites.get(this.random));
 	}
 
 	@Override
-	public ParticleRenderType getRenderType() {
-		return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+	public SingleQuadParticle.Layer getLayer() {
+		return SingleQuadParticle.Layer.TRANSLUCENT;
 	}
 
 	@Override
@@ -68,7 +65,6 @@ public class AcidDripParticle extends TextureSheetParticle {
 		}
 	}
 
-	@OnlyIn(Dist.CLIENT)
 	public static class Provider implements ParticleProvider<SimpleParticleType> {
 		private final SpriteSet sprites;
 
@@ -78,7 +74,7 @@ public class AcidDripParticle extends TextureSheetParticle {
 
 		@Override
 		public Particle createParticle(SimpleParticleType type, ClientLevel level,
-									   double x, double y, double z, double dx, double dy, double dz) {
+									   double x, double y, double z, double dx, double dy, double dz, RandomSource random) {
 			return new AcidDripParticle(level, x, y, z, this.sprites);
 		}
 	}

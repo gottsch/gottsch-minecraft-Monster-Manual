@@ -1,5 +1,7 @@
 package mod.gottsch.neo.gmm.core.client.model;// Made with Blockbench 5.0.3
 
+import net.minecraft.world.entity.LivingEntity;
+import mod.gottsch.neo.gmm.core.client.renderer.state.GMMRenderState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mod.gottsch.neo.gmm.core.GMM;
@@ -8,12 +10,12 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 
-public class AlligatorGarModel<T extends Entity> extends EntityModel<T> {
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "alligator_gar"), "main");
+public class AlligatorGarModel<T extends LivingEntity> extends EntityModel<GMMRenderState> {
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, "alligator_gar"), "main");
 
 	private final ModelPart bodyFront;
 	private final ModelPart bodyBack;
@@ -26,6 +28,7 @@ public class AlligatorGarModel<T extends Entity> extends EntityModel<T> {
 	private final ModelPart rightFin;
 
 	public AlligatorGarModel(ModelPart root) {
+		super(root);
 		this.bodyFront = root.getChild("body_front");
 		this.bodyBack = this.bodyFront.getChild("body_back");
 		this.dorsalBack = this.bodyBack.getChild("dorsal_back");
@@ -35,6 +38,7 @@ public class AlligatorGarModel<T extends Entity> extends EntityModel<T> {
 		this.snoutBottom = this.head.getChild("snoutBottom");
 		this.leftFin = this.bodyFront.getChild("leftFin");
 		this.rightFin = this.bodyFront.getChild("rightFin");
+		GMMModels.drawOnly(root, bodyFront);
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -59,7 +63,31 @@ public class AlligatorGarModel<T extends Entity> extends EntityModel<T> {
 		return LayerDefinition.create(meshdefinition, 64, 64);
 	}
 
-	@Override
+    /** The state being drawn; set by {@link #setupAnim(GMMRenderState)}. */
+    protected GMMRenderState state;
+    /** 1.21.1's attack swing and riding flag, from the state. */
+    protected float attackTime;
+    protected boolean riding;
+
+    /**
+     * 26.1 poses a model from a render state. gmm's models still read the mob, which the state
+     * carries, so this hands the state's values to 1.21.1's {@code setupAnim}.
+     */
+    @Override
+    public void setupAnim(GMMRenderState state) {
+        this.state = state;
+        this.attackTime = state.attackTime;
+        this.riding = state.isPassenger;
+        this.resetPose();
+        T entity = state.entity();
+        this.prepareMobModel(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.partialTick);
+        this.setupAnim(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, state.yRot, state.xRot);
+    }
+
+    /** 1.21.1's hook before posing; nothing by default. */
+    protected void prepareMobModel(T entity, float limbSwing, float limbSwingAmount, float partialTick) {
+    }
+
 	public void setupAnim(Entity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
 		float rotationMultiplier = 1.0F;
 		float speedMultiplier = 1.0F;
@@ -79,9 +107,5 @@ public class AlligatorGarModel<T extends Entity> extends EntityModel<T> {
 
 	public void bobMouthPart(ModelPart mouth, float age, float speed, float radians) {
 		mouth.xRot -= Mth.cos(age * speed) * radians + 0.05F;
-	}
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-		bodyFront.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
 	}
 }

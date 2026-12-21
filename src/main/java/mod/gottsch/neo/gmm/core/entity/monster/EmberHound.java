@@ -17,6 +17,10 @@
  */
 package mod.gottsch.neo.gmm.core.entity.monster;
 
+import net.minecraft.world.entity.animal.wolf.WolfSoundVariants;
+import net.minecraft.world.entity.animal.wolf.WolfSoundVariant;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import mod.gottsch.neo.gmm.core.GMM;
 import mod.gottsch.neo.gmm.core.config.MobConfigHelper;
 import mod.gottsch.neo.gmm.core.entity.ai.goal.target.SummonedOwnerTargetGoal;
@@ -27,7 +31,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -47,7 +51,7 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.ThrownPotion;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.Level;
@@ -78,7 +82,7 @@ public class EmberHound extends GMMMonster {
     public static final float HEIGHT = 0.85F;
 
     private static final EntityDataAccessor<Boolean> DATA_DOUSED = SynchedEntityData.defineId(EmberHound.class, EntityDataSerializers.BOOLEAN);
-    private static final ResourceLocation DOUSED_SPEED_ID = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "ember_hound_doused");
+    private static final Identifier DOUSED_SPEED_ID = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "ember_hound_doused");
 
     private static final int DEFAULT_MELEE_FIRE_SECONDS = 4;
     // Fire Form: burn a melee attacker briefly - a deterrent, not a second bite
@@ -187,8 +191,8 @@ public class EmberHound extends GMMMonster {
     }
 
     @Override
-    public boolean doHurtTarget(Entity target) {
-        boolean hurt = super.doHurtTarget(target);
+    public boolean doHurtTarget(ServerLevel level, Entity target) {
+        boolean hurt = super.doHurtTarget(level, target);
         if (hurt && !isDoused() && ignitesOnHit() && target instanceof LivingEntity living) {
             living.igniteForSeconds(meleeFireSeconds());
         }
@@ -196,19 +200,19 @@ public class EmberHound extends GMMMonster {
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         // vanilla's per-tick water/rain damage (only reaches us because isSensitiveToWater is true,
         // which it must be for a splash bottle to find us). Wetness itself is picked up in
         // customServerAiStep; here we only decide whether it also hurts.
-        if (source.is(DamageTypes.DROWN) && amount <= WATER_SENSITIVITY_DAMAGE && this.isInWaterRainOrBubble()) {
-            return hurtByWater() && super.hurt(source, amount);
+        if (source.is(DamageTypes.DROWN) && amount <= WATER_SENSITIVITY_DAMAGE && this.isInWaterOrRain()) {
+            return hurtByWater() && super.hurtServer(level, source, amount);
         }
 
         if (isSplashWater(source)) {
             douse(splashDousedTicks());
         }
 
-        boolean hurt = super.hurt(source, amount);
+        boolean hurt = super.hurtServer(level, source, amount);
         if (hurt) {
             burnMeleeAttacker(source);
         }
@@ -216,7 +220,7 @@ public class EmberHound extends GMMMonster {
     }
 
     private static boolean isSplashWater(DamageSource source) {
-        return source.getDirectEntity() instanceof ThrownPotion potion
+        return source.getDirectEntity() instanceof AbstractThrownPotion potion
                 && potion.getItem().getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).is(Potions.WATER);
     }
 
@@ -288,11 +292,11 @@ public class EmberHound extends GMMMonster {
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
 
         // Doused: wet keeps it doused; dry, it counts back down
-        if (this.isInWaterRainOrBubble()) {
+        if (this.isInWaterOrRain()) {
             douse(wetDousedTicks());
         } else if (this.dousedTicks > 0 && --this.dousedTicks == 0) {
             dryOff();
@@ -303,8 +307,8 @@ public class EmberHound extends GMMMonster {
             dryOff();
             if (this.tickCount % Math.max(1, stokeInterval()) == 0 && this.getHealth() < this.getMaxHealth()) {
                 this.heal((float) stokeHeal());
-                if (this.level() instanceof ServerLevel level) {
-                    level.sendParticles(ParticleTypes.FLAME, this.getX(), this.getY(0.5D), this.getZ(),
+                if (this.level() instanceof ServerLevel serverLevel) {
+                    serverLevel.sendParticles(ParticleTypes.FLAME, this.getX(), this.getY(0.5D), this.getZ(),
                             6, 0.3D, 0.3D, 0.3D, 0.02D);
                 }
             }
@@ -313,7 +317,7 @@ public class EmberHound extends GMMMonster {
 
     @Override
     public void aiStep() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             double y = this.getRandomY();
             if (isDoused()) {
                 // doused: the coat only steams
@@ -337,15 +341,15 @@ public class EmberHound extends GMMMonster {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("DousedTicks", this.dousedTicks);
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        this.dousedTicks = tag.getInt("DousedTicks");
+        this.dousedTicks = tag.getIntOr("DousedTicks", 0);
         if (this.dousedTicks > 0) {
             setDoused(true);
         }
@@ -353,21 +357,26 @@ public class EmberHound extends GMMMonster {
 
     @Override
     protected void playStepSound(BlockPos pos, BlockState state) {
-        this.playSound(SoundEvents.WOLF_STEP, 0.15F, 1.0F);
+        this.playSound(wolfSounds().stepSound().value(), 0.15F, 1.0F);
     }
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return this.random.nextInt(3) == 0 ? SoundEvents.WOLF_PANT : SoundEvents.WOLF_GROWL;
+        return (this.random.nextInt(3) == 0 ? wolfSounds().pantSound() : wolfSounds().growlSound()).value();
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource damageSource) {
-        return SoundEvents.WOLF_HURT;
+        return wolfSounds().hurtSound().value();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.WOLF_DEATH;
+        return wolfSounds().deathSound().value();
+    }
+
+    /** 26.1 keeps the wolf's sounds in sound sets; the hound uses the classic adult wolf's. */
+    private static WolfSoundVariant.WolfSoundSet wolfSounds() {
+        return SoundEvents.WOLF_SOUNDS.get(WolfSoundVariants.SoundSet.CLASSIC).adultSounds();
     }
 }

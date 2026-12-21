@@ -77,7 +77,7 @@ public class Daemon extends GMMMonster {
 		this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
 		this.targetSelector.addGoal(2, new SummonedOwnerTargetGoal(this));
 		// NOTE Boulder-targeting is injected consumer-side (gmm owns no Boulder); see DD CommonSetup.
-		this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, true, (entity) -> {
+		this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, true, (entity, level) -> {
 			if (entity instanceof Player) {
 				return getSummonedOwner() == null || !(getSummonedOwner() instanceof Player);
 			}
@@ -104,7 +104,7 @@ public class Daemon extends GMMMonster {
 
 	@Override
 	public void aiStep() {
-		if (this.level().isClientSide && !isInWater()) {
+		if (this.level().isClientSide() && !isInWater()) {
 			for(int i = 0; i < 2; ++i) {
 				this.level().addParticle(ParticleTypes.FLAME, this.getRandomX(0.5D), this.getRandomY(), this.getRandomZ(0.5D), 0.0D, 0.0D, 0.0D);
 			}

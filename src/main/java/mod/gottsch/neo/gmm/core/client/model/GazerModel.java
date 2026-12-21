@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.client.model;
 
+import net.minecraft.world.entity.LivingEntity;
 import java.util.Random;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -14,7 +15,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 
@@ -25,9 +26,9 @@ import net.minecraft.world.entity.Entity;
  *
  * @param <T>
  */
-public class GazerModel<T extends Entity> extends BeholderkinModel<T> {
+public class GazerModel<T extends LivingEntity> extends BeholderkinModel<T> {
 	public static final String MODEL_NAME = "gazer_model";
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, MODEL_NAME), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, MODEL_NAME), "main");
 
 	private final ModelPart head;
 	private final ModelPart body;
@@ -49,6 +50,7 @@ public class GazerModel<T extends Entity> extends BeholderkinModel<T> {
 	private int[] eyeOffsets = new int[5];
 
 	public GazerModel(ModelPart root) {
+		super(root);
 		this.head = root.getChild("head");
 		this.body = root.getChild("body");
 		this.mouth = root.getChild("mouth");
@@ -70,6 +72,7 @@ public class GazerModel<T extends Entity> extends BeholderkinModel<T> {
 
 		bodyY = body.y;
 		headY = head.y;
+		GMMModels.drawOnly(root, head, body, mouth, eyeStalk1, eyeStalk2, tentacle3, tentacle4, eyeStalk5);
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -112,7 +115,6 @@ public class GazerModel<T extends Entity> extends BeholderkinModel<T> {
 		return LayerDefinition.create(meshdefinition, 128, 128);
 	}
 
-	@Override
 	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
 		setRestrictedEyeRotations(netHeadYaw, headPitch, -20, 20, -20, 20);
 
@@ -160,17 +162,6 @@ public class GazerModel<T extends Entity> extends BeholderkinModel<T> {
 		eye.yRot = (Mth.cos((age + eyeOffset) * eyeSpeed) * 0.3490659F + 0.05F);
 	}
 
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
-		head.render(poseStack, buffer, packedLight, packedOverlay);
-		body.render(poseStack, buffer, packedLight, packedOverlay);
-		mouth.render(poseStack, buffer, packedLight, packedOverlay);
-		eyeStalk1.render(poseStack, buffer, packedLight, packedOverlay);
-		eyeStalk2.render(poseStack, buffer, packedLight, packedOverlay);
-		tentacle3.render(poseStack, buffer, packedLight, packedOverlay);
-		tentacle4.render(poseStack, buffer, packedLight, packedOverlay);
-		eyeStalk5.render(poseStack, buffer, packedLight, packedOverlay);
-	}
 
 	@Override
 	public ModelPart getBody() {

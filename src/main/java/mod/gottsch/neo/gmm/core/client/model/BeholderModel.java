@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.client.model;
 
+import net.minecraft.world.entity.LivingEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mod.gottsch.neo.gmm.core.GMM;
@@ -8,7 +9,7 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 
@@ -21,10 +22,10 @@ import java.util.Random;
  *
  * @param <T>
  */
-public class BeholderModel<T extends Entity> extends BeholderkinModel<T> {
+public class BeholderModel<T extends LivingEntity> extends BeholderkinModel<T> {
 
 	public static final String MODEL_NAME = "beholder_model";
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, MODEL_NAME), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, MODEL_NAME), "main");
 
 	private final ModelPart body;
 	private final ModelPart head;
@@ -54,6 +55,7 @@ public class BeholderModel<T extends Entity> extends BeholderkinModel<T> {
 	private float[] directions = new float[6];
 
 	public BeholderModel(ModelPart root) {
+		super(root);
 		this.body = root.getChild("body");
 		this.head = root.getChild("head");
 		this.lower = body.getChild("lower");
@@ -88,6 +90,7 @@ public class BeholderModel<T extends Entity> extends BeholderkinModel<T> {
 
 		bodyY = body.y;
 		headY = head.y;
+		GMMModels.drawOnly(root, body, head);
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -197,7 +200,6 @@ public class BeholderModel<T extends Entity> extends BeholderkinModel<T> {
 		return LayerDefinition.create(meshdefinition, 128, 128);
 	}
 
-	@Override
 	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
 
 		setRestrictedEyeRotations(netHeadYaw, headPitch, -20, 20, -20, 20);
@@ -230,11 +232,6 @@ public class BeholderModel<T extends Entity> extends BeholderkinModel<T> {
 		head.y = headY + (Mth.cos(ageInTicks * 0.15F) * 0.5F + 0.05F);
 	}
 
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-		body.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		head.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-	}
 
 	@Override
 	public ModelPart getBody() {

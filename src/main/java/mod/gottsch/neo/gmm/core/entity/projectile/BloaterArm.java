@@ -2,7 +2,7 @@ package mod.gottsch.neo.gmm.core.entity.projectile;
 
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -36,14 +36,14 @@ public class BloaterArm extends AbstractArrow {
 
     /** True once the arm has stuck in a block (arrow-style). */
     public boolean isStuck() {
-        return this.inGround;
+        return this.isInGround();
     }
 
     @Override
     public void tick() {
         super.tick();
         // keep tumbling only while actually flying; stops on contact / when velocity dies
-        if (!this.inGround && this.getDeltaMovement().lengthSqr() > 1.0E-6D) {
+        if (!this.isInGround() && this.getDeltaMovement().lengthSqr() > 1.0E-6D) {
             this.spinTicks++;
         }
     }

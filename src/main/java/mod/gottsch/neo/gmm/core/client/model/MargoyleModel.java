@@ -10,7 +10,7 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 import java.util.Optional;
@@ -24,7 +24,7 @@ import java.util.Optional;
  */
 public class MargoyleModel<T extends WingedHumanoid> extends DemonlikeModel<T> {
 
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "margoyle"), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, "margoyle"), "main");
 
 	private static final float ARM_SPEED = 0.5F;
 	private static final float ARM_SWING_MODIFIER = 0.8F;
@@ -116,6 +116,7 @@ public class MargoyleModel<T extends WingedHumanoid> extends DemonlikeModel<T> {
 		rightWingRots = new Rotation(this.rightWing);
 		leftWingRots = new Rotation(this.leftWing);
 		tailRots = new Rotation(this.tail);
+		GMMModels.drawOnly(root, margoyle);
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -255,7 +256,6 @@ public class MargoyleModel<T extends WingedHumanoid> extends DemonlikeModel<T> {
 		return LayerDefinition.create(meshdefinition, 128, 128);
 	}
 
-	@Override
 	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
 		// head
 		swivelHead(netHeadYaw, headPitch, -20, 20, -20, 20);
@@ -323,10 +323,6 @@ public class MargoyleModel<T extends WingedHumanoid> extends DemonlikeModel<T> {
 		this.chest.y = chestPos.y() + (Mth.cos(ageInTicks * 0.15F) * 0.5F + 0.05F);
 	}
 
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-		margoyle.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-	}
 
 	@Override
 	public void resetSwing(T entity) {

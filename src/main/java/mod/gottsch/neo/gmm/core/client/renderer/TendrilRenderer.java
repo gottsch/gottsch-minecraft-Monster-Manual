@@ -65,11 +65,26 @@ public final class TendrilRenderer {
                               float startRadius, float endRadius,
                               int segments, int sides,
                               float u0, float v0, float u1, float v1) {
+        render(poseStack.last(), consumer, packedLight, packedOverlay, color, from, to, sag, startRadius, endRadius,
+                segments, sides, u0, v0, u1, v1);
+    }
+
+    /**
+     * As {@link #render(PoseStack, VertexConsumer, int, int, int, Vector3f, Vector3f, float, float, float, int, int,
+     * float, float, float, float)}, from one pose: 26.1's custom geometry is drawn later, from the pose it was
+     * submitted with.
+     */
+    public static void render(PoseStack.Pose last, VertexConsumer consumer, int packedLight, int packedOverlay,
+                              int color,
+                              Vector3f from, Vector3f to, float sag,
+                              float startRadius, float endRadius,
+                              int segments, int sides,
+                              float u0, float v0, float u1, float v1) {
         segments = Math.max(1, segments);
         sides = Math.max(3, sides);
 
-        Matrix4f pose = poseStack.last().pose();
-        PoseStack.Pose normal = poseStack.last();
+        Matrix4f pose = last.pose();
+        PoseStack.Pose normal = last;
 
         // quadratic bezier control point: the midpoint pushed out along the tube's own perpendicular,
         // so the bow follows the limb's orientation rather than always bending in world-space Y

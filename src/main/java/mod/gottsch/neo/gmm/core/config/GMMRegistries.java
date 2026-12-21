@@ -20,7 +20,7 @@ package mod.gottsch.neo.gmm.core.config;
 import mod.gottsch.neo.gmm.core.GMM;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 
@@ -38,7 +38,7 @@ public class GMMRegistries {
      * and are keyed {@code <namespace>:<name>} -- matching {@code EntityType.getKey()}.
      */
     public static final ResourceKey<Registry<MobConfig>> MOB_CONFIG =
-            ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "mob_config"));
+            ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(GMM.MOD_ID, "mob_config"));
 
     @SubscribeEvent
     public static void onNewDataPackRegistry(DataPackRegistryEvent.NewRegistry event) {

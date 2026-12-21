@@ -7,7 +7,7 @@ import mod.gottsch.neo.gmm.core.entity.monster.skeleton.SkeletonChampion;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Renders the Skeleton Champion with the {@link SkeletonChampionModel} (plated elite-skeleton rig,
@@ -20,14 +20,14 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @author Mark Gottschling on 7/12/2026
  */
-public class SkeletonChampionRenderer<T extends SkeletonChampion> extends MobRenderer<T, SkeletonChampionModel<T>> {
-	private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/skeleton_champion.png");
+public class SkeletonChampionRenderer<T extends SkeletonChampion> extends GMMMobRenderer<T, SkeletonChampionModel<T>> {
+	private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/skeleton_champion.png");
 
 	private final float scale = 1.2F;
 
 	public SkeletonChampionRenderer(EntityRendererProvider.Context context) {
 		super(context, new SkeletonChampionModel<>(context.bakeLayer(SkeletonChampionModel.LAYER_LOCATION)), 0.5F);
-		this.addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
+		this.addLayer(new ItemInHandLayer<>(this));
 	}
 
 	@Override
@@ -36,7 +36,7 @@ public class SkeletonChampionRenderer<T extends SkeletonChampion> extends MobRen
 	}
 
 	@Override
-	public ResourceLocation getTextureLocation(T entity) {
+	public Identifier getTextureLocation(T entity) {
 		return TEXTURE;
 	}
 }

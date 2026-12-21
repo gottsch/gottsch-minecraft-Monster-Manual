@@ -188,7 +188,7 @@ public class EnthrallGoal extends Goal {
 
     /** @return true if {@code candidate} is tag-eligible, unowned, in-range, visible Enthrall target. */
     private boolean isEligible(Mob candidate) {
-        if (candidate == mob || !candidate.isAlive() || !candidate.getType().is(candidateTag)) {
+        if (candidate == mob || !candidate.isAlive() || !candidate.is(candidateTag)) {
             return false;
         }
         if (Ownership.of(candidate).getOwnershipType() != OwnershipType.NONE) {

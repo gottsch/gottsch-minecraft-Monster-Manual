@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.client.model;
 
+import net.minecraft.world.entity.LivingEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mod.gottsch.neo.gmm.core.GMM;
@@ -9,7 +10,7 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 
@@ -21,9 +22,9 @@ import java.util.Optional;
  *
  * @param <T>
  */
-public class GhoulModel<T extends Entity> extends HumanlikeModel<T> {
+public class GhoulModel<T extends LivingEntity> extends HumanlikeModel<T> {
 	public static final String MODEL_NAME = "ghoul_model";
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, MODEL_NAME), "main");
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, MODEL_NAME), "main");
 
 	private final ModelPart torso;
 	private final ModelPart head;
@@ -43,6 +44,7 @@ public class GhoulModel<T extends Entity> extends HumanlikeModel<T> {
 	 * @param root
 	 */
 	public GhoulModel(ModelPart root) {
+		super(root);
 		this.head = root.getChild("head");
 		this.torso = root.getChild("torso");		
 		this.body = torso.getChild("body");
@@ -57,6 +59,7 @@ public class GhoulModel<T extends Entity> extends HumanlikeModel<T> {
 
 		rightArmRot = new Rotation(this.rightArm);
 		leftArmRot = new Rotation(this.leftArm);
+		GMMModels.drawOnly(root, head, torso, leftArm, rightArm, leftLeg, rightLeg);
 	}
 
 	public static LayerDefinition createBodyLayer() {
@@ -108,7 +111,6 @@ public class GhoulModel<T extends Entity> extends HumanlikeModel<T> {
 		return LayerDefinition.create(meshdefinition, 64, 64);
 	}
 
-	@Override
 	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
 		// head
 		swivelHead(netHeadYaw, headPitch, ageInTicks);
@@ -168,15 +170,6 @@ public class GhoulModel<T extends Entity> extends HumanlikeModel<T> {
 		leftArm.zRot = 0;
 	}
 	
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
-		head.render(poseStack, buffer, packedLight, packedOverlay);
-		torso.render(poseStack, buffer, packedLight, packedOverlay);
-		leftArm.render(poseStack, buffer, packedLight, packedOverlay);
-		rightArm.render(poseStack, buffer, packedLight, packedOverlay);
-		leftLeg.render(poseStack, buffer, packedLight, packedOverlay);
-		rightLeg.render(poseStack, buffer, packedLight, packedOverlay);
-	}
 
 	@Override
 	public Optional<ModelPart> getBody() {

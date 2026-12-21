@@ -10,7 +10,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 /**
@@ -61,7 +61,7 @@ import net.minecraft.util.Mth;
  */
 public class BloaterZombieModel<T extends Bloater> extends GMMZombieModel<T> {
 
-    public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "bloater"), "main");
+    public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(GMM.MOD_ID, "bloater"), "main");
 
     // "slight swing" -- shrinks vanilla's own walk-swing amplitude down to a heavy, half-hearted sway.
     private static final float ARM_SWING_DAMPEN = 0.4F;
@@ -114,7 +114,7 @@ public class BloaterZombieModel<T extends Bloater> extends GMMZombieModel<T> {
                 PartPose.offset(0.0F, 0.0F, 0.0F));
 
         // required by HumanoidModel but unused -- the puffy outer layer is already baked onto head above.
-        root.addOrReplaceChild("hat", CubeListBuilder.create()
+        root.getChild("head").addOrReplaceChild("hat", CubeListBuilder.create()
                         .texOffs(32, 0).addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, CubeDeformation.NONE),
                 PartPose.offset(0.0F, 0.0F, 0.0F));
 
@@ -147,7 +147,6 @@ public class BloaterZombieModel<T extends Bloater> extends GMMZombieModel<T> {
     protected void animateArms(T entity, float ageInTicks) {
     }
 
-    @Override
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
 
@@ -185,6 +184,5 @@ public class BloaterZombieModel<T extends Bloater> extends GMMZombieModel<T> {
         this.leftArm.visible = !armsDetached;
         this.rightArm.visible = !armsDetached;
 
-        this.hat.copyFrom(this.head);
     }
 }

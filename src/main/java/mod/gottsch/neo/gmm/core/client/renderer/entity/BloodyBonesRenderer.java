@@ -1,5 +1,6 @@
 package mod.gottsch.neo.gmm.core.client.renderer.entity;
 
+import net.minecraft.client.renderer.entity.ArmorModelSet;
 import com.mojang.blaze3d.vertex.PoseStack;
 import mod.gottsch.neo.gmm.core.GMM;
 import mod.gottsch.neo.gmm.core.client.model.BloodyBonesModel;
@@ -10,7 +11,7 @@ import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Renders Bloody Bones on the shared vanilla-skeleton rig ({@link BloodyBonesModel}, bloody recolor
@@ -21,16 +22,14 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @author Mark Gottschling on 7/7/2026
  */
-public class BloodyBonesRenderer<T extends BloodyBones> extends HumanoidMobRenderer<T, BloodyBonesModel<T>> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/bloody_skeleton.png");
-    private static final ResourceLocation EYES = ResourceLocation.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/layer/bloody_skeleton_eyes.png");
+public class BloodyBonesRenderer<T extends BloodyBones> extends GMMHumanoidMobRenderer<T, BloodyBonesModel<T>> {
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/bloody_skeleton.png");
+    private static final Identifier EYES = Identifier.fromNamespaceAndPath(GMM.MOD_ID, "textures/entity/layer/bloody_skeleton_eyes.png");
 
     public BloodyBonesRenderer(EntityRendererProvider.Context context) {
         super(context, new BloodyBonesModel<>(context.bakeLayer(SkeletonWarriorModel.LAYER_LOCATION)), 0.5F);
         this.addLayer(
-                new HumanoidArmorLayer<>(this, new SkeletonWarriorModel(context.bakeLayer(ModelLayers.SKELETON_INNER_ARMOR)),
-                        new SkeletonWarriorModel(context.bakeLayer(ModelLayers.SKELETON_OUTER_ARMOR)),
-                        context.getModelManager()));
+                new HumanoidArmorLayer<>(this, ArmorModelSet.bake(ModelLayers.SKELETON_ARMOR, context.getModelSet(), SkeletonWarriorModel::new), context.getEquipmentRenderer()));
         this.addLayer(new GMMEyesLayer<>(this, EYES));
     }
 
@@ -44,7 +43,7 @@ public class BloodyBonesRenderer<T extends BloodyBones> extends HumanoidMobRende
     }
 
     @Override
-    public ResourceLocation getTextureLocation(T entity) {
+    public Identifier getTextureLocation(T entity) {
         return TEXTURE;
     }
 }

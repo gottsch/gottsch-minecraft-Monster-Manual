@@ -7,7 +7,6 @@ import mod.gottsch.neo.gmm.core.entity.ai.goal.WeightedChanceSummonGoal;
 import mod.gottsch.neo.gottschcore.random.WeightedCollection;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.FlyingMob;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -34,7 +33,7 @@ public class Gazer extends Beholderkin {
 
 	public static Supplier<SoundEvent> ambientSound = () -> GMMSounds.GAZER_AMBIENT.get();
 
-	public Gazer(EntityType<? extends FlyingMob> entityType, Level level) {
+	public Gazer(EntityType<? extends Mob> entityType, Level level) {
 		super(entityType, level);
 		this.moveControl = new BeholderkinMoveControl(this);
 		this.xpReward = 10;
