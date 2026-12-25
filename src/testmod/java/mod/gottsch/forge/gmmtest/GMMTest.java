@@ -1,0 +1,144 @@
+/*
+ * This file is part of gottsch's Monster Manual.
+ * Copyright (c) 2026 Mark Gottschling (gottsch)
+ *
+ * gottsch's Monster Manual is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Lesser General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * gottsch's Monster Manual is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with gottsch's Monster Manual.  If not, see <http://www.gnu.org/licenses/lgpl>.
+ */
+package mod.gottsch.forge.gmmtest;
+
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import mod.gottsch.forge.gmm.core.entity.monster.canine.DireWolf;
+import mod.gottsch.forge.gmm.core.entity.monster.canine.Hellhound;
+import mod.gottsch.forge.gmm.core.entity.monster.canine.WinterWolf;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.ForgeSpawnEggItem;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+import java.util.List;
+
+/**
+ * Dev-only consumer of gmm, so its mobs can be tried without another mod: {@code gradlew
+ * runTestClient}. Never packaged into the gmm jar. Holds the canine family for now; add other mobs
+ * as they are needed.
+ *
+ * <p>A spawn egg gives a single wolf, because gmm only brings companions on a natural spawn.
+ * {@code /gmmtest pack <wolf>} spawns one as if it were natural, pack and all.
+ *
+ * @author Mark Gottschling on 12/25/2026
+ */
+@Mod(GMMTest.MOD_ID)
+public class GMMTest {
+    public static final String MOD_ID = "gmmtest";
+
+    private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, MOD_ID);
+    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, MOD_ID);
+
+    public static final RegistryObject<EntityType<DireWolf>> DIRE_WOLF = ENTITIES.register("dire_wolf",
+            () -> EntityType.Builder.of(DireWolf::new, MobCategory.MONSTER)
+                    .sized(DireWolf.WIDTH, DireWolf.HEIGHT).clientTrackingRange(10).build("dire_wolf"));
+    public static final RegistryObject<EntityType<Hellhound>> HELLHOUND = ENTITIES.register("hellhound",
+            () -> EntityType.Builder.of(Hellhound::new, MobCategory.MONSTER).fireImmune()
+                    .sized(Hellhound.WIDTH, Hellhound.HEIGHT).clientTrackingRange(10).build("hellhound"));
+    public static final RegistryObject<EntityType<WinterWolf>> WINTER_WOLF = ENTITIES.register("winter_wolf",
+            () -> EntityType.Builder.of(WinterWolf::new, MobCategory.MONSTER)
+                    .sized(WinterWolf.WIDTH, WinterWolf.HEIGHT).clientTrackingRange(10).build("winter_wolf"));
+
+    private static final List<RegistryObject<Item>> EGGS = List.of(
+            ITEMS.register("dire_wolf_egg", () -> new ForgeSpawnEggItem(DIRE_WOLF, 0x6B5F50, 0xE8A81E, new Item.Properties())),
+            ITEMS.register("hellhound_egg", () -> new ForgeSpawnEggItem(HELLHOUND, 0x1A1416, 0xB32D0F, new Item.Properties())),
+            ITEMS.register("winter_wolf_egg", () -> new ForgeSpawnEggItem(WINTER_WOLF, 0xE4EEFA, 0x96E6FF, new Item.Properties())));
+
+    public GMMTest() {
+        IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
+        ENTITIES.register(modEventBus);
+        ITEMS.register(modEventBus);
+        modEventBus.addListener(GMMTest::onAttributes);
+        modEventBus.addListener(GMMTest::onSpawnPlacements);
+        modEventBus.addListener(GMMTest::onCreativeTab);
+        MinecraftForge.EVENT_BUS.addListener(GMMTest::onRegisterCommands);
+    }
+
+    private static void onAttributes(EntityAttributeCreationEvent event) {
+        event.put(DIRE_WOLF.get(), DireWolf.createAttributes().build());
+        event.put(HELLHOUND.get(), Hellhound.createAttributes().build());
+        event.put(WINTER_WOLF.get(), WinterWolf.createAttributes().build());
+    }
+
+    /** Companions are placed by these rules; without them a pack mate could spawn inside a wall. */
+    private static void onSpawnPlacements(SpawnPlacementRegisterEvent event) {
+        placeOnGround(event, DIRE_WOLF.get());
+        placeOnGround(event, HELLHOUND.get());
+        placeOnGround(event, WINTER_WOLF.get());
+    }
+
+    private static <T extends Monster> void placeOnGround(SpawnPlacementRegisterEvent event, EntityType<T> type) {
+        event.register(type, SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                Monster::checkMonsterSpawnRules, SpawnPlacementRegisterEvent.Operation.REPLACE);
+    }
+
+    private static void onCreativeTab(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
+            EGGS.forEach(event::accept);
+        }
+    }
+
+    private static void onRegisterCommands(RegisterCommandsEvent event) {
+        LiteralArgumentBuilder<CommandSourceStack> pack = Commands.literal("pack");
+        for (RegistryObject<? extends EntityType<? extends Mob>> type : List.of(DIRE_WOLF, HELLHOUND, WINTER_WOLF)) {
+            pack.then(Commands.literal(type.getId().getPath()).executes(context -> {
+                CommandSourceStack source = context.getSource();
+                Mob leader = spawnNaturally(source.getLevel(), type.get(), source.getPosition());
+                source.sendSuccess(() -> Component.literal("Spawned a pack led by ").append(leader.getDisplayName()), false);
+                return Command.SINGLE_SUCCESS;
+            }));
+        }
+        event.getDispatcher().register(Commands.literal(MOD_ID).requires(source -> source.hasPermission(2)).then(pack));
+    }
+
+    /** Spawn {@code type} the way the world would, so it brings its companions. */
+    static Mob spawnNaturally(ServerLevel level, EntityType<? extends Mob> type, Vec3 pos) {
+        Mob mob = type.create(level);
+        mob.moveTo(pos.x, pos.y, pos.z, 0.0F, 0.0F);
+        ForgeEventFactory.onFinalizeSpawn(mob, level, level.getCurrentDifficultyAt(BlockPos.containing(pos)),
+                MobSpawnType.NATURAL, null, null);
+        level.addFreshEntityWithPassengers(mob);
+        return mob;
+    }
+}

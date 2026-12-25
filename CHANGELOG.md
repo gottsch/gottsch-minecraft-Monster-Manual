@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### New Monsters
 - **Dire Wolf:** A wolf the size of a pony that hunts in packs. Its bite can knock you down and hold you in place for a moment.
-- **Hellhound:** A black, fire-breathing pack hunter. Its breath sets you alight, but it can't turn once it starts, so step out of the way.
+- **Hellhound:** A black, fire-breathing pack hunter. Its breath sets you alight, but it can't turn once it starts, so step out of the way. Its feet leave small flames that burn for a few seconds.
 - **Winter Wolf:** A huge white wolf that breathes frost, slowing and freezing whoever it catches.
 
 All three spawn in packs, howl to call the rest of the pack, and bite harder when a pack mate is close to their target.

@@ -21,6 +21,7 @@ import mod.gottsch.forge.gmm.core.config.MobConfigHelper;
 import mod.gottsch.forge.gmm.core.damagesource.GMMDamageTypes;
 import mod.gottsch.forge.gmm.core.entity.ai.goal.BreathAttackGoal;
 import mod.gottsch.forge.gmm.core.entity.monster.IBreathingMob;
+import mod.gottsch.forge.gmm.core.particle.GMMParticles;
 import mod.gottsch.forge.gmm.core.tag.GMMTags;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -28,6 +29,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -49,11 +51,14 @@ import net.minecraft.world.level.pathfinder.BlockPathTypes;
  * ordinary bite, and the breath, pack and howl the Ember Hound does not have). Water does nothing
  * to it.
  *
- * <p>Hitbox 0.7 x 0.95 ({@link #WIDTH}/{@link #HEIGHT}), renderer scale 1.1. 28 HP, 5 bite, 4
- * armour.
+ * <p>Its feet leave small flames on the ground that burn for about three seconds. They are only for
+ * show: they hurt nobody and set nothing alight.
+ *
+ * <p>Hitbox 0.7 x 0.95 ({@link #WIDTH}/{@link #HEIGHT}), renderer scale 1.1. 40 HP, 7 bite, 4
+ * armour: the hardest hitter of the three, as in D&amp;D.
  *
  * <p>{@code gmm:mob_config}: the breath keys (defaults: {@code breathRange} 5, {@code breathAngle}
- * 30, {@code breathDuration} 30, {@code breathDamage} 6, {@code breathRechargeInterval} 40,
+ * 30, {@code breathDuration} 30, {@code breathDamage} 8, {@code breathRechargeInterval} 40,
  * {@code breathRechargeChance} 0.333), {@code breathFireSeconds} (4), plus the {@link GMMCanine}
  * keys.
  *
@@ -64,8 +69,18 @@ public class Hellhound extends GMMCanine implements IBreathingMob {
     public static final float HEIGHT = 0.95F;
 
     private static final BreathAttackGoal.Defaults BREATH = new BreathAttackGoal.Defaults(
-            5.0D, 30.0D, 30, 6.0D, 40, 1.0D / 3.0D);
+            5.0D, 30.0D, 30, 8.0D, 40, 1.0D / 3.0D);
     private static final int DEFAULT_BREATH_FIRE_SECONDS = 4;
+
+    // Footprint flames, looks only. Offsets are the rig's own feet (CanineModel) at the 1.1 render scale.
+    private static final double FOOT_SIDE = 0.10D;
+    private static final double FRONT_FOOT = 0.28D;
+    private static final double HIND_FOOT = -0.48D;
+    private static final int MOVING_FLAME_INTERVAL = 3;
+    private static final int STANDING_FLAME_INTERVAL = 10;
+
+    /** Client-side: which diagonal pair of feet comes down next. */
+    private boolean leftFrontStep;
 
     public Hellhound(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);
@@ -76,9 +91,9 @@ public class Hellhound extends GMMCanine implements IBreathingMob {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 28.0D)
+                .add(Attributes.MAX_HEALTH, 40.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.33D)
-                .add(Attributes.ATTACK_DAMAGE, 5.0D)
+                .add(Attributes.ATTACK_DAMAGE, 7.0D)
                 .add(Attributes.ARMOR, 4.0D)
                 .add(Attributes.FOLLOW_RANGE, 20.0D);
     }
@@ -144,5 +159,36 @@ public class Hellhound extends GMMCanine implements IBreathingMob {
                     0.0D, 0.02D, 0.0D);
         }
         super.aiStep();
+        // after super, which is where the client moves the hound to its new position
+        if (this.level().isClientSide) {
+            leaveFlames();
+        }
+    }
+
+    /** Leave flames where the feet touch the ground: a diagonal pair at a time, as the rig trots. */
+    private void leaveFlames() {
+        if (!this.onGround() || this.isInWater() || this.isInvisible()) {
+            return;
+        }
+        double dx = this.getX() - this.xo;
+        double dz = this.getZ() - this.zo;
+        boolean moving = dx * dx + dz * dz > 1.0E-4D;
+        if (this.tickCount % (moving ? MOVING_FLAME_INTERVAL : STANDING_FLAME_INTERVAL) != 0) {
+            return;
+        }
+        this.leftFrontStep = !this.leftFrontStep;
+        double side = this.leftFrontStep ? FOOT_SIDE : -FOOT_SIDE;
+        addFootFlame(side, FRONT_FOOT);
+        addFootFlame(-side, HIND_FOOT);
+    }
+
+    /** @param left blocks to the body's left; @param forward blocks ahead of its centre */
+    private void addFootFlame(double left, double forward) {
+        float yaw = this.yBodyRot * Mth.DEG_TO_RAD;
+        double sin = Mth.sin(yaw);
+        double cos = Mth.cos(yaw);
+        this.level().addParticle(GMMParticles.LINGERING_FLAME.get(),
+                this.getX() - sin * forward + cos * left, this.getY() + 0.1D,
+                this.getZ() + cos * forward + sin * left, 0.0D, 0.0D, 0.0D);
     }
 }

@@ -31,19 +31,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     pin a player but not chain-lock one. Keys: `prone` (flag, true), `proneChance` (0.3),
     `proneTicks` (20), `proneCooldown` (100). Texture `gmm:textures/entity/dire_wolf.png`.
   - **Hellhound** — the D&D fiend: a black hound with ember markings and full-bright eyes (only the
-    eyes; the coat takes world light), 0.7 x 0.95 at renderer scale 1.1. 28 HP, 5 bite, 0.33 speed,
+    eyes; the coat takes world light), 0.7 x 0.95 at renderer scale 1.1. 40 HP, 7 bite, 0.33 speed,
     4 armour. **Fire breath** (`gmm:fire_breath`) that sets whoever it catches alight; immune to fire
     and lava whatever the consumer's builder says, and paths through fire. Distinct from the Ember
     Hound in every way that shows: flesh rather than embers, an ordinary bite, unaffected by water,
     and the breath, pack and howl the Ember Hound does not have. Breath defaults: `breathRange` 5,
-    `breathAngle` 30, `breathDuration` 30, `breathDamage` 6, `breathRechargeInterval` 40,
+    `breathAngle` 30, `breathDuration` 30, `breathDamage` 8, `breathRechargeInterval` 40,
     `breathRechargeChance` 0.333; plus `breathFireSeconds` (4). Textures
     `gmm:textures/entity/hellhound.png` and `layer/hellhound_eyes.png`.
+    Its feet leave flames on the ground (`gmm:lingering_flame`, a new particle that stays put for
+    50-70 ticks): client-side and cosmetic, a diagonal pair every 3 ticks moving, every 10 standing.
   - **Winter Wolf** — large, white and pale blue, with full-bright ice-blue eyes; 0.85 x 1.2 at
-    renderer scale 1.4. 36 HP, 6 bite, 0.3 speed, 2 armour, 0.3 knockback resistance. **Frost
+    renderer scale 1.4. 44 HP, 6 bite, 0.3 speed, 2 armour, 0.3 knockback resistance. **Frost
     breath** (`gmm:frost_breath`) that chills whoever it catches exactly as the Frost Skeleton's blow
     does (Slowness plus vanilla's powder-snow freeze shiver); cannot freeze, so powder snow and
-    freezing never hurt it. Breath defaults as the Hellhound's but `breathRange` 6; plus
+    freezing never hurt it. Breath defaults as the Hellhound's but `breathRange` 6 and `breathDamage` 6; plus
     `breathSlowTicks` (100), `breathSlowAmplifier` (1), `breathFreezeTicks` (140). Textures
     `gmm:textures/entity/winter_wolf.png` and `layer/winter_wolf_eyes.png`.
   - Placeholder textures: vanilla's wolf texture recoloured through a fixed 0-255 luminance ramp
@@ -65,6 +67,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Two data-driven damage types go with it, named for the element so the next breather reuses them:
   `gmm:fire_breath` (in `minecraft:is_fire`: fire-immune mobs ignore it, Fire Protection reduces it)
   and `gmm:frost_breath` (in `minecraft:is_freezing`), each with a death message.
+
+- **`gmmtest`**, a dev-only consumer in `src/testmod`, never in the jar. It registers the three canines
+  with spawn eggs and pack tags. `runTestClient` opens a client with it; `runTestGameTestServer` runs
+  its headless tests (stats, packs, howl, both breaths). `/gmmtest pack <wolf>` spawns one as a natural
+  spawn, since eggs and `/summon` bring no companions.
 
 ## [1.1.2] - 2026-12-17
 

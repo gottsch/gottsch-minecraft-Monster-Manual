@@ -72,6 +72,10 @@ public class GMMParticles {
 	public static final RegistryObject<SimpleParticleType> OCULUS_ORB =
 			PARTICLES.register("oculus_orb", () -> new SimpleParticleType(false) {});
 
+	/** A flame that stays put and burns for about three seconds: the Hellhound's fiery footprints. */
+	public static final RegistryObject<SimpleParticleType> LINGERING_FLAME =
+			PARTICLES.register("lingering_flame", () -> new SimpleParticleType(false) {});
+
 	public static void register(IEventBus modEventBus) {
 		PARTICLES.register(modEventBus);
 	}

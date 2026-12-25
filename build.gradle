@@ -14,6 +14,19 @@ base {
 // Mojang ships Java 17 to end users in 1.18+, so your mod should target Java 17.
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
+// gmm registers no mobs itself, so on its own a dev client has nothing to look at. The `testmod`
+// source set is a small consumer (mod id `gmmtest`) that does. Only the test* run configs load it,
+// and it is never packaged into the gmm jar.
+sourceSets {
+    testmod {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+configurations {
+    testmodImplementation.extendsFrom implementation
+}
+
 println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
 minecraft {
     // The mappings can be changed at any time and must be in the following format.
@@ -95,6 +108,29 @@ minecraft {
         // The gametest system is also enabled by default for other run configs under the /test command.
         gameTestServer {
             property 'forge.enabledGameTestNamespaces', mod_id
+        }
+
+        // gradlew runTestClient: a client with gmm and the gmmtest mod
+        testClient {
+            parent runs.client
+            workingDirectory project.file('run-testmod')
+            mods {
+                gmmtest {
+                    source sourceSets.testmod
+                }
+            }
+        }
+
+        // gradlew runTestGameTestServer: gmmtest's headless game tests, then exits
+        testGameTestServer {
+            parent runs.gameTestServer
+            workingDirectory project.file('run-testmod-gametest')
+            property 'forge.enabledGameTestNamespaces', 'gmmtest'
+            mods {
+                gmmtest {
+                    source sourceSets.testmod
+                }
+            }
         }
 
         data {

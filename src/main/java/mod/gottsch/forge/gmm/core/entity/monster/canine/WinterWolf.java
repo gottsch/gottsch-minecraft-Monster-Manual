@@ -45,7 +45,7 @@ import net.minecraft.world.level.Level;
  * way the Frost Skeleton's blow does (Slowness plus vanilla's powder-snow freeze shiver), and it
  * cannot freeze itself, so powder snow and freezing never hurt it.
  *
- * <p>Large: hitbox 0.85 x 1.2 ({@link #WIDTH}/{@link #HEIGHT}), renderer scale 1.4. 36 HP, 6 bite,
+ * <p>Large: hitbox 0.85 x 1.2 ({@link #WIDTH}/{@link #HEIGHT}), renderer scale 1.4. 44 HP, 6 bite,
  * 2 armour, 0.3 knockback resistance.
  *
  * <p>{@code gmm:mob_config}: the breath keys (defaults: {@code breathRange} 6, {@code breathAngle}
@@ -72,7 +72,7 @@ public class WinterWolf extends GMMCanine implements IBreathingMob {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 36.0D)
+                .add(Attributes.MAX_HEALTH, 44.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.3D)
                 .add(Attributes.ATTACK_DAMAGE, 6.0D)
                 .add(Attributes.ARMOR, 2.0D)
