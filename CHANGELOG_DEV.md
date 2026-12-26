@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Pack Tactics.** A bite does `packTacticsMultiplier` times damage while another living pack
     mate is within `packTacticsRange` blocks of the target. The bonus is a transient attribute
     modifier on that one bite, so vanilla's damage maths sees it.
+  - **Hits back at goats.** A goat's ram is "no anger" damage, which vanilla mobs ignore; canines
+    retaliate, and howl the pack onto it. Turn off with `ramRetaliation` (flag, true).
   - `gmm:mob_config` keys, every canine: `packTactics` (flag, true), `packTacticsMultiplier` (1.25),
     `packTacticsRange` (3.0), `howl` (flag, true), `howlRange` (16.0), `howlCooldown` (200 ticks).
   - Shared rig `CanineModel` (vanilla wolf geometry and UVs, 64x32, layer `gmm:canine#main`) for the

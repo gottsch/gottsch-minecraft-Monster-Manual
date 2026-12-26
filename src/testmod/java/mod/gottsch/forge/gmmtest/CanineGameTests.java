@@ -25,6 +25,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.animal.goat.Goat;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -73,6 +74,16 @@ public class CanineGameTests {
         // not on the spawn tick: a hurt at tickCount 0 matches HurtByTarget's initial timestamp and is ignored
         helper.runAfterDelay(10, () -> hurt.hurt(helper.getLevel().damageSources().mobAttack(golem), 1.0F));
         helper.succeedWhen(() -> helper.assertTrue(mate.getTarget() == golem, "pack mate was not alerted"));
+    }
+
+    /** A goat's ram makes no other mob angry, but a hellhound hits back. */
+    @GameTest(template = FLOOR, timeoutTicks = 200)
+    public static void hellhoundAnswersGoat(GameTestHelper helper) {
+        Goat goat = helper.spawnWithNoFreeWill(EntityType.GOAT, new BlockPos(9, 2, 6));
+        Mob hound = helper.spawn(GMMTest.HELLHOUND.get(), new BlockPos(4, 2, 6));
+        helper.runAfterDelay(10, () -> hound.hurt(helper.getLevel().damageSources().noAggroMobAttack(goat), 2.0F));
+        helper.succeedWhen(() -> helper.assertTrue(goat.getHealth() < goat.getMaxHealth()
+                && goat.getLastHurtByMob() == hound, "the hellhound let the goat get away with it"));
     }
 
     @GameTest(template = FLOOR, timeoutTicks = 200)

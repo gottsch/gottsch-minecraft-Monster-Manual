@@ -30,6 +30,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -149,6 +150,21 @@ public abstract class GMMCanine extends GMMMonster {
             this.playSound(SoundEvents.WOLF_HOWL, 1.5F, this.getVoicePitch());
         }
         AllyAlertUtil.alertNearby(this, target, config.number("howlRange", DEFAULT_HOWL_RANGE), getPackTag());
+    }
+
+    /**
+     * Fight back even when vanilla says not to. A goat's ram is "no anger" damage, which every mob
+     * shrugs off; a hunting pack does not. The {@code ramRetaliation} flag restores vanilla's way.
+     */
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && !this.level().isClientSide && this.isAlive() && source.is(DamageTypeTags.NO_ANGER)
+                && source.getEntity() instanceof LivingEntity attacker
+                && MobConfigHelper.get(this).flag("ramRetaliation", true)) {
+            this.setLastHurtByMob(attacker);
+        }
+        return hurt;
     }
 
     public boolean isPackMate(Entity entity) {
