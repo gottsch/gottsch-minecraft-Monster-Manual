@@ -54,7 +54,7 @@ import net.minecraft.world.level.pathfinder.BlockPathTypes;
  * <p>Its feet leave small flames on the ground that burn for about three seconds. They are only for
  * show: they hurt nobody and set nothing alight.
  *
- * <p>Hitbox 0.7 x 0.95 ({@link #WIDTH}/{@link #HEIGHT}), renderer scale 1.1. 40 HP, 7 bite, 4
+ * <p>Hitbox 0.7 x 1.05 ({@link #WIDTH}/{@link #HEIGHT}), renderer scale 0.95 on its own rig. 40 HP, 7 bite, 4
  * armour: the hardest hitter of the three, as in D&amp;D.
  *
  * <p>{@code gmm:mob_config}: the breath keys (defaults: {@code breathRange} 5, {@code breathAngle}
@@ -66,18 +66,21 @@ import net.minecraft.world.level.pathfinder.BlockPathTypes;
  */
 public class Hellhound extends GMMCanine implements IBreathingMob {
     public static final float WIDTH = 0.7F;
-    public static final float HEIGHT = 0.95F;
+    public static final float HEIGHT = 1.05F;
 
     private static final BreathAttackGoal.Defaults BREATH = new BreathAttackGoal.Defaults(
             5.0D, 30.0D, 30, 8.0D, 40, 1.0D / 3.0D);
     private static final int DEFAULT_BREATH_FIRE_SECONDS = 4;
 
-    // Footprint flames, looks only. Offsets are the rig's own feet (CanineModel) at the 1.1 render scale.
-    private static final double FOOT_SIDE = 0.10D;
-    private static final double FRONT_FOOT = 0.28D;
-    private static final double HIND_FOOT = -0.48D;
+    // Footprint flames, looks only. Offsets are the rig's own feet (HellhoundModel) at the 0.95 render scale.
+    private static final double FOOT_SIDE = 0.17D;
+    private static final double FRONT_FOOT = 0.18D;
+    private static final double HIND_FOOT = -0.51D;
     private static final int MOVING_FLAME_INTERVAL = 3;
     private static final int STANDING_FLAME_INTERVAL = 10;
+
+    // the muzzle, ahead of the body's centre
+    private static final double MUZZLE = 0.85D;
 
     /** Client-side: which diagonal pair of feet comes down next. */
     private boolean leftFrontStep;
@@ -155,7 +158,8 @@ public class Hellhound extends GMMCanine implements IBreathingMob {
     public void aiStep() {
         // a fiend's breath between breaths: the odd wisp of smoke from the muzzle
         if (this.level().isClientSide && this.random.nextInt(8) == 0) {
-            this.level().addParticle(ParticleTypes.SMOKE, this.getX(), this.getEyeY(), this.getZ(),
+            float yaw = this.yHeadRot * Mth.DEG_TO_RAD;
+            this.level().addParticle(ParticleTypes.SMOKE, this.getX() - Mth.sin(yaw) * MUZZLE, this.getEyeY(), this.getZ() + Mth.cos(yaw) * MUZZLE,
                     0.0D, 0.02D, 0.0D);
         }
         super.aiStep();

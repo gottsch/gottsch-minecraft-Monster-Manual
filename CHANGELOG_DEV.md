@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.2.0] - Unreleased
 
 ### Added
-- 🐺 **Canine family** — wolf-rigged pack hunters from D&D, on one shared base, `GMMCanine`
+- 🐺 **Canine family** — pack hunters from D&D, on one shared base, `GMMCanine`
   (`core.entity.monster.canine`). The Ember Hound is not one of them and is unchanged: it is a fire
   elemental in hound shape and keeps none of the family's breath, pack or howl.
   - **Packs spawn together.** Each canine returns its `gmm:<mob>/companions` tag from
@@ -22,7 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     modifier on that one bite, so vanilla's damage maths sees it.
   - `gmm:mob_config` keys, every canine: `packTactics` (flag, true), `packTacticsMultiplier` (1.25),
     `packTacticsRange` (3.0), `howl` (flag, true), `howlRange` (16.0), `howlCooldown` (200 ticks).
-  - Shared rig `CanineModel` (vanilla wolf geometry and UVs, 64x32, layer `gmm:canine#main`) and
+  - Shared rig `CanineModel` (vanilla wolf geometry and UVs, 64x32, layer `gmm:canine#main`) for the
+    two wolves, and
     `CanineRenderer(context, texture, scale, eyesTexture)`.
   - **Dire Wolf** — a pony-sized wolf, 1.3x vanilla (`DireWolf.WIDTH`/`HEIGHT` 0.8 x 1.1, renderer
     scale 1.3). 30 HP, 6 bite, 0.32 speed, 2 armour, 0.2 knockback resistance, 24 follow range. No
@@ -31,7 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     pin a player but not chain-lock one. Keys: `prone` (flag, true), `proneChance` (0.3),
     `proneTicks` (20), `proneCooldown` (100). Texture `gmm:textures/entity/dire_wolf.png`.
   - **Hellhound** — the D&D fiend: a black hound with ember markings and full-bright eyes (only the
-    eyes; the coat takes world light), 0.7 x 0.95 at renderer scale 1.1. 40 HP, 7 bite, 0.33 speed,
+    eyes; the coat takes world light), 0.7 x 1.05 at renderer scale 0.95. 40 HP, 7 bite, 0.33 speed,
     4 armour. **Fire breath** (`gmm:fire_breath`) that sets whoever it catches alight; immune to fire
     and lava whatever the consumer's builder says, and paths through fire. Distinct from the Ember
     Hound in every way that shows: flesh rather than embers, an ordinary bite, unaffected by water,
@@ -41,6 +42,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `gmm:textures/entity/hellhound.png` and `layer/hellhound_eyes.png`.
     Its feet leave flames on the ground (`gmm:lingering_flame`, a new particle that stays put for
     50-70 ticks): client-side and cosmetic, a diagonal pair every 3 ticks moving, every 10 standing.
+    It has its own rig, `HellhoundModel` (64x64, layer `gmm:hellhound#main`): a lean mastiff with a
+    deep chest, square muzzle, upright ears and whip tail. It extends `CanineModel` for the animations
+    and adds a jaw that opens for the breath. Coat and eyes come from `art/make_hellhound_texture.py`.
   - **Winter Wolf** — large, white and pale blue, with full-bright ice-blue eyes; 0.85 x 1.2 at
     renderer scale 1.4. 44 HP, 6 bite, 0.3 speed, 2 armour, 0.3 knockback resistance. **Frost
     breath** (`gmm:frost_breath`) that chills whoever it catches exactly as the Frost Skeleton's blow
@@ -49,10 +53,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `breathSlowTicks` (100), `breathSlowAmplifier` (1), `breathFreezeTicks` (140). Textures
     `gmm:textures/entity/winter_wolf.png` and `layer/winter_wolf_eyes.png`.
   - Placeholder textures: vanilla's wolf texture recoloured through a fixed 0-255 luminance ramp
-    per mob, so the UVs match the rig exactly. Fine to repaint.
+    per wolf, so the UVs match the rig exactly. Fine to repaint.
   - **Consumer contract** (GMM registers none of these): entity types sized from each mob's
-    `WIDTH`/`HEIGHT`, attributes from `createAttributes()`, the model layer
-    `CanineModel.LAYER_LOCATION` with `CanineModel::createBodyLayer`, renderers `DireWolfRenderer::new`,
+    `WIDTH`/`HEIGHT`, attributes from `createAttributes()`, the model layers
+    `CanineModel.LAYER_LOCATION` with `CanineModel::createBodyLayer` and `HellhoundModel.LAYER_LOCATION`
+    with `HellhoundModel::createBodyLayer`, renderers `DireWolfRenderer::new`,
     `HellhoundRenderer::new`, `WinterWolfRenderer::new`, and the six tags
     `gmm:{dire_wolf,hellhound,winter_wolf}/{pack,companions}`, which gmm ships empty: put at least the
     mob itself in each.

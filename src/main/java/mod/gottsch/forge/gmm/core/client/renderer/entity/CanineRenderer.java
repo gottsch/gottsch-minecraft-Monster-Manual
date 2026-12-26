@@ -28,8 +28,8 @@ import net.minecraft.resources.ResourceLocation;
 import javax.annotation.Nullable;
 
 /**
- * Shared renderer for the canine family: the one {@link CanineModel} rig at a per-mob scale and
- * texture, with optional full-bright eyes ({@link GMMEyesLayer}). Each mob has a thin subclass with
+ * Shared renderer for the canine family: a {@link CanineModel} rig at a per-mob scale and texture,
+ * with optional full-bright eyes ({@link GMMEyesLayer}). Each mob has a thin subclass with
  * its own defaults ({@link DireWolfRenderer}, {@link HellhoundRenderer}, {@link WinterWolfRenderer}),
  * so a consumer registers it as {@code HellhoundRenderer::new}.
  *
@@ -46,7 +46,12 @@ public class CanineRenderer<T extends GMMCanine> extends MobRenderer<T, CanineMo
     private final float scale;
 
     public CanineRenderer(EntityRendererProvider.Context context, ResourceLocation texture, float scale, @Nullable ResourceLocation eyesTexture) {
-        super(context, new CanineModel<>(context.bakeLayer(CanineModel.LAYER_LOCATION)), BASE_SHADOW * scale);
+        this(context, new CanineModel<>(context.bakeLayer(CanineModel.LAYER_LOCATION)), texture, scale, eyesTexture);
+    }
+
+    /** For a canine with a shape of its own. */
+    protected CanineRenderer(EntityRendererProvider.Context context, CanineModel<T> model, ResourceLocation texture, float scale, @Nullable ResourceLocation eyesTexture) {
+        super(context, model, BASE_SHADOW * scale);
         this.texture = texture;
         this.scale = scale;
         if (eyesTexture != null) {

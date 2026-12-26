@@ -19,6 +19,7 @@ package mod.gottsch.forge.gmmtest;
 
 import mod.gottsch.forge.gmm.core.client.model.CanineModel;
 import mod.gottsch.forge.gmm.core.client.model.GiantCentipedeModel;
+import mod.gottsch.forge.gmm.core.client.model.HellhoundModel;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.DireWolfRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.GiantCentipedeRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.HellhoundRenderer;
@@ -39,6 +40,7 @@ public class GMMTestClient {
     @SubscribeEvent
     public static void onRegisterLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(CanineModel.LAYER_LOCATION, CanineModel::createBodyLayer);
+        event.registerLayerDefinition(HellhoundModel.LAYER_LOCATION, HellhoundModel::createBodyLayer);
         event.registerLayerDefinition(GiantCentipedeModel.LAYER_LOCATION, GiantCentipedeModel::createBodyLayer);
     }
 

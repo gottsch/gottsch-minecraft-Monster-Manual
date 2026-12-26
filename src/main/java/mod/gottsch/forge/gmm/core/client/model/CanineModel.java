@@ -34,7 +34,9 @@ import java.util.Optional;
 /**
  * The canine family's rig: vanilla's wolf geometry and UVs (64x32, so a recoloured vanilla wolf
  * texture maps straight on), copied rather than extending {@code WolfModel}, which is bound to
- * {@code Wolf}. One rig for all three; size is the renderer's scale, colour is the texture.
+ * {@code Wolf}. The Dire Wolf and Winter Wolf share it; size is the
+ * renderer's scale, colour is the texture. The Hellhound has its own shape, {@link HellhoundModel}, and
+ * inherits the animations.
  *
  * <p>Posture is a hunting wolf's: tail carried low while it roams, raised stiff once it is
  * aggressive (vanilla's angry-wolf tail). While a breath is in progress the head drops and braces

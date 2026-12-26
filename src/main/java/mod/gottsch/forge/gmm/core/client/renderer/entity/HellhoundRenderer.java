@@ -18,6 +18,7 @@
 package mod.gottsch.forge.gmm.core.client.renderer.entity;
 
 import mod.gottsch.forge.gmm.core.GMM;
+import mod.gottsch.forge.gmm.core.client.model.HellhoundModel;
 import mod.gottsch.forge.gmm.core.entity.monster.canine.Hellhound;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
@@ -31,13 +32,13 @@ import net.minecraft.resources.ResourceLocation;
 public class HellhoundRenderer<T extends Hellhound> extends CanineRenderer<T> {
     public static final ResourceLocation TEXTURE = new ResourceLocation(GMM.MOD_ID, "textures/entity/hellhound.png");
     public static final ResourceLocation EYES = new ResourceLocation(GMM.MOD_ID, "textures/entity/layer/hellhound_eyes.png");
-    public static final float SCALE = 1.1F;
+    public static final float SCALE = 0.95F;
 
     public HellhoundRenderer(EntityRendererProvider.Context context) {
         this(context, TEXTURE, SCALE);
     }
 
     public HellhoundRenderer(EntityRendererProvider.Context context, ResourceLocation texture, float scale) {
-        super(context, texture, scale, EYES);
+        super(context, new HellhoundModel<>(context.bakeLayer(HellhoundModel.LAYER_LOCATION)), texture, scale, EYES);
     }
 }
