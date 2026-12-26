@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 The three canines spawn in packs, howl to call the rest of the pack, and bite harder when a pack mate is close to their target.
 
+### New Animals
+- **Blink Dog:** A tawny hound with a faint blue glow that hunts zombies, skeletons and spiders by vanishing and reappearing behind them. It leaves you alone unless you hit it. Win one over with meat, or by killing monsters near it, and it will follow, sit and fight for you like a tame wolf.
+
 ## [1.1.2] - 2026-12-17
 
 ### Fixed

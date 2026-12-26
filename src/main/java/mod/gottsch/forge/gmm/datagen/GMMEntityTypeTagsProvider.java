@@ -34,6 +34,12 @@ public class GMMEntityTypeTagsProvider extends EntityTypeTagsProvider {
 		tag(GMMTags.EntityTypes.WIGHT_SUMMON_ALLIES).add(EntityType.ZOMBIE);
 		tag(GMMTags.EntityTypes.WIGHT_ENTHRALL_CANDIDATES).add(EntityType.ZOMBIE);
 
+		// Blink Dog prey: undead and spiders, not creepers (see GMMTags.EntityTypes)
+		tag(GMMTags.EntityTypes.BLINK_DOG_PREY).add(
+				EntityType.ZOMBIE, EntityType.ZOMBIE_VILLAGER, EntityType.HUSK, EntityType.DROWNED,
+				EntityType.SKELETON, EntityType.STRAY,
+				EntityType.SPIDER, EntityType.CAVE_SPIDER);
+
 		// Category: hostile monsters (cross-cutting, see GMMTags.EntityTypes doc) -- same roster as
 		// BEHOLDER_ENTHRALL_CANDIDATES, since "common overworld/dungeon hostile" is the same real-world
 		// set either way. First consumer is Wood Golem's protector targeting.

@@ -170,6 +170,10 @@ public class GMMTags {
         public static final TagKey<EntityType<?>> WINTER_WOLF_PACK = mod(GMM.MOD_ID, "winter_wolf/pack");
         public static final TagKey<EntityType<?>> WINTER_WOLF_COMPANIONS = mod(GMM.MOD_ID, "winter_wolf/companions");
 
+        // What a Blink Dog hunts unprovoked. gmm ships vanilla's zombies, skeletons and spiders;
+        // consumers add their own. Leave creepers out, or it blinks into the blast.
+        public static final TagKey<EntityType<?>> BLINK_DOG_PREY = mod(GMM.MOD_ID, "blink_dog/prey");
+
         // Who a mage counts as a friend: never its target, and spared by its spells. gmm ships it
         // empty, since the entity types are the consumer's; put the mages themselves in it at least.
         public static final TagKey<EntityType<?>> MAGE_ALLIES = mod(GMM.MOD_ID, "mage/allies");

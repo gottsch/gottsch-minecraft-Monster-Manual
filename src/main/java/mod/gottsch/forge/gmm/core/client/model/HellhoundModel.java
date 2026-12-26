@@ -58,6 +58,11 @@ public class HellhoundModel<T extends Hellhound> extends CanineModel<T> {
 	}
 
 	public static LayerDefinition createBodyLayer() {
+		return LayerDefinition.create(createHoundMesh(), 64, 64);
+	}
+
+	/** The hound's shape, for other hounds to start from (see {@link BlinkDogModel}). */
+	static MeshDefinition createHoundMesh() {
 		MeshDefinition mesh = new MeshDefinition();
 		PartDefinition root = mesh.getRoot();
 
@@ -83,26 +88,27 @@ public class HellhoundModel<T extends Hellhound> extends CanineModel<T> {
 		root.addOrReplaceChild("loin", CubeListBuilder.create()
 				.texOffs(32, 0).addBox(-2.5F, 0.0F, 0.0F, 5.0F, 5.0F, 7.0F), PartPose.offset(0.0F, 8.5F, 2.5F));
 
+		// legs sit 0.1 off the round numbers, or their faces share a plane with the body and loin and flicker
 		CubeListBuilder frontLeg = CubeListBuilder.create()
 				.texOffs(8, 28).addBox(-1.5F, -2.0F, -2.0F, 3.0F, 5.0F, 4.0F)      // shoulder
 				.texOffs(36, 28).addBox(-1.0F, 3.0F, -1.0F, 2.0F, 7.0F, 2.0F)
 				.texOffs(44, 29).addBox(-1.5F, 10.0F, -2.0F, 3.0F, 1.0F, 3.0F);    // paw
-		root.addOrReplaceChild("right_front_leg", frontLeg, PartPose.offset(-3.0F, 13.0F, -2.5F));
-		root.addOrReplaceChild("left_front_leg", frontLeg, PartPose.offset(3.0F, 13.0F, -2.5F));
+		root.addOrReplaceChild("right_front_leg", frontLeg, PartPose.offset(-3.1F, 13.0F, -2.5F));
+		root.addOrReplaceChild("left_front_leg", frontLeg, PartPose.offset(3.1F, 13.0F, -2.5F));
 
 		// the shin sits behind the thigh, for a dog's hock
 		CubeListBuilder hindLeg = CubeListBuilder.create()
 				.texOffs(22, 28).addBox(-1.5F, -3.0F, -2.0F, 3.0F, 7.0F, 4.0F)     // haunch
 				.texOffs(36, 28).addBox(-1.0F, 4.0F, 0.5F, 2.0F, 7.0F, 2.0F)
 				.texOffs(44, 29).addBox(-1.5F, 11.0F, -0.5F, 3.0F, 1.0F, 3.0F);
-		root.addOrReplaceChild("right_hind_leg", hindLeg, PartPose.offset(-2.0F, 12.0F, 7.5F));
-		root.addOrReplaceChild("left_hind_leg", hindLeg, PartPose.offset(2.0F, 12.0F, 7.5F));
+		root.addOrReplaceChild("right_hind_leg", hindLeg, PartPose.offset(-2.0F, 12.0F, 7.6F));
+		root.addOrReplaceChild("left_hind_leg", hindLeg, PartPose.offset(2.0F, 12.0F, 7.6F));
 
 		PartDefinition tail = root.addOrReplaceChild("tail", CubeListBuilder.create(), PartPose.offset(0.0F, 9.2F, 9.2F));
 		tail.addOrReplaceChild("real_tail", CubeListBuilder.create()
 				.texOffs(56, 0).addBox(-0.5F, 0.0F, -0.5F, 1.0F, 10.0F, 1.0F), PartPose.ZERO);
 
-		return LayerDefinition.create(mesh, 64, 64);
+		return mesh;
 	}
 
 	@Override

@@ -23,6 +23,7 @@ import mod.gottsch.forge.gmm.core.entity.monster.canine.DireWolf;
 import mod.gottsch.forge.gmm.core.entity.monster.canine.Hellhound;
 import mod.gottsch.forge.gmm.core.entity.monster.canine.WinterWolf;
 import mod.gottsch.forge.gmm.core.entity.ai.goal.CastSpellGoal;
+import mod.gottsch.forge.gmm.core.entity.animal.BlinkDog;
 import mod.gottsch.forge.gmm.core.entity.monster.mage.BrownMage;
 import mod.gottsch.forge.gmm.core.entity.monster.vermin.GiantCentipede;
 import mod.gottsch.forge.gmm.core.entity.projectile.MagicMissileSpell;
@@ -37,6 +38,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -61,8 +63,8 @@ import java.util.List;
 
 /**
  * Dev-only consumer of gmm, so its mobs can be tried without another mod: {@code gradlew
- * runTestClient}. Never packaged into the gmm jar. Holds the canine family, the giant centipede and the
- * mages; add other mobs as they are needed.
+ * runTestClient}. Never packaged into the gmm jar. Holds the canine family, the giant centipede, the
+ * blink dog and the mages; add other mobs as they are needed.
  *
  * <p>A spawn egg gives a single wolf, because gmm only brings companions on a natural spawn.
  * {@code /gmmtest pack <wolf>} spawns one as if it were natural, pack and all.
@@ -92,6 +94,9 @@ public class GMMTest {
     public static final RegistryObject<EntityType<BrownMage>> BROWN_MAGE = ENTITIES.register("brown_mage",
             () -> EntityType.Builder.of(BrownMage::new, MobCategory.MONSTER)
                     .sized(BrownMage.WIDTH, BrownMage.HEIGHT).clientTrackingRange(10).build("brown_mage"));
+    public static final RegistryObject<EntityType<BlinkDog>> BLINK_DOG = ENTITIES.register("blink_dog",
+            () -> EntityType.Builder.<BlinkDog>of(BlinkDog::new, MobCategory.CREATURE)
+                    .sized(BlinkDog.WIDTH, BlinkDog.HEIGHT).clientTrackingRange(10).build("blink_dog"));
     public static final RegistryObject<EntityType<MagicMissileSpell>> MAGIC_MISSILE = ENTITIES.register("magic_missile",
             () -> EntityType.Builder.of(MagicMissileSpell::new, MobCategory.MISC)
                     .sized(0.3F, 0.3F).clientTrackingRange(8).updateInterval(2).build("magic_missile"));
@@ -101,7 +106,8 @@ public class GMMTest {
             ITEMS.register("hellhound_egg", () -> new ForgeSpawnEggItem(HELLHOUND, 0x1A1416, 0xB32D0F, new Item.Properties())),
             ITEMS.register("winter_wolf_egg", () -> new ForgeSpawnEggItem(WINTER_WOLF, 0xE4EEFA, 0x96E6FF, new Item.Properties())),
             ITEMS.register("giant_centipede_egg", () -> new ForgeSpawnEggItem(GIANT_CENTIPEDE, 0x70261A, 0xD69E38, new Item.Properties())),
-            ITEMS.register("brown_mage_egg", () -> new ForgeSpawnEggItem(BROWN_MAGE, 0x704E30, MagicMissileSpell.COLOR, new Item.Properties())));
+            ITEMS.register("brown_mage_egg", () -> new ForgeSpawnEggItem(BROWN_MAGE, 0x704E30, MagicMissileSpell.COLOR, new Item.Properties())),
+            ITEMS.register("blink_dog_egg", () -> new ForgeSpawnEggItem(BLINK_DOG, 0xC0945B, BlinkDog.COLOR, new Item.Properties())));
 
     public GMMTest() {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
@@ -127,6 +133,7 @@ public class GMMTest {
         event.put(WINTER_WOLF.get(), WinterWolf.createAttributes().build());
         event.put(GIANT_CENTIPEDE.get(), GiantCentipede.createAttributes().build());
         event.put(BROWN_MAGE.get(), BrownMage.createAttributes().build());
+        event.put(BLINK_DOG.get(), BlinkDog.createAttributes().build());
     }
 
     /** Companions are placed by these rules; without them a pack mate could spawn inside a wall. */
@@ -136,6 +143,8 @@ public class GMMTest {
         placeOnGround(event, WINTER_WOLF.get());
         placeOnGround(event, GIANT_CENTIPEDE.get());
         placeOnGround(event, BROWN_MAGE.get());
+        event.register(BLINK_DOG.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                Animal::checkAnimalSpawnRules, SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 
     private static <T extends Monster> void placeOnGround(SpawnPlacementRegisterEvent event, EntityType<T> type) {

@@ -94,6 +94,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   trail. One health pool. Nothing is synced: each side builds the trail from its own copy of the head.
   Drawn by `SegmentedMobRenderer`, with a model that implements `ISegmentModel`.
 
+- 🐕 **Blink Dog** — `BlinkDog` (`core.entity.animal`), from D&D, with Pathfinder's look. A vanilla `Wolf`
+  underneath, not a `GMMCanine`: it is an animal, so it stays on Peaceful and golems ignore it. 22 HP,
+  4 bite, 0.33 speed, 0.7 x 0.95.
+  - **Blink:** up to 8 blocks, to land behind its target and bite, or to get clear when badly hurt.
+  - **Prey:** the `gmm:blink_dog/prey` tag. Ships with vanilla's zombies, skeletons and spiders.
+  - **Friendship:** meat, or a player killing a monster nearby (`BlinkDogEvents`; the nearest wild dog
+    gets the one chance). Bones do nothing. Tamed, it keeps its own health and damage. No breeding.
+  - `gmm:mob_config` keys: `blink` (flag, true), `blinkRange` (8.0), `blinkCooldown` (100),
+    `blinkAwayHealth` (0.35 of maximum), `foodChance` (0.333), `friendshipChance` (0.333),
+    `friendshipRange` (16.0), and the usual attribute keys.
+  - `BlinkDogModel` (64x64, layer `gmm:blink_dog#main`) is the Hellhound's body with taller ears and a
+    sitting pose. Textures, with a dyeable collar and a glow, from `art/make_blink_dog_texture.py`.
+  - **Consumer contract:** entity type in `MobCategory.CREATURE` sized `BlinkDog.WIDTH`/`HEIGHT`,
+    `BlinkDog.createAttributes()`, the layer above, `BlinkDogRenderer::new`, spawns in groups of 1-4.
+- `BlinkUtil` — safe short teleports for mobs: a spot behind a target, a spot away from a threat, and the
+  jump itself, which fires Forge's `EntityTeleportEvent.EnderEntity`.
+- `MobConfigHelper.applyAttributes(mob, config)` replaces the identical private copies in `GMMMonster` and
+  `GMMFlyingMonster`. No change in behaviour.
 - 🧙 **Mage family** — `Mage` (`core.entity.monster.mage`), a shared base for robed casters, and its first
   member. Holds its distance like the Orc Shaman, with a weak staff strike when cornered.
   - **Brown Mage** — the apprentice. 16 HP, 2 staff damage, 0.25 speed, meant to know one spell.
@@ -119,7 +137,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ends; existing casters look and behave as before.
 
 - **`gmmtest`**, a dev-only consumer in `src/testmod`, never in the jar. It registers the three canines,
-  the giant centipede and the Brown Mage with spawn eggs, and pack tags. `runTestClient` opens a client with it; `runTestGameTestServer` runs
+  the giant centipede, the Brown Mage and the Blink Dog with spawn eggs, and pack tags. `runTestClient` opens a client with it; `runTestGameTestServer` runs
   its headless tests (stats, packs, howl, both breaths; the centipede's body, climb and bite). `/gmmtest pack <wolf>` spawns one as a natural
   spawn, since eggs and `/summon` bring no companions.
 

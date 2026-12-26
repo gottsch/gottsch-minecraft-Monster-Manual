@@ -21,9 +21,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.SpawnGroupData;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -87,34 +84,9 @@ public abstract class GMMFlyingMonster extends FlyingMob implements OwnableEntit
                                          MobSpawnType spawnType, @Nullable SpawnGroupData spawnGroupData,
                                          @Nullable CompoundTag tag) {
         spawnGroupData = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData, tag);
-        applyConfigAttributes(MobConfigHelper.get(level, EntityType.getKey(this.getType())));
+        MobConfigHelper.applyAttributes(this, MobConfigHelper.get(level, EntityType.getKey(this.getType())));
         trySpawnCompanions(level, spawnType);
         return spawnGroupData;
-    }
-
-    private void applyConfigAttributes(MobConfig config) {
-        applyAttribute(Attributes.MAX_HEALTH, config, "maxHealth", true);
-        applyAttribute(Attributes.MOVEMENT_SPEED, config, "movementSpeed", false);
-        applyAttribute(Attributes.ATTACK_DAMAGE, config, "attackDamage", false);
-        applyAttribute(Attributes.ATTACK_KNOCKBACK, config, "attackKnockback", false);
-        applyAttribute(Attributes.KNOCKBACK_RESISTANCE, config, "knockbackResistance", false);
-        applyAttribute(Attributes.ARMOR, config, "armor", false);
-        applyAttribute(Attributes.ARMOR_TOUGHNESS, config, "armorToughness", false);
-    }
-
-    private void applyAttribute(Attribute attribute, MobConfig config, String key, boolean healToFull) {
-        Double value = config.properties().get(key);
-        if (value == null) {
-            return;
-        }
-        AttributeInstance instance = this.getAttribute(attribute);
-        if (instance == null) {
-            return;
-        }
-        instance.setBaseValue(value);
-        if (healToFull) {
-            this.setHealth(this.getMaxHealth());
-        }
     }
 
     /** See {@link GMMMonster#getCompanionPool()} — same contract, duplicated for the FlyingMob side. */

@@ -17,11 +17,13 @@
  */
 package mod.gottsch.forge.gmmtest;
 
+import mod.gottsch.forge.gmm.core.client.model.BlinkDogModel;
 import mod.gottsch.forge.gmm.core.client.model.CanineModel;
 import mod.gottsch.forge.gmm.core.client.model.GiantCentipedeModel;
 import mod.gottsch.forge.gmm.core.client.model.HellhoundModel;
 import mod.gottsch.forge.gmm.core.client.model.MageModel;
 import mod.gottsch.forge.gmm.core.client.model.MagicMissileModel;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.BlinkDogRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.BrownMageRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.DireWolfRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.GiantCentipedeRenderer;
@@ -48,6 +50,7 @@ public class GMMTestClient {
         event.registerLayerDefinition(GiantCentipedeModel.LAYER_LOCATION, GiantCentipedeModel::createBodyLayer);
         event.registerLayerDefinition(MageModel.LAYER_LOCATION, MageModel::createBodyLayer);
         event.registerLayerDefinition(MagicMissileModel.LAYER_LOCATION, MagicMissileModel::createBodyLayer);
+        event.registerLayerDefinition(BlinkDogModel.LAYER_LOCATION, BlinkDogModel::createBodyLayer);
     }
 
     @SubscribeEvent
@@ -58,5 +61,6 @@ public class GMMTestClient {
         event.registerEntityRenderer(GMMTest.GIANT_CENTIPEDE.get(), GiantCentipedeRenderer::new);
         event.registerEntityRenderer(GMMTest.BROWN_MAGE.get(), BrownMageRenderer::new);
         event.registerEntityRenderer(GMMTest.MAGIC_MISSILE.get(), MagicMissileRenderer::new);
+        event.registerEntityRenderer(GMMTest.BLINK_DOG.get(), BlinkDogRenderer::new);
     }
 }
