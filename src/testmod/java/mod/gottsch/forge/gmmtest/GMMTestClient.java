@@ -20,9 +20,13 @@ package mod.gottsch.forge.gmmtest;
 import mod.gottsch.forge.gmm.core.client.model.CanineModel;
 import mod.gottsch.forge.gmm.core.client.model.GiantCentipedeModel;
 import mod.gottsch.forge.gmm.core.client.model.HellhoundModel;
+import mod.gottsch.forge.gmm.core.client.model.MageModel;
+import mod.gottsch.forge.gmm.core.client.model.MagicMissileModel;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.BrownMageRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.DireWolfRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.GiantCentipedeRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.HellhoundRenderer;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.MagicMissileRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.WinterWolfRenderer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -42,6 +46,8 @@ public class GMMTestClient {
         event.registerLayerDefinition(CanineModel.LAYER_LOCATION, CanineModel::createBodyLayer);
         event.registerLayerDefinition(HellhoundModel.LAYER_LOCATION, HellhoundModel::createBodyLayer);
         event.registerLayerDefinition(GiantCentipedeModel.LAYER_LOCATION, GiantCentipedeModel::createBodyLayer);
+        event.registerLayerDefinition(MageModel.LAYER_LOCATION, MageModel::createBodyLayer);
+        event.registerLayerDefinition(MagicMissileModel.LAYER_LOCATION, MagicMissileModel::createBodyLayer);
     }
 
     @SubscribeEvent
@@ -50,5 +56,7 @@ public class GMMTestClient {
         event.registerEntityRenderer(GMMTest.HELLHOUND.get(), HellhoundRenderer::new);
         event.registerEntityRenderer(GMMTest.WINTER_WOLF.get(), WinterWolfRenderer::new);
         event.registerEntityRenderer(GMMTest.GIANT_CENTIPEDE.get(), GiantCentipedeRenderer::new);
+        event.registerEntityRenderer(GMMTest.BROWN_MAGE.get(), BrownMageRenderer::new);
+        event.registerEntityRenderer(GMMTest.MAGIC_MISSILE.get(), MagicMissileRenderer::new);
     }
 }

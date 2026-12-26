@@ -94,8 +94,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   trail. One health pool. Nothing is synced: each side builds the trail from its own copy of the head.
   Drawn by `SegmentedMobRenderer`, with a model that implements `ISegmentModel`.
 
-- **`gmmtest`**, a dev-only consumer in `src/testmod`, never in the jar. It registers the three canines
-  and the giant centipede with spawn eggs, and pack tags. `runTestClient` opens a client with it; `runTestGameTestServer` runs
+- 🧙 **Mage family** — `Mage` (`core.entity.monster.mage`), a shared base for robed casters, and its first
+  member. Holds its distance like the Orc Shaman, with a weak staff strike when cornered.
+  - **Brown Mage** — the apprentice. 16 HP, 2 staff damage, 0.25 speed, meant to know one spell.
+  - **Telegraph:** the staff rises and its head glows in the coming spell's color, with motes to match.
+  - **Broken concentration:** a melee hit during the charge breaks the spell and starts the cooldown.
+    Arrows and spells do not.
+  - Mobs in `gmm:mage/allies` are never targeted and are spared by its spells.
+  - `gmm:mob_config` keys: `spellChargeTime` (80), `spellCooldown` (40), `interruptible` (flag, true).
+  - Rig `MageModel` (64x128, layer `gmm:mage#main`, staff included), one texture per mage, and
+    `MageRenderer(context, texture)`. Placeholder textures from `art/make_mage_texture.py`.
+  - **Consumer contract:** entity type sized `Mage.WIDTH`/`HEIGHT`, `BrownMage.createAttributes()`,
+    `BrownMage.spellCaster` set in common setup, the mage in `gmm:mage/allies`, layer
+    `MageModel.LAYER_LOCATION`, renderer `BrownMageRenderer::new`.
+- **Magic Missile** — `MagicMissileSpell`: three darts that wait at the staff, leave 6 ticks apart in a fan
+  and curve toward the target. Cast with `MagicMissileSpell.cast(type, caster, target)`. Hitting a dart
+  knocks it away. Damage type `gmm:magic_missile_spell`, in `minecraft:bypasses_cooldown` so every dart
+  counts. Keys, under the projectile's id: `damage` (2, per dart), `darts` (3), `speed` (0.5), `turnRate`
+  (8 degrees a tick), `lifetime` (80). Needs layer `MagicMissileModel.LAYER_LOCATION` and
+  `MagicMissileRenderer::new`; no item.
+- `CastSpellGoal`: `telegraphed(rgb, launcher)` gives a spell its own mote color; `interrupt()` breaks a
+  charge; `ICastingMob` casters are told when a charge starts and ends. `ICastingMob` gains the default
+  methods `setCastColor` and `getCastingPoint`. The spell is now chosen as the charge begins, not as it
+  ends; existing casters look and behave as before.
+
+- **`gmmtest`**, a dev-only consumer in `src/testmod`, never in the jar. It registers the three canines,
+  the giant centipede and the Brown Mage with spawn eggs, and pack tags. `runTestClient` opens a client with it; `runTestGameTestServer` runs
   its headless tests (stats, packs, howl, both breaths; the centipede's body, climb and bite). `/gmmtest pack <wolf>` spawns one as a natural
   spawn, since eggs and `/summon` bring no companions.
 

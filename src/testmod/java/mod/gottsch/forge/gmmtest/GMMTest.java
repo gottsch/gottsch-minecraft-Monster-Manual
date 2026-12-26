@@ -22,7 +22,11 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import mod.gottsch.forge.gmm.core.entity.monster.canine.DireWolf;
 import mod.gottsch.forge.gmm.core.entity.monster.canine.Hellhound;
 import mod.gottsch.forge.gmm.core.entity.monster.canine.WinterWolf;
+import mod.gottsch.forge.gmm.core.entity.ai.goal.CastSpellGoal;
+import mod.gottsch.forge.gmm.core.entity.monster.mage.BrownMage;
 import mod.gottsch.forge.gmm.core.entity.monster.vermin.GiantCentipede;
+import mod.gottsch.forge.gmm.core.entity.projectile.MagicMissileSpell;
+import mod.gottsch.forge.gottschcore.random.WeightedCollection;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -47,6 +51,7 @@ import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -56,8 +61,8 @@ import java.util.List;
 
 /**
  * Dev-only consumer of gmm, so its mobs can be tried without another mod: {@code gradlew
- * runTestClient}. Never packaged into the gmm jar. Holds the canine family and the giant centipede;
- * add other mobs as they are needed.
+ * runTestClient}. Never packaged into the gmm jar. Holds the canine family, the giant centipede and the
+ * mages; add other mobs as they are needed.
  *
  * <p>A spawn egg gives a single wolf, because gmm only brings companions on a natural spawn.
  * {@code /gmmtest pack <wolf>} spawns one as if it were natural, pack and all.
@@ -84,20 +89,36 @@ public class GMMTest {
             () -> EntityType.Builder.of(GiantCentipede::new, MobCategory.MONSTER)
                     .sized(GiantCentipede.WIDTH, GiantCentipede.HEIGHT).clientTrackingRange(10).build("giant_centipede"));
 
+    public static final RegistryObject<EntityType<BrownMage>> BROWN_MAGE = ENTITIES.register("brown_mage",
+            () -> EntityType.Builder.of(BrownMage::new, MobCategory.MONSTER)
+                    .sized(BrownMage.WIDTH, BrownMage.HEIGHT).clientTrackingRange(10).build("brown_mage"));
+    public static final RegistryObject<EntityType<MagicMissileSpell>> MAGIC_MISSILE = ENTITIES.register("magic_missile",
+            () -> EntityType.Builder.of(MagicMissileSpell::new, MobCategory.MISC)
+                    .sized(0.3F, 0.3F).clientTrackingRange(8).updateInterval(2).build("magic_missile"));
+
     private static final List<RegistryObject<Item>> EGGS = List.of(
             ITEMS.register("dire_wolf_egg", () -> new ForgeSpawnEggItem(DIRE_WOLF, 0x6B5F50, 0xE8A81E, new Item.Properties())),
             ITEMS.register("hellhound_egg", () -> new ForgeSpawnEggItem(HELLHOUND, 0x1A1416, 0xB32D0F, new Item.Properties())),
             ITEMS.register("winter_wolf_egg", () -> new ForgeSpawnEggItem(WINTER_WOLF, 0xE4EEFA, 0x96E6FF, new Item.Properties())),
-            ITEMS.register("giant_centipede_egg", () -> new ForgeSpawnEggItem(GIANT_CENTIPEDE, 0x70261A, 0xD69E38, new Item.Properties())));
+            ITEMS.register("giant_centipede_egg", () -> new ForgeSpawnEggItem(GIANT_CENTIPEDE, 0x70261A, 0xD69E38, new Item.Properties())),
+            ITEMS.register("brown_mage_egg", () -> new ForgeSpawnEggItem(BROWN_MAGE, 0x704E30, MagicMissileSpell.COLOR, new Item.Properties())));
 
     public GMMTest() {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         ENTITIES.register(modEventBus);
         ITEMS.register(modEventBus);
+        modEventBus.addListener(GMMTest::onCommonSetup);
         modEventBus.addListener(GMMTest::onAttributes);
         modEventBus.addListener(GMMTest::onSpawnPlacements);
         modEventBus.addListener(GMMTest::onCreativeTab);
         MinecraftForge.EVENT_BUS.addListener(GMMTest::onRegisterCommands);
+    }
+
+    /** The spells each mage knows. */
+    private static void onCommonSetup(FMLCommonSetupEvent event) {
+        BrownMage.spellCaster = new WeightedCollection<>();
+        BrownMage.spellCaster.add(1, CastSpellGoal.telegraphed(MagicMissileSpell.COLOR,
+                (caster, target, x, y, z) -> MagicMissileSpell.cast(MAGIC_MISSILE.get(), caster, target)));
     }
 
     private static void onAttributes(EntityAttributeCreationEvent event) {
@@ -105,6 +126,7 @@ public class GMMTest {
         event.put(HELLHOUND.get(), Hellhound.createAttributes().build());
         event.put(WINTER_WOLF.get(), WinterWolf.createAttributes().build());
         event.put(GIANT_CENTIPEDE.get(), GiantCentipede.createAttributes().build());
+        event.put(BROWN_MAGE.get(), BrownMage.createAttributes().build());
     }
 
     /** Companions are placed by these rules; without them a pack mate could spawn inside a wall. */
@@ -113,6 +135,7 @@ public class GMMTest {
         placeOnGround(event, HELLHOUND.get());
         placeOnGround(event, WINTER_WOLF.get());
         placeOnGround(event, GIANT_CENTIPEDE.get());
+        placeOnGround(event, BROWN_MAGE.get());
     }
 
     private static <T extends Monster> void placeOnGround(SpawnPlacementRegisterEvent event, EntityType<T> type) {

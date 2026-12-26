@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Hellhound:** A black, fire-breathing pack hunter. Its breath sets you alight, but it can't turn once it starts, so step out of the way. Its feet leave small flames that burn for a few seconds.
 - **Winter Wolf:** A huge white wolf that breathes frost, slowing and freezing whoever it catches.
 - **Giant Centipede:** A four-block-long centipede whose body follows its head around corners and up walls. You can hit it anywhere along its length. Its bite poisons you, and if the poison wears you down to your last heart, the next bite paralyses you for a moment.
+- **Brown Mage:** A robed apprentice that keeps its distance and casts Magic Missile: three glowing darts that curve after you. Its staff rises and glows before each cast. Get behind cover, or land a melee hit while the staff is up to break the spell.
 
 The three canines spawn in packs, howl to call the rest of the pack, and bite harder when a pack mate is close to their target.
 

@@ -1,5 +1,8 @@
 package mod.gottsch.forge.gmm.core.entity.ai.goal;
 
+import mod.gottsch.forge.gmm.core.entity.monster.ICastingMob;
+import net.minecraft.core.particles.DustParticleOptions;
+import org.jetbrains.annotations.Nullable;
 import mod.gottsch.forge.gottschcore.random.WeightedCollection;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -30,6 +33,11 @@ import net.minecraft.world.phys.Vec3;
  * still defaults to {@code ParticleTypes.WITCH} / no cooldown, so every existing caster (Beholder,
  * Gazer, DeathTyrant, Spectator, Shadowlord, OrcShaman) is unaffected.
  *
+ * <p>
+ * A spell wrapped in {@link #telegraphed(int, SpellLauncher)} colors its own motes. A caster that
+ * implements {@link ICastingMob} is told when a charge starts and ends and in what color, and may
+ * supply the point the motes gather at. {@link #interrupt()} breaks a charge.
+ *
  * @author Mark Gottschling on 7/1/2026
  */
 public class CastSpellGoal extends Goal {
@@ -43,6 +51,26 @@ public class CastSpellGoal extends Goal {
     @FunctionalInterface
     public interface SpellLauncher {
         void cast(Mob caster, LivingEntity target, double x, double y, double z);
+
+        /** RGB of this spell's charge-up motes, or -1 to use the goal's own telegraph particle. */
+        default int chargeColor() {
+            return -1;
+        }
+    }
+
+    /** {@code launcher}, with charge-up motes in the given RGB so a player can read which spell is coming. */
+    public static SpellLauncher telegraphed(int rgb, SpellLauncher launcher) {
+        return new SpellLauncher() {
+            @Override
+            public void cast(Mob caster, LivingEntity target, double x, double y, double z) {
+                launcher.cast(caster, target, x, y, z);
+            }
+
+            @Override
+            public int chargeColor() {
+                return rgb;
+            }
+        };
     }
 
     private final Mob mob;
@@ -54,6 +82,9 @@ public class CastSpellGoal extends Goal {
     private final int cooldownTime;
     private final ParticleOptions particle;
     private int chargeTimeCount;
+    /** The spell being charged, chosen as the charge begins so the telegraph can show which it is. */
+    @Nullable
+    private SpellLauncher charging;
     /**
      * Game-time (see {@code Level#getGameTime()}) at which the cooldown from the last cast expires.
      * A timestamp rather than a decrementing counter, since this goal isn't guaranteed to keep ticking
@@ -114,6 +145,33 @@ public class CastSpellGoal extends Goal {
     @Override
     public void start() {
         this.chargeTimeCount = 0;
+        this.charging = null;
+    }
+
+    @Override
+    public void stop() {
+        endCharge();
+    }
+
+    private void endCharge() {
+        this.chargeTimeCount = 0;
+        this.charging = null;
+        if (this.mob instanceof ICastingMob caster) {
+            caster.setCasting(false);
+        }
+    }
+
+    /**
+     * Break the spell being charged and start the cooldown, for a caster whose concentration can be
+     * broken. Nothing calls this by default. Returns false when there was no charge to break.
+     */
+    public boolean interrupt() {
+        if (this.charging == null) {
+            return false;
+        }
+        endCharge();
+        this.cooldownUntilTime = this.mob.level().getGameTime() + this.cooldownTime;
+        return true;
     }
 
     @Override
@@ -126,6 +184,13 @@ public class CastSpellGoal extends Goal {
         LivingEntity target = this.mob.getTarget();
         if (target != null) {
             if (target.distanceToSqr(this.mob) < 4096.0D && this.mob.hasLineOfSight(target)) {
+                if (this.charging == null) {
+                    this.charging = this.spells.next();
+                    if (this.mob instanceof ICastingMob caster) {
+                        caster.setCastColor(this.charging.chargeColor());
+                        caster.setCasting(true);
+                    }
+                }
                 ++this.chargeTimeCount;
 
                 // charge-up telegraph: a few motes around the caster every few ticks, same idiom as
@@ -133,9 +198,17 @@ public class CastSpellGoal extends Goal {
                 // for free rather than each spell/goal re-adding its own. A null particle turns this
                 // off entirely -- for a consumer (e.g. Bodak) that already has its own dedicated
                 // charge telegraph and doesn't want a second, unrelated one layered on top.
-                if (this.particle != null && this.chargeTimeCount % 5 == 0 && mob.level() instanceof ServerLevel serverLevel) {
-                    serverLevel.sendParticles(this.particle, mob.getX(), mob.getY() + mob.getBbHeight() * 0.7D, mob.getZ(),
-                            3, mob.getBbWidth() * 0.3D, 0.2D, mob.getBbWidth() * 0.3D, 0.01D);
+                int color = this.charging.chargeColor();
+                ParticleOptions motes = color < 0 ? this.particle
+                        : new DustParticleOptions(Vec3.fromRGB24(color).toVector3f(), 1.0F);
+                if (motes != null && this.chargeTimeCount % 5 == 0 && mob.level() instanceof ServerLevel serverLevel) {
+                    Vec3 focus = this.mob instanceof ICastingMob caster ? caster.getCastingPoint() : null;
+                    if (focus != null) {
+                        serverLevel.sendParticles(motes, focus.x, focus.y, focus.z, 4, 0.15D, 0.15D, 0.15D, 0.01D);
+                    } else {
+                        serverLevel.sendParticles(motes, mob.getX(), mob.getY() + mob.getBbHeight() * 0.7D, mob.getZ(),
+                                3, mob.getBbWidth() * 0.3D, 0.2D, mob.getBbWidth() * 0.3D, 0.01D);
+                    }
                 }
 
                 if (this.chargeTimeCount >= chargeTime) {
@@ -144,16 +217,16 @@ public class CastSpellGoal extends Goal {
                     double y = this.mob.getY(0.5D);
                     double z = this.mob.getZ() + view.z * 2.0D;
 
-                    SpellLauncher spell = this.spells.next();
+                    SpellLauncher spell = this.charging;
+                    endCharge();
                     spell.cast(this.mob, target, x, y, z);
-                    this.chargeTimeCount = 0;
                     if (this.cooldownTime > 0) {
                         this.cooldownUntilTime = this.mob.level().getGameTime() + this.cooldownTime;
                     }
                     this.mob.playSound(SoundEvents.SPLASH_POTION_THROW, 0.5F, 0.4F / (mob.getRandom().nextFloat() * 0.4F + 0.8F));
                 }
-            } else if (this.chargeTimeCount > 0) {
-                --this.chargeTimeCount;
+            } else if (this.chargeTimeCount > 0 && --this.chargeTimeCount == 0) {
+                endCharge();
             }
         }
     }

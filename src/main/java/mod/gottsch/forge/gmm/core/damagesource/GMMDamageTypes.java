@@ -40,6 +40,8 @@ public class GMMDamageTypes {
     public static final ResourceKey<DamageType> DISINTEGRATE_SPELL = register("disintegrate_spell");
     public static final ResourceKey<DamageType> FIREWALL_SPELL = register("firewall_spell");
     public static final ResourceKey<DamageType> SPIKE_GROWTH_SPELL = register("spike_growth_spell");
+    // in minecraft:bypasses_cooldown, so every dart of a volley counts
+    public static final ResourceKey<DamageType> MAGIC_MISSILE_SPELL = register("magic_missile_spell");
     // Bodak's Death Gaze (see core.entity.monster.zombie.Bodak) -- not a spell projectile, but shares
     // this same data-driven damage-type mechanism.
     public static final ResourceKey<DamageType> DEATH_GAZE = register("death_gaze");

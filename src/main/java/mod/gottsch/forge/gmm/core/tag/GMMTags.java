@@ -170,6 +170,10 @@ public class GMMTags {
         public static final TagKey<EntityType<?>> WINTER_WOLF_PACK = mod(GMM.MOD_ID, "winter_wolf/pack");
         public static final TagKey<EntityType<?>> WINTER_WOLF_COMPANIONS = mod(GMM.MOD_ID, "winter_wolf/companions");
 
+        // Who a mage counts as a friend: never its target, and spared by its spells. gmm ships it
+        // empty, since the entity types are the consumer's; put the mages themselves in it at least.
+        public static final TagKey<EntityType<?>> MAGE_ALLIES = mod(GMM.MOD_ID, "mage/allies");
+
         // --- category tags -----------------------------------------------------------------------
         // Cross-cutting, not scoped to one mob -- a `gmm:category/*` tag every consumer of "who counts
         // as X" logic can share, instead of every mob re-enumerating its own roster (the every-tag-is-
