@@ -39,7 +39,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * One dart of a Magic Missile. The darts gather at the caster's staff, leave one after another in a
+ * One dart of a Magic Missile. The darts gather at the caster's hand, leave one after another in a
  * fan, and curve toward the target. They turn slowly, so cover beats them where a sidestep does not.
  * Hitting a dart knocks it away for good, as with any {@link GMMHurtingProjectile}.
  * <p>
@@ -101,7 +101,7 @@ public class MagicMissileSpell extends GMMHurtingProjectile {
     public void clientSideTick() {
         int delay = this.entityData.get(DATA_DELAY);
         if (this.tickCount < delay) {
-            waitAtStaff();
+            waitAtHand();
             return;
         }
         if (!this.level().isClientSide) {
@@ -117,8 +117,8 @@ public class MagicMissileSpell extends GMMHurtingProjectile {
         super.clientSideTick();
     }
 
-    /** Hang beside the staff until this dart's turn. A caster who dies first takes its darts along. */
-    private void waitAtStaff() {
+    /** Hang about the casting hand until this dart's turn. A caster who dies first takes its darts along. */
+    private void waitAtHand() {
         if (!(this.getOwner() instanceof LivingEntity caster)) {
             return;
         }
@@ -147,7 +147,7 @@ public class MagicMissileSpell extends GMMHurtingProjectile {
         MobConfig config = MobConfigHelper.get(this);
         Vec3 heading = this.getDeltaMovement();
         if (heading.lengthSqr() < 1.0E-6D) {
-            // just leaving the staff: the launch aim is in the power fields, which also reach the client
+            // just leaving the hand: the launch aim is in the power fields, which also reach the client
             Vec3 aim = new Vec3(this.xPower, this.yPower, this.zPower).normalize();
             heading = aim.yRot(-this.entityData.get(DATA_FAN) * Mth.DEG_TO_RAD).add(0.0D, LOFT, 0.0D);
         }

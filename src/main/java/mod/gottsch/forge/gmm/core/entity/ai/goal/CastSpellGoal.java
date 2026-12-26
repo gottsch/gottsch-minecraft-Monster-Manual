@@ -13,6 +13,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.function.BooleanSupplier;
+
 /**
  * A reusable "charge up, then cast" spell goal for any {@link Mob}. The goal handles the
  * range/line-of-sight check and the charge-up timer; the consumer supplies a {@link SpellLauncher}
@@ -91,6 +93,10 @@ public class CastSpellGoal extends Goal {
      * while it's not the selected/running goal (canUse() is what needs to see the cooldown, not tick()).
      */
     private long cooldownUntilTime;
+    /** A spell outside the weighted pool, cast in its place whenever {@link #firstReady} allows. */
+    @Nullable
+    private SpellLauncher first;
+    private BooleanSupplier firstReady = () -> false;
 
     public CastSpellGoal(Mob caster, WeightedCollection<Integer, SpellLauncher> spells) {
         this(caster, DEFAULT_CHARGE_TIME, spells);
@@ -128,6 +134,13 @@ public class CastSpellGoal extends Goal {
                           SpellLauncher singleSpell) {
         this(caster, chargeTime, meleeDistance, cooldownTime, particle,
                 new WeightedCollection<Integer, SpellLauncher>().add(1, singleSpell));
+    }
+
+    /** Cast {@code spell} ahead of the pool whenever {@code ready} says so, as a charge begins. */
+    public CastSpellGoal castFirst(SpellLauncher spell, BooleanSupplier ready) {
+        this.first = spell;
+        this.firstReady = ready;
+        return this;
     }
 
     @Override
@@ -185,7 +198,7 @@ public class CastSpellGoal extends Goal {
         if (target != null) {
             if (target.distanceToSqr(this.mob) < 4096.0D && this.mob.hasLineOfSight(target)) {
                 if (this.charging == null) {
-                    this.charging = this.spells.next();
+                    this.charging = this.first != null && this.firstReady.getAsBoolean() ? this.first : this.spells.next();
                     if (this.mob instanceof ICastingMob caster) {
                         caster.setCastColor(this.charging.chargeColor());
                         caster.setCasting(true);

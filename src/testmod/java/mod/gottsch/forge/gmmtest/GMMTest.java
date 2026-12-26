@@ -25,6 +25,7 @@ import mod.gottsch.forge.gmm.core.entity.monster.canine.WinterWolf;
 import mod.gottsch.forge.gmm.core.entity.ai.goal.CastSpellGoal;
 import mod.gottsch.forge.gmm.core.entity.animal.BlinkDog;
 import mod.gottsch.forge.gmm.core.entity.monster.mage.BrownMage;
+import mod.gottsch.forge.gmm.core.entity.monster.mephit.MudMephit;
 import mod.gottsch.forge.gmm.core.entity.monster.vermin.GiantCentipede;
 import mod.gottsch.forge.gmm.core.entity.projectile.MagicMissileSpell;
 import mod.gottsch.forge.gottschcore.random.WeightedCollection;
@@ -94,6 +95,9 @@ public class GMMTest {
     public static final RegistryObject<EntityType<BrownMage>> BROWN_MAGE = ENTITIES.register("brown_mage",
             () -> EntityType.Builder.of(BrownMage::new, MobCategory.MONSTER)
                     .sized(BrownMage.WIDTH, BrownMage.HEIGHT).clientTrackingRange(10).build("brown_mage"));
+    public static final RegistryObject<EntityType<MudMephit>> MUD_MEPHIT = ENTITIES.register("mud_mephit",
+            () -> EntityType.Builder.of(MudMephit::new, MobCategory.MONSTER)
+                    .sized(MudMephit.WIDTH, MudMephit.HEIGHT).clientTrackingRange(10).build("mud_mephit"));
     public static final RegistryObject<EntityType<BlinkDog>> BLINK_DOG = ENTITIES.register("blink_dog",
             () -> EntityType.Builder.<BlinkDog>of(BlinkDog::new, MobCategory.CREATURE)
                     .sized(BlinkDog.WIDTH, BlinkDog.HEIGHT).clientTrackingRange(10).build("blink_dog"));
@@ -106,6 +110,7 @@ public class GMMTest {
             ITEMS.register("hellhound_egg", () -> new ForgeSpawnEggItem(HELLHOUND, 0x1A1416, 0xB32D0F, new Item.Properties())),
             ITEMS.register("winter_wolf_egg", () -> new ForgeSpawnEggItem(WINTER_WOLF, 0xE4EEFA, 0x96E6FF, new Item.Properties())),
             ITEMS.register("giant_centipede_egg", () -> new ForgeSpawnEggItem(GIANT_CENTIPEDE, 0x70261A, 0xD69E38, new Item.Properties())),
+            ITEMS.register("mud_mephit_egg", () -> new ForgeSpawnEggItem(MUD_MEPHIT, 0x70523A, 0xFFD65A, new Item.Properties())),
             ITEMS.register("brown_mage_egg", () -> new ForgeSpawnEggItem(BROWN_MAGE, 0x704E30, MagicMissileSpell.COLOR, new Item.Properties())),
             ITEMS.register("blink_dog_egg", () -> new ForgeSpawnEggItem(BLINK_DOG, 0xC0945B, BlinkDog.COLOR, new Item.Properties())));
 
@@ -122,6 +127,8 @@ public class GMMTest {
 
     /** The spells each mage knows. */
     private static void onCommonSetup(FMLCommonSetupEvent event) {
+        BrownMage.summonMobs = new WeightedCollection<>();
+        BrownMage.summonMobs.add(1.0D, MUD_MEPHIT.get());
         BrownMage.spellCaster = new WeightedCollection<>();
         BrownMage.spellCaster.add(1, CastSpellGoal.telegraphed(MagicMissileSpell.COLOR,
                 (caster, target, x, y, z) -> MagicMissileSpell.cast(MAGIC_MISSILE.get(), caster, target)));
@@ -133,6 +140,7 @@ public class GMMTest {
         event.put(WINTER_WOLF.get(), WinterWolf.createAttributes().build());
         event.put(GIANT_CENTIPEDE.get(), GiantCentipede.createAttributes().build());
         event.put(BROWN_MAGE.get(), BrownMage.createAttributes().build());
+        event.put(MUD_MEPHIT.get(), MudMephit.createAttributes().build());
         event.put(BLINK_DOG.get(), BlinkDog.createAttributes().build());
     }
 
@@ -143,6 +151,7 @@ public class GMMTest {
         placeOnGround(event, WINTER_WOLF.get());
         placeOnGround(event, GIANT_CENTIPEDE.get());
         placeOnGround(event, BROWN_MAGE.get());
+        placeOnGround(event, MUD_MEPHIT.get());
         event.register(BLINK_DOG.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 Animal::checkAnimalSpawnRules, SpawnPlacementRegisterEvent.Operation.REPLACE);
     }

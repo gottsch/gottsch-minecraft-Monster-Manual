@@ -43,13 +43,21 @@ public interface IBreathingMob {
     /** The particle streamed along the cone. */
     ParticleOptions getBreathParticle();
 
+    /** How much faster than flame the particle is thrown, for one that falls or drags. Looks only. */
+    default double getBreathParticleSpeed() {
+        return 1.0D;
+    }
+
     /** Played once as the breath starts. */
     SoundEvent getBreathSound();
 
     /** The damage type each victim is hurt with (see {@code GMMDamageTypes}). */
     ResourceKey<DamageType> getBreathDamageType();
 
-    /** Called once per victim per breath, after the breath damage landed. */
+    /**
+     * Called once per victim per breath, after the breath damage landed. A breath that does no
+     * damage calls it for everyone caught who is not behind a shield.
+     */
     void onBreathHit(LivingEntity target);
 
     /** Whoever this returns true for is never caught in the breath (pack mates, the owner). */

@@ -19,7 +19,9 @@ package mod.gottsch.forge.gmm.core.entity.monster.mage;
 
 import mod.gottsch.forge.gmm.core.entity.ai.goal.CastSpellGoal;
 import mod.gottsch.forge.gottschcore.random.WeightedCollection;
+import mod.gottsch.forge.gmm.core.entity.monster.mephit.MudMephit;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
@@ -27,13 +29,16 @@ import net.minecraft.world.level.Level;
 
 /**
  * The apprentice, first of the mage family: frail, slow to cast, and meant to know a single spell
- * (Magic Missile). It teaches the player to watch the staff and to break the spell.
+ * (Magic Missile). It teaches the player to watch the hand and to break the spell.
  *
  * @author Mark Gottschling on 12/26/2026
  */
 public class BrownMage extends Mage {
     /** Consumer-supplied spells. Set before any Brown Mage is created (e.g. in common setup). */
     public static WeightedCollection<Integer, CastSpellGoal.SpellLauncher> spellCaster;
+
+    /** Consumer-supplied creatures it summons, meant to be a Mud Mephit. Set with {@link #spellCaster}. */
+    public static WeightedCollection<Double, EntityType<? extends Mob>> summonMobs;
 
     public BrownMage(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);
@@ -42,6 +47,16 @@ public class BrownMage extends Mage {
     @Override
     protected WeightedCollection<Integer, CastSpellGoal.SpellLauncher> getSpells() {
         return spellCaster;
+    }
+
+    @Override
+    protected WeightedCollection<Double, EntityType<? extends Mob>> getSummonMobs() {
+        return summonMobs;
+    }
+
+    @Override
+    protected int getSummonColor() {
+        return MudMephit.COLOR;
     }
 
     @Override

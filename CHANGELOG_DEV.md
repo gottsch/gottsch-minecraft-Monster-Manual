@@ -113,19 +113,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `MobConfigHelper.applyAttributes(mob, config)` replaces the identical private copies in `GMMMonster` and
   `GMMFlyingMonster`. No change in behaviour.
 - 🧙 **Mage family** — `Mage` (`core.entity.monster.mage`), a shared base for robed casters, and its first
-  member. Holds its distance like the Orc Shaman, with a weak staff strike when cornered.
-  - **Brown Mage** — the apprentice. 16 HP, 2 staff damage, 0.25 speed, meant to know one spell.
-  - **Telegraph:** the staff rises and its head glows in the coming spell's color, with motes to match.
+  member. Holds its distance like the Orc Shaman, with a weak strike when cornered.
+  - **Brown Mage** — the apprentice. 16 HP, 2 damage, 0.25 speed, meant to know one spell.
+  - **Telegraph:** it turns its right shoulder forward and points at its target; that hand glows in the
+    coming spell's color, with motes to match. The arm stays out for 16 ticks after the cast.
   - **Broken concentration:** a melee hit during the charge breaks the spell and starts the cooldown.
     Arrows and spells do not.
   - Mobs in `gmm:mage/allies` are never targeted and are spared by its spells.
   - `gmm:mob_config` keys: `spellChargeTime` (80), `spellCooldown` (40), `interruptible` (flag, true).
-  - Rig `MageModel` (64x128, layer `gmm:mage#main`, staff included), one texture per mage, and
+  - **Summoning:** a mage with `getSummonMobs()` casts it first in a fight, then again `summonCooldown`
+    (2400 ticks) after the creature is gone. One at a time, breakable like any spell, and unsummoned
+    when the mage dies. Keys: `summon` (flag, true), `summonCooldown`; `summonLifespan` (3600) on the
+    creature. `delaySummon(ticks)` holds it off.
+  - Rig `MageModel` (64x128, layer `gmm:mage#main`, empty-handed), one texture per mage, and
     `MageRenderer(context, texture)`. Placeholder textures from `art/make_mage_texture.py`.
   - **Consumer contract:** entity type sized `Mage.WIDTH`/`HEIGHT`, `BrownMage.createAttributes()`,
-    `BrownMage.spellCaster` set in common setup, the mage in `gmm:mage/allies`, layer
+    `BrownMage.spellCaster` and
+    `BrownMage.summonMobs` (optional) set in common setup, the mage in `gmm:mage/allies`, layer
     `MageModel.LAYER_LOCATION`, renderer `BrownMageRenderer::new`.
-- **Magic Missile** — `MagicMissileSpell`: three darts that wait at the staff, leave 6 ticks apart in a fan
+- 🟤 **Mephit family** — `Mephit` (`core.entity.monster.mephit`), a shared base for D&D's small elemental
+  imps: flies by pathfinding, claws, breathes, bursts on death, immune to poison. Wild or summoned.
+  - **Mud Mephit** — 12 HP, 2 claw damage, 0.12 speed, 0.5 x 0.9. Breath: 4 blocks, no damage,
+    Slowness III for 3 s; a raised shield stops it. Burst: Slowness II for 2 s within 2 blocks.
+  - `gmm:mob_config` keys: the breath keys, `breathSlowTicks` (60), `breathSlowAmplifier` (2), `burst`
+    (flag, true), `burstRadius` (2.0), `burstSlowTicks` (40), `burstSlowAmplifier` (1). `movementSpeed`
+    sets its flying speed too.
+  - **Consumer contract:** entity type sized `Mephit.WIDTH`/`HEIGHT`, `MudMephit.createAttributes()`,
+    layer `MephitModel.LAYER_LOCATION`, renderer `MudMephitRenderer::new`, and mages and mephits in both
+    `gmm:mephit/allies` and `gmm:mage/allies`, or they fight each other.
+- `CastSpellGoal.castFirst(spell, ready)` — a spell cast ahead of the weighted pool when a condition holds.
+- `BreathAttackGoal` supports a breath with 0 damage: `onBreathHit` still runs, unless a shield blocks it.
+  `IBreathingMob.getBreathParticleSpeed()` throws heavier particles harder. New damage type `gmm:mud_breath`.
+- **Magic Missile** — `MagicMissileSpell`: three darts that wait at the caster's hand, leave 6 ticks apart in a fan
   and curve toward the target. Cast with `MagicMissileSpell.cast(type, caster, target)`. Hitting a dart
   knocks it away. Damage type `gmm:magic_missile_spell`, in `minecraft:bypasses_cooldown` so every dart
   counts. Keys, under the projectile's id: `damage` (2, per dart), `darts` (3), `speed` (0.5), `turnRate`
@@ -137,7 +156,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ends; existing casters look and behave as before.
 
 - **`gmmtest`**, a dev-only consumer in `src/testmod`, never in the jar. It registers the three canines,
-  the giant centipede, the Brown Mage and the Blink Dog with spawn eggs, and pack tags. `runTestClient` opens a client with it; `runTestGameTestServer` runs
+  the giant centipede, the Brown Mage, the Mud Mephit and the Blink Dog with spawn eggs, and pack tags. `runTestClient` opens a client with it; `runTestGameTestServer` runs
   its headless tests (stats, packs, howl, both breaths; the centipede's body, climb and bite). `/gmmtest pack <wolf>` spawns one as a natural
   spawn, since eggs and `/summon` bring no companions.
 

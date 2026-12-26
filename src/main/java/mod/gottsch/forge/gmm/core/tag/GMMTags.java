@@ -178,6 +178,10 @@ public class GMMTags {
         // empty, since the entity types are the consumer's; put the mages themselves in it at least.
         public static final TagKey<EntityType<?>> MAGE_ALLIES = mod(GMM.MOD_ID, "mage/allies");
 
+        // Who a mephit spares: never its target, and untouched by its breath and burst. Its summoner
+        // always is. gmm ships it empty; put the mephits themselves in it, and the mages.
+        public static final TagKey<EntityType<?>> MEPHIT_ALLIES = mod(GMM.MOD_ID, "mephit/allies");
+
         // --- category tags -----------------------------------------------------------------------
         // Cross-cutting, not scoped to one mob -- a `gmm:category/*` tag every consumer of "who counts
         // as X" logic can share, instead of every mob re-enumerating its own roster (the every-tag-is-

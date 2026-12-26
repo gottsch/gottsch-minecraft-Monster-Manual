@@ -23,12 +23,14 @@ import mod.gottsch.forge.gmm.core.client.model.GiantCentipedeModel;
 import mod.gottsch.forge.gmm.core.client.model.HellhoundModel;
 import mod.gottsch.forge.gmm.core.client.model.MageModel;
 import mod.gottsch.forge.gmm.core.client.model.MagicMissileModel;
+import mod.gottsch.forge.gmm.core.client.model.MephitModel;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.BlinkDogRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.BrownMageRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.DireWolfRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.GiantCentipedeRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.HellhoundRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.MagicMissileRenderer;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.MudMephitRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.WinterWolfRenderer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -50,6 +52,7 @@ public class GMMTestClient {
         event.registerLayerDefinition(GiantCentipedeModel.LAYER_LOCATION, GiantCentipedeModel::createBodyLayer);
         event.registerLayerDefinition(MageModel.LAYER_LOCATION, MageModel::createBodyLayer);
         event.registerLayerDefinition(MagicMissileModel.LAYER_LOCATION, MagicMissileModel::createBodyLayer);
+        event.registerLayerDefinition(MephitModel.LAYER_LOCATION, MephitModel::createBodyLayer);
         event.registerLayerDefinition(BlinkDogModel.LAYER_LOCATION, BlinkDogModel::createBodyLayer);
     }
 
@@ -61,6 +64,7 @@ public class GMMTestClient {
         event.registerEntityRenderer(GMMTest.GIANT_CENTIPEDE.get(), GiantCentipedeRenderer::new);
         event.registerEntityRenderer(GMMTest.BROWN_MAGE.get(), BrownMageRenderer::new);
         event.registerEntityRenderer(GMMTest.MAGIC_MISSILE.get(), MagicMissileRenderer::new);
+        event.registerEntityRenderer(GMMTest.MUD_MEPHIT.get(), MudMephitRenderer::new);
         event.registerEntityRenderer(GMMTest.BLINK_DOG.get(), BlinkDogRenderer::new);
     }
 }

@@ -50,7 +50,7 @@ public class MageGameTests {
     public static void brownMageStats(GameTestHelper helper) {
         BrownMage mage = helper.spawnWithNoFreeWill(GMMTest.BROWN_MAGE.get(), MAGE);
         helper.assertTrue(mage.getMaxHealth() == 16.0F, "max health is " + mage.getMaxHealth());
-        helper.assertTrue(mage.getAttributeValue(Attributes.ATTACK_DAMAGE) == 2.0D, "wrong staff damage");
+        helper.assertTrue(mage.getAttributeValue(Attributes.ATTACK_DAMAGE) == 2.0D, "wrong strike damage");
         helper.succeed();
     }
 
@@ -134,6 +134,7 @@ public class MageGameTests {
             helper.setBlock(new BlockPos(MAGE.getX(), y, MAGE.getZ() + 1), Blocks.STONE);
         }
         BrownMage mage = helper.spawn(GMMTest.BROWN_MAGE.get(), MAGE);
+        mage.delaySummon(10000);     // these tests are about the spell
         mage.setTarget(target);
         return mage;
     }

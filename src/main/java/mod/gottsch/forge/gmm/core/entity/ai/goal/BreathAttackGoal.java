@@ -211,7 +211,7 @@ public class BreathAttackGoal<T extends Mob & IBreathingMob> extends Goal {
     private void spawnParticles(ServerLevel level, Vec3 mouth) {
         RandomSource random = this.mob.getRandom();
         double spread = Math.tan(Math.acos(this.cosAngle)) * PARTICLE_SCATTER;
-        double speed = this.range / PARTICLE_CARRY;
+        double speed = this.range / PARTICLE_CARRY * this.mob.getBreathParticleSpeed();
         for (int i = 0; i < PARTICLES_PER_TICK; i++) {
             Vec3 dir = this.aim.add(random.nextGaussian() * spread, random.nextGaussian() * spread * 0.5D,
                     random.nextGaussian() * spread).normalize();
@@ -238,7 +238,9 @@ public class BreathAttackGoal<T extends Mob & IBreathingMob> extends Goal {
             }
             this.caught.add(victim.getUUID());
             DamageSource source = GMMDamageTypes.source(level, this.mob.getBreathDamageType(), this.mob, this.mob);
-            if (victim.hurt(source, this.damage)) {
+            // hurting a player for 0 reports a miss, so a harmless breath has to ask about the shield itself
+            boolean landed = this.damage > 0.0F ? victim.hurt(source, this.damage) : !victim.isDamageSourceBlocked(source);
+            if (landed) {
                 this.mob.onBreathHit(victim);
             }
         }

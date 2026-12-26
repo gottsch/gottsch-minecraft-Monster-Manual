@@ -31,8 +31,8 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Renders any mage with the shared rig and its own robe texture. While a spell charges, the staff's
- * head glows in that spell's color.
+ * Renders any mage with the shared rig and its own robe texture. While a spell charges, its
+ * casting hand glows in that spell's color.
  *
  * @author Mark Gottschling on 12/26/2026
  */
@@ -45,7 +45,7 @@ public class MageRenderer<T extends Mage> extends MobRenderer<T, MageModel<T>> {
     public MageRenderer(EntityRendererProvider.Context context, ResourceLocation texture) {
         super(context, new MageModel<>(context.bakeLayer(MageModel.LAYER_LOCATION)), 0.5F);
         this.texture = texture;
-        this.addLayer(new StaffGlowLayer<>(this));
+        this.addLayer(new HandGlowLayer<>(this));
     }
 
     @Override
@@ -58,22 +58,23 @@ public class MageRenderer<T extends Mage> extends MobRenderer<T, MageModel<T>> {
         return this.texture;
     }
 
-    private static class StaffGlowLayer<T extends Mage> extends RenderLayer<T, MageModel<T>> {
-        private static final RenderType GLOW = RenderType.eyes(new ResourceLocation(GMM.MOD_ID, "textures/entity/layer/mage_staff_glow.png"));
+    private static class HandGlowLayer<T extends Mage> extends RenderLayer<T, MageModel<T>> {
+        private static final RenderType GLOW = RenderType.eyes(new ResourceLocation(GMM.MOD_ID, "textures/entity/layer/mage_hand_glow.png"));
 
-        StaffGlowLayer(MageRenderer<T> renderer) {
+        HandGlowLayer(MageRenderer<T> renderer) {
             super(renderer);
         }
 
         @Override
         public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight, T mage, float limbSwing,
                            float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
-            float glow = mage.getStaffRaise(partialTick);
+            float glow = mage.getCastPose(partialTick);
             if (glow <= 0.0F || mage.isInvisible()) {
                 return;
             }
             int color = mage.getCastColor();
-            this.getParentModel().renderToBuffer(poseStack, buffer.getBuffer(GLOW), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+            // the two arms share a texture, so draw only the one that casts
+            this.getParentModel().rightArm.render(poseStack, buffer.getBuffer(GLOW), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
                     (color >> 16 & 255) / 255.0F * glow, (color >> 8 & 255) / 255.0F * glow, (color & 255) / 255.0F * glow, 1.0F);
         }
     }

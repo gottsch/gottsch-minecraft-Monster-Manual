@@ -59,6 +59,8 @@ public class GMMDamageTypes {
     // minecraft:is_freezing (blazes, striders and magma cubes take extra).
     public static final ResourceKey<DamageType> FIRE_BREATH = register("fire_breath");
     public static final ResourceKey<DamageType> FROST_BREATH = register("frost_breath");
+    // the Mud Mephit's, harmless unless mob_config gives it damage
+    public static final ResourceKey<DamageType> MUD_BREATH = register("mud_breath");
 
     private static ResourceKey<DamageType> register(String name) {
         return ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(GMM.MOD_ID, name));
