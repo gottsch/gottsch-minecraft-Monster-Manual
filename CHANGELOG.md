@@ -11,8 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Dire Wolf:** A wolf the size of a pony that hunts in packs. Its bite can knock you down and hold you in place for a moment.
 - **Hellhound:** A black, fire-breathing pack hunter. Its breath sets you alight, but it can't turn once it starts, so step out of the way. Its feet leave small flames that burn for a few seconds.
 - **Winter Wolf:** A huge white wolf that breathes frost, slowing and freezing whoever it catches.
+- **Giant Centipede:** A four-block-long centipede whose body follows its head around corners and up walls. You can hit it anywhere along its length. Its bite poisons you, and if the poison wears you down to your last heart, the next bite paralyses you for a moment.
 
-All three spawn in packs, howl to call the rest of the pack, and bite harder when a pack mate is close to their target.
+The three canines spawn in packs, howl to call the rest of the pack, and bite harder when a pack mate is close to their target.
 
 ## [1.1.2] - 2026-12-17
 

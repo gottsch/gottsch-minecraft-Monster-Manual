@@ -18,7 +18,9 @@
 package mod.gottsch.forge.gmmtest;
 
 import mod.gottsch.forge.gmm.core.client.model.CanineModel;
+import mod.gottsch.forge.gmm.core.client.model.GiantCentipedeModel;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.DireWolfRenderer;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.GiantCentipedeRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.HellhoundRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.WinterWolfRenderer;
 import net.minecraftforge.api.distmarker.Dist;
@@ -27,7 +29,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Client wiring for the test mod: the canine rig and its renderers.
+ * Client wiring for the test mod: the model layers and renderers of its mobs.
  *
  * @author Mark Gottschling on 12/25/2026
  */
@@ -37,6 +39,7 @@ public class GMMTestClient {
     @SubscribeEvent
     public static void onRegisterLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(CanineModel.LAYER_LOCATION, CanineModel::createBodyLayer);
+        event.registerLayerDefinition(GiantCentipedeModel.LAYER_LOCATION, GiantCentipedeModel::createBodyLayer);
     }
 
     @SubscribeEvent
@@ -44,5 +47,6 @@ public class GMMTestClient {
         event.registerEntityRenderer(GMMTest.DIRE_WOLF.get(), DireWolfRenderer::new);
         event.registerEntityRenderer(GMMTest.HELLHOUND.get(), HellhoundRenderer::new);
         event.registerEntityRenderer(GMMTest.WINTER_WOLF.get(), WinterWolfRenderer::new);
+        event.registerEntityRenderer(GMMTest.GIANT_CENTIPEDE.get(), GiantCentipedeRenderer::new);
     }
 }

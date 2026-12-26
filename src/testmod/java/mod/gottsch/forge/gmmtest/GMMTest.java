@@ -22,6 +22,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import mod.gottsch.forge.gmm.core.entity.monster.canine.DireWolf;
 import mod.gottsch.forge.gmm.core.entity.monster.canine.Hellhound;
 import mod.gottsch.forge.gmm.core.entity.monster.canine.WinterWolf;
+import mod.gottsch.forge.gmm.core.entity.monster.vermin.GiantCentipede;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -55,8 +56,8 @@ import java.util.List;
 
 /**
  * Dev-only consumer of gmm, so its mobs can be tried without another mod: {@code gradlew
- * runTestClient}. Never packaged into the gmm jar. Holds the canine family for now; add other mobs
- * as they are needed.
+ * runTestClient}. Never packaged into the gmm jar. Holds the canine family and the giant centipede;
+ * add other mobs as they are needed.
  *
  * <p>A spawn egg gives a single wolf, because gmm only brings companions on a natural spawn.
  * {@code /gmmtest pack <wolf>} spawns one as if it were natural, pack and all.
@@ -79,11 +80,15 @@ public class GMMTest {
     public static final RegistryObject<EntityType<WinterWolf>> WINTER_WOLF = ENTITIES.register("winter_wolf",
             () -> EntityType.Builder.of(WinterWolf::new, MobCategory.MONSTER)
                     .sized(WinterWolf.WIDTH, WinterWolf.HEIGHT).clientTrackingRange(10).build("winter_wolf"));
+    public static final RegistryObject<EntityType<GiantCentipede>> GIANT_CENTIPEDE = ENTITIES.register("giant_centipede",
+            () -> EntityType.Builder.of(GiantCentipede::new, MobCategory.MONSTER)
+                    .sized(GiantCentipede.WIDTH, GiantCentipede.HEIGHT).clientTrackingRange(10).build("giant_centipede"));
 
     private static final List<RegistryObject<Item>> EGGS = List.of(
             ITEMS.register("dire_wolf_egg", () -> new ForgeSpawnEggItem(DIRE_WOLF, 0x6B5F50, 0xE8A81E, new Item.Properties())),
             ITEMS.register("hellhound_egg", () -> new ForgeSpawnEggItem(HELLHOUND, 0x1A1416, 0xB32D0F, new Item.Properties())),
-            ITEMS.register("winter_wolf_egg", () -> new ForgeSpawnEggItem(WINTER_WOLF, 0xE4EEFA, 0x96E6FF, new Item.Properties())));
+            ITEMS.register("winter_wolf_egg", () -> new ForgeSpawnEggItem(WINTER_WOLF, 0xE4EEFA, 0x96E6FF, new Item.Properties())),
+            ITEMS.register("giant_centipede_egg", () -> new ForgeSpawnEggItem(GIANT_CENTIPEDE, 0x70261A, 0xD69E38, new Item.Properties())));
 
     public GMMTest() {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
@@ -99,6 +104,7 @@ public class GMMTest {
         event.put(DIRE_WOLF.get(), DireWolf.createAttributes().build());
         event.put(HELLHOUND.get(), Hellhound.createAttributes().build());
         event.put(WINTER_WOLF.get(), WinterWolf.createAttributes().build());
+        event.put(GIANT_CENTIPEDE.get(), GiantCentipede.createAttributes().build());
     }
 
     /** Companions are placed by these rules; without them a pack mate could spawn inside a wall. */
@@ -106,6 +112,7 @@ public class GMMTest {
         placeOnGround(event, DIRE_WOLF.get());
         placeOnGround(event, HELLHOUND.get());
         placeOnGround(event, WINTER_WOLF.get());
+        placeOnGround(event, GIANT_CENTIPEDE.get());
     }
 
     private static <T extends Monster> void placeOnGround(SpawnPlacementRegisterEvent event, EntityType<T> type) {

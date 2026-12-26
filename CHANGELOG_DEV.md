@@ -68,9 +68,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `gmm:fire_breath` (in `minecraft:is_fire`: fire-immune mobs ignore it, Fire Protection reduces it)
   and `gmm:frost_breath` (in `minecraft:is_freezing`), each with a death message.
 
+- 🐛 **Giant Centipede** (`core.entity.monster.vermin.GiantCentipede`) — D&D's, grown to four blocks
+  long. 20 HP, 3 bite, 0.27 speed, 3 armour; arthropod, immune to poison.
+  - **Bite:** Poison I for 7 s. A bite on a target already poisoned and at or below `paralysisHealth`
+    does no damage and applies `gmm:paralyzed` instead (a shield still blocks it); the bite after that
+    is ordinary. Vanilla poison stops at half a heart, so a damaging bite there would only ever kill.
+  - **Climbs** with the vanilla spider's movement, but turns up the wall with its legs to it. Up only:
+    no ceilings, and it drops off ledges. Unlike a spider it finishes a climb it has started, rather than
+    letting go to try a new path.
+  - `gmm:mob_config` keys: `poison` (flag, true), `poisonTicks` (140), `poisonAmplifier` (0),
+    `paralysis` (flag, true), `paralysisHealth` (2.0), `paralysisTicks` (40).
+  - **Consumer contract:** entity type sized `GiantCentipede.WIDTH`/`HEIGHT` (the head),
+    `GiantCentipede.createAttributes()`, layer `GiantCentipedeModel.LAYER_LOCATION` with
+    `GiantCentipedeModel::createBodyLayer`, renderer `GiantCentipedeRenderer::new`.
+  - Placeholder texture from `art/make_giant_centipede_texture.py`.
+- **Segmented bodies** — `SegmentedMonster`, a reusable base for long mobs. The entity is the head; a
+  `SegmentChain` of `BodySegment`s (Forge `PartEntity`) sits at fixed distances back along the head's
+  trail. One health pool. Nothing is synced: each side builds the trail from its own copy of the head.
+  Drawn by `SegmentedMobRenderer`, with a model that implements `ISegmentModel`.
+
 - **`gmmtest`**, a dev-only consumer in `src/testmod`, never in the jar. It registers the three canines
-  with spawn eggs and pack tags. `runTestClient` opens a client with it; `runTestGameTestServer` runs
-  its headless tests (stats, packs, howl, both breaths). `/gmmtest pack <wolf>` spawns one as a natural
+  and the giant centipede with spawn eggs, and pack tags. `runTestClient` opens a client with it; `runTestGameTestServer` runs
+  its headless tests (stats, packs, howl, both breaths; the centipede's body, climb and bite). `/gmmtest pack <wolf>` spawns one as a natural
   spawn, since eggs and `/summon` bring no companions.
 
 ## [1.1.2] - 2026-12-17

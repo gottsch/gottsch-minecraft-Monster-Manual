@@ -250,3 +250,11 @@ tasks.register('publishAll') {
     description = 'Publishes to the shared ../maven repo AND to mavenLocal, so neither can go stale.'
     dependsOn 'publish', 'publishToMavenLocal'
 }
+
+// The game test world is saved on exit, and mobs left in it come back with their AI and join the next
+// run's fights. Start every run from an empty one.
+tasks.matching { it.name == 'runTestGameTestServer' }.configureEach {
+    doFirst {
+        delete project.file('run-testmod-gametest/world')
+    }
+}

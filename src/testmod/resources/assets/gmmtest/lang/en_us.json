@@ -4,5 +4,7 @@
   "entity.gmmtest.hellhound": "Hellhound",
   "item.gmmtest.hellhound_egg": "Hellhound Spawn Egg",
   "entity.gmmtest.winter_wolf": "Winter Wolf",
-  "item.gmmtest.winter_wolf_egg": "Winter Wolf Spawn Egg"
+  "item.gmmtest.winter_wolf_egg": "Winter Wolf Spawn Egg",
+  "entity.gmmtest.giant_centipede": "Giant Centipede",
+  "item.gmmtest.giant_centipede_egg": "Giant Centipede Spawn Egg"
 }
