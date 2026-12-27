@@ -40,6 +40,9 @@ public class GMMEntityTypeTagsProvider extends EntityTypeTagsProvider {
 				EntityType.SKELETON, EntityType.STRAY,
 				EntityType.SPIDER, EntityType.CAVE_SPIDER);
 
+		// Giant Cockroach lights: vanilla's mobs that burn (see GMMTags.EntityTypes)
+		tag(GMMTags.EntityTypes.GIANT_COCKROACH_LIGHTS).add(EntityType.BLAZE, EntityType.MAGMA_CUBE);
+
 		// Category: hostile monsters (cross-cutting, see GMMTags.EntityTypes doc) -- same roster as
 		// BEHOLDER_ENTHRALL_CANDIDATES, since "common overworld/dungeon hostile" is the same real-world
 		// set either way. First consumer is Wood Golem's protector targeting.

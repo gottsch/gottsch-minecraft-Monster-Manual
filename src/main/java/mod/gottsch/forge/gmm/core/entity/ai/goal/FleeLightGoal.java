@@ -18,53 +18,64 @@
 package mod.gottsch.forge.gmm.core.entity.ai.goal;
 
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
+import java.util.function.Predicate;
 
 /**
- * Sends an idle mob scurrying from anyone who comes near with a light from the given item tag in either
- * hand, whichever way they are looking, a player in Creative included. Only while it has no target: a mob
- * on the hunt is {@link CircleHeldLightGoal}'s business.
+ * Sends a mob scurrying from the nearest entity that counts as a light, whichever way that is facing: one
+ * that is holding a light ({@link #holding}), a player in Creative included, or one that is a light itself.
+ *
+ * <p>{@code afraid} says when it applies. Leave a mob on the hunt to {@link CircleHeldLightGoal} by having
+ * it say no while there is a target.
  *
  * @author Mark Gottschling on 12/26/2026
  */
-public class FleeHeldLightGoal extends Goal {
+public class FleeLightGoal extends Goal {
     private static final int LOOK_TICKS = 5;
+    private static final int TRIES = 3;
     /** It runs this much further than the light reaches, so it does not stop right on the edge. */
     private static final double MARGIN = 2.0D;
 
     private final PathfinderMob mob;
-    private final TagKey<Item> lights;
+    private final Predicate<Entity> isLight;
     private final DoubleSupplier range;
     private final BooleanSupplier afraid;
     private final double speed;
     @Nullable
-    private LivingEntity holder;
+    private Entity light;
     private int nextLook;
 
-    public FleeHeldLightGoal(PathfinderMob mob, TagKey<Item> lights, DoubleSupplier range, BooleanSupplier afraid, double speed) {
+    public FleeLightGoal(PathfinderMob mob, Predicate<Entity> isLight, DoubleSupplier range, BooleanSupplier afraid, double speed) {
         this.mob = mob;
-        this.lights = lights;
+        this.isLight = isLight;
         this.range = range;
         this.afraid = afraid;
         this.speed = speed;
         this.setFlags(EnumSet.of(Flag.MOVE));
     }
 
+    /** Anyone with an item from the tag in either hand. */
+    public static Predicate<Entity> holding(TagKey<Item> lights) {
+        return entity -> entity instanceof LivingEntity holder
+                && (holder.getMainHandItem().is(lights) || holder.getOffhandItem().is(lights));
+    }
+
     @Override
     public boolean canUse() {
-        if (this.mob.getTarget() != null || this.mob.tickCount < this.nextLook) {
+        if (this.mob.tickCount < this.nextLook) {
             return false;
         }
         this.nextLook = this.mob.tickCount + LOOK_TICKS;
@@ -72,36 +83,35 @@ public class FleeHeldLightGoal extends Goal {
             return false;
         }
         double reach = this.range.getAsDouble();
-        this.holder = this.mob.level().getNearestEntity(
-                this.mob.level().getEntitiesOfClass(LivingEntity.class, this.mob.getBoundingBox().inflate(reach),
-                        entity -> entity != this.mob && EntitySelector.NO_SPECTATORS.test(entity) && holdsLight(entity)
-                                && this.mob.distanceToSqr(entity) < reach * reach),
-                TargetingConditions.forNonCombat().ignoreLineOfSight().ignoreInvisibilityTesting(),
-                this.mob, this.mob.getX(), this.mob.getY(), this.mob.getZ());
-        return this.holder != null && run();
+        this.light = this.mob.level().getEntities(this.mob, this.mob.getBoundingBox().inflate(reach),
+                        entity -> entity.isAlive() && EntitySelector.NO_SPECTATORS.test(entity) && this.isLight.test(entity)
+                                && this.mob.distanceToSqr(entity) < reach * reach)
+                .stream().min(Comparator.comparingDouble(this.mob::distanceToSqr)).orElse(null);
+        return this.light != null && run();
     }
 
     @Override
     public boolean canContinueToUse() {
         double reach = this.range.getAsDouble() + MARGIN;
-        return this.holder != null && this.holder.isAlive() && this.mob.getTarget() == null && holdsLight(this.holder)
-                && this.mob.distanceToSqr(this.holder) < reach * reach
+        return this.light != null && this.light.isAlive() && this.afraid.getAsBoolean() && this.isLight.test(this.light)
+                && this.mob.distanceToSqr(this.light) < reach * reach
                 && (!this.mob.getNavigation().isDone() || run());
     }
 
     @Override
     public void stop() {
-        this.holder = null;
+        this.light = null;
         this.mob.getNavigation().stop();
     }
 
-    private boolean holdsLight(LivingEntity entity) {
-        return entity.getMainHandItem().is(this.lights) || entity.getOffhandItem().is(this.lights);
-    }
-
     private boolean run() {
-        Vec3 away = DefaultRandomPos.getPosAway(this.mob, 10, 4, this.holder.position());
-        return away != null && away.distanceToSqr(this.holder.position()) > this.mob.distanceToSqr(this.holder)
-                && this.mob.getNavigation().moveTo(away.x, away.y, away.z, this.speed);
+        for (int i = 0; i < TRIES; i++) {
+            Vec3 away = DefaultRandomPos.getPosAway(this.mob, 10, 4, this.light.position());
+            if (away != null && away.distanceToSqr(this.light.position()) > this.mob.distanceToSqr(this.light)
+                    && this.mob.getNavigation().moveTo(away.x, away.y, away.z, this.speed)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

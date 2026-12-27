@@ -58,9 +58,11 @@ public class MageGameTests {
     @GameTest(template = FLOOR, timeoutTicks = 200)
     public static void magicMissileLandsEveryDart(GameTestHelper helper) {
         IronGolem golem = target(helper);
-        castingMage(helper, golem);
+        BrownMage mage = castingMage(helper, golem);
         helper.succeedWhen(() -> helper.assertTrue(golem.getHealth() == golem.getMaxHealth() - 6.0F,
-                "the volley has done " + (golem.getMaxHealth() - golem.getHealth())));
+                "the volley has done " + (golem.getMaxHealth() - golem.getHealth()) + "; mage at " + mage.position()
+                        + ", casting " + mage.isCasting() + ", target " + mage.getTarget() + ", hurt by " + mage.getLastHurtByMob()
+                        + "; golem at " + golem.position() + ", hurt by " + golem.getLastDamageSource()));
     }
 
     @GameTest(template = FLOOR, timeoutTicks = 200)

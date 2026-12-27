@@ -92,8 +92,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 🪳 **Giant Cockroach** (`core.entity.monster.vermin.GiantCockroach`) — 6 HP, 1 bite, 0.33 speed, 0.7 x 0.3.
   Climbs and turns up walls, flutters down (no fall damage), spawns naturally with 2-4 companions.
   - **Held light:** idle, it runs from anyone near with a light, Creative players included
-    (`FleeHeldLightGoal`). Hunting, `CircleHeldLightGoal` keeps it out of the front half of a target holding anything in
+    (`FleeLightGoal`). Hunting, `CircleHeldLightGoal` keeps it out of the front half of a target holding anything in
     the `gmm:giant_cockroach/repellents` item tag, and sends it round behind. Placed light does not stop it.
+  - **Light entities:** the `gmm:giant_cockroach/lights` entity tag, for light spells and glowing mobs. Every
+    cockroach flees them in all directions, hunting ones too unless `lightEntitiesScatter` (flag, true) is
+    off. Ships with the Blaze and Magma Cube; consumers add their own spells, and their registrations of
+    GMM's Burning Skeleton and Ember Hound.
   - `gmm:mob_config` keys: `lightFear` (flag, true), `lightRange` (5.0), `angerTicks` (80), companion keys.
   - **Consumer contract:** entity type sized `WIDTH`/`HEIGHT`, `createAttributes()`, layer
     `GiantCockroachModel.LAYER_LOCATION`, renderer `GiantCockroachRenderer::new`, and itself in the

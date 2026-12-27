@@ -101,6 +101,46 @@ public class InsectGameTests {
         helper.succeedWhen(() -> helper.assertTrue(roach.distanceTo(husk) > 5.0F, "it is only " + roach.distanceTo(husk) + " away"));
     }
 
+    /** An idle one runs from a thing that is a light itself. */
+    @GameTest(template = FLOOR, timeoutTicks = 100)
+    public static void idleCockroachFleesLightEntity(GameTestHelper helper) {
+        Mob blaze = stillBlaze(helper, new BlockPos(3, 2, 6));
+        GiantCockroach roach = helper.spawn(GMMTest.GIANT_COCKROACH.get(), new BlockPos(5, 2, 6));
+        helper.succeedWhen(() -> helper.assertTrue(roach.distanceTo(blaze) > 5.0F, "it is only " + roach.distanceTo(blaze) + " away"));
+    }
+
+    /** So does one on the hunt, though its way is to the holder's back; with the light gone it comes on. */
+    @GameTest(template = FLOOR, timeoutTicks = 500)
+    public static void lightEntityScattersHuntingCockroach(GameTestHelper helper) {
+        Husk husk = holder(helper, new BlockPos(3, 2, 6), new BlockPos(0, 2, 6), ItemStack.EMPTY);
+        Mob blaze = stillBlaze(helper, new BlockPos(3, 2, 7));
+        GiantCockroach roach = helper.spawn(GMMTest.GIANT_COCKROACH.get(), new BlockPos(6, 2, 6));
+        roach.setTarget(husk);
+        helper.runAfterDelay(100, () -> {
+            helper.assertTrue(roach.getTarget() == husk, "it gave up the hunt");
+            helper.assertTrue(husk.getHealth() == husk.getMaxHealth(), "the light did not keep it off");
+            blaze.discard();
+            helper.succeedWhen(() -> helper.assertTrue(husk.getHealth() < husk.getMaxHealth(), "it never came back"));
+        });
+    }
+
+    /** Hit, it comes on through the light. */
+    @GameTest(template = FLOOR, timeoutTicks = 100)
+    public static void angryCockroachIgnoresLightEntity(GameTestHelper helper) {
+        Husk husk = holder(helper, new BlockPos(3, 2, 6), new BlockPos(0, 2, 6), ItemStack.EMPTY);
+        stillBlaze(helper, new BlockPos(3, 2, 7));
+        GiantCockroach roach = helper.spawn(GMMTest.GIANT_COCKROACH.get(), new BlockPos(6, 2, 6));
+        roach.setTarget(husk);
+        roach.hurt(helper.getLevel().damageSources().mobAttack(husk), 1.0F);
+        helper.succeedWhen(() -> helper.assertTrue(husk.getHealth() < husk.getMaxHealth(), "it is still afraid"));
+    }
+
+    private static Mob stillBlaze(GameTestHelper helper, BlockPos at) {
+        Mob blaze = helper.spawnWithNoFreeWill(EntityType.BLAZE, at);
+        blaze.setNoAi(true);
+        return blaze;
+    }
+
     /** A player in Creative is never its target, but the torch counts all the same. */
     @GameTest(template = FLOOR, timeoutTicks = 100)
     public static void idleCockroachScurriesFromCreativePlayer(GameTestHelper helper) {

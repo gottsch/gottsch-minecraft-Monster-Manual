@@ -176,10 +176,13 @@ public class GMMTags {
 
         // What a Blink Dog hunts unprovoked. gmm ships vanilla's zombies, skeletons and spiders;
         // consumers add their own. Leave creepers out, or it blinks into the blast.
+        public static final TagKey<EntityType<?>> BLINK_DOG_PREY = mod(GMM.MOD_ID, "blink_dog/prey");
+
         // Who comes along with a giant cockroach that spawns in the wild. gmm ships none.
         public static final TagKey<EntityType<?>> GIANT_COCKROACH_COMPANIONS = mod(GMM.MOD_ID, "giant_cockroach/companions");
-
-        public static final TagKey<EntityType<?>> BLINK_DOG_PREY = mod(GMM.MOD_ID, "blink_dog/prey");
+        // Entities that are lights in themselves: light spells, glowing mobs. Every giant cockroach flees them.
+        // gmm ships vanilla's burning mobs; consumers add their own spells and gmm's burning mobs.
+        public static final TagKey<EntityType<?>> GIANT_COCKROACH_LIGHTS = mod(GMM.MOD_ID, "giant_cockroach/lights");
 
         // Who a mage counts as a friend: never its target, and spared by its spells. gmm ships it
         // empty, since the entity types are the consumer's; put the mages themselves in it at least.

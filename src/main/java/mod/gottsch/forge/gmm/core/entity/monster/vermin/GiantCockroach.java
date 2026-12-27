@@ -19,7 +19,7 @@ package mod.gottsch.forge.gmm.core.entity.monster.vermin;
 
 import mod.gottsch.forge.gmm.core.config.MobConfigHelper;
 import mod.gottsch.forge.gmm.core.entity.ai.goal.CircleHeldLightGoal;
-import mod.gottsch.forge.gmm.core.entity.ai.goal.FleeHeldLightGoal;
+import mod.gottsch.forge.gmm.core.entity.ai.goal.FleeLightGoal;
 import mod.gottsch.forge.gmm.core.entity.monster.GMMMonster;
 import mod.gottsch.forge.gmm.core.tag.GMMTags;
 import net.minecraft.core.BlockPos;
@@ -56,15 +56,20 @@ import javax.annotation.Nullable;
  * Pathfinder's giant cockroach: weak, fast, and never alone. It climbs walls and flutters down from them.
  *
  * <h2>Light</h2>
- * <p>An idle one scurries from anyone who comes near with a light ({@link FleeHeldLightGoal}).
+ * <p>An idle one scurries from anyone who comes near with a light ({@link FleeLightGoal}).
  *
  * <p>On the hunt, it will not come at a light its target is holding ({@code gmm:giant_cockroach/repellents}), but a
  * light only covers the holder's front, so it goes round behind ({@link CircleHeldLightGoal}). Hit one and
- * it forgets the light for a moment. Lights on the walls do not stop it, or a torch-lit dungeon would be
+ * it forgets the light for a moment.
+ *
+ * <p>An entity that is itself a light ({@code gmm:giant_cockroach/lights}: a light spell, a blaze) has no
+ * front to go round, so it scatters them all, hunting or not.
+ *
+ * <p>Lights on the walls do not stop it, or a torch-lit dungeon would be
  * safe from them; idle ones only prefer the dark, as every vanilla monster does.
  *
  * <p>{@code gmm:mob_config}: {@code lightFear} (flag, true), {@code lightRange} (5.0),
- * {@code angerTicks} (80), and the companion keys (defaults here: {@code companionMin} 2,
+ * {@code lightEntitiesScatter} (flag, true: hunting ones flee a light entity too), {@code angerTicks} (80), and the companion keys (defaults here: {@code companionMin} 2,
  * {@code companionMax} 4).
  *
  * @author Mark Gottschling on 12/26/2026
@@ -111,11 +116,14 @@ public class GiantCockroach extends GMMMonster {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(1, new CircleHeldLightGoal(this, GMMTags.Items.GIANT_COCKROACH_REPELLENTS,
-                this::lightRange, () -> this.fearsLight() && this.tickCount >= this.angryUntil, 1.0D));
-        this.goalSelector.addGoal(1, new FleeHeldLightGoal(this, GMMTags.Items.GIANT_COCKROACH_REPELLENTS,
-                this::lightRange, this::fearsLight, 1.2D));
-        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0D, true));
+        // first, as it has no front to go round
+        this.goalSelector.addGoal(1, new FleeLightGoal(this, entity -> entity.getType().is(GMMTags.EntityTypes.GIANT_COCKROACH_LIGHTS),
+                this::lightRange, this::fearsLightEntities, 1.2D));
+        this.goalSelector.addGoal(2, new CircleHeldLightGoal(this, GMMTags.Items.GIANT_COCKROACH_REPELLENTS,
+                this::lightRange, () -> this.fearsLight() && !this.isAngry(), 1.0D));
+        this.goalSelector.addGoal(2, new FleeLightGoal(this, FleeLightGoal.holding(GMMTags.Items.GIANT_COCKROACH_REPELLENTS),
+                this::lightRange, () -> this.getTarget() == null && this.fearsLight(), 1.2D));
+        this.goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.0D, true));
         this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7D));
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
@@ -126,6 +134,16 @@ public class GiantCockroach extends GMMMonster {
 
     private boolean fearsLight() {
         return MobConfigHelper.get(this).flag("lightFear", true);
+    }
+
+    /** Idle, always. On the hunt, unless it was just hit or the config says it does not care. */
+    private boolean fearsLightEntities() {
+        return this.fearsLight() && (this.getTarget() == null
+                || !this.isAngry() && MobConfigHelper.get(this).flag("lightEntitiesScatter", true));
+    }
+
+    private boolean isAngry() {
+        return this.tickCount < this.angryUntil;
     }
 
     private double lightRange() {
