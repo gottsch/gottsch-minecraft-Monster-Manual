@@ -17,6 +17,7 @@
  */
 package mod.gottsch.forge.gmm.core.entity.monster;
 
+import mod.gottsch.forge.gmm.core.entity.ai.control.SegmentedMoveControl;
 import mod.gottsch.forge.gmm.core.entity.part.BodySegment;
 import mod.gottsch.forge.gmm.core.entity.part.SegmentChain;
 import net.minecraft.world.entity.EntityType;
@@ -26,10 +27,14 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.entity.PartEntity;
 
+import javax.annotation.Nullable;
+
 /**
  * Base for a long mob whose body trails after its head: a centipede, and later a snake or a worm. The
  * entity itself is the head, and does all the moving and thinking; the rest is a {@link SegmentChain}
  * of parts that can be hit but share the head's health.
+ *
+ * <p>The head goes round its own body rather than through it, see {@link SegmentedMoveControl}.
  *
  * <p>A subclass that can cling to something other than the floor overrides {@link #getSurfaceUp()}.
  *
@@ -51,6 +56,7 @@ public abstract class SegmentedMonster extends GMMMonster {
                                int count, float width, float height, double headGap, double spacing) {
         super(entityType, level);
         this.chain = new SegmentChain(this, count, width, height, headGap, spacing);
+        this.moveControl = new SegmentedMoveControl(this);
         // the parts' ids must follow the head's, on both sides, or a hit on a segment finds nothing
         this.setId(ENTITY_COUNTER.getAndAdd(count + 1) + 1);
     }
@@ -86,6 +92,24 @@ public abstract class SegmentedMonster extends GMMMonster {
     /** False until the first tick, when the body has not been laid out yet. */
     public boolean isBodyPlaced() {
         return this.chain.isPlaced();
+    }
+
+    /**
+     * Whether the head would overlap the body with its feet at {@code at}.
+     *
+     * @param from if given, only counts the parts that {@code at} is closer to than {@code from} is
+     */
+    public boolean isOnBody(Vec3 at, @Nullable Vec3 from) {
+        double reach = this.getBbWidth() * this.getBbWidth();
+        for (BodySegment segment : this.chain.getSegments()) {
+            Vec3 part = segment.getAnchor(1.0F);
+            double distance = part.subtract(at).horizontalDistanceSqr();
+            if (distance < reach && Math.abs(part.y - at.y) < segment.getBbHeight()
+                    && (from == null || distance < part.subtract(from).horizontalDistanceSqr())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The outward normal of the surface the head is on. Not straight up means it is on a wall. */

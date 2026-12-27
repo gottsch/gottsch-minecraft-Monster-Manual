@@ -139,7 +139,7 @@ public class GMMTest {
             ITEMS.register("fire_beetle_egg", () -> new ForgeSpawnEggItem(FIRE_BEETLE, 0x5C2C1C, 0xFFC23A, new Item.Properties())),
             ITEMS.register("bombardier_beetle_egg", () -> new ForgeSpawnEggItem(BOMBARDIER_BEETLE, 0xB64E20, 0x243458, new Item.Properties())),
             ITEMS.register("stirge_egg", () -> new ForgeSpawnEggItem(STIRGE, 0x6A4A3C, 0xA81E1E, new Item.Properties())),
-            ITEMS.register("carrion_crawler_egg", () -> new ForgeSpawnEggItem(CARRION_CRAWLER, 0x8E9A5A, 0xE0D6A0, new Item.Properties())),
+            ITEMS.register("carrion_crawler_egg", () -> new ForgeSpawnEggItem(CARRION_CRAWLER, 0xE8D4A4, 0x1A181C, new Item.Properties())),
             ITEMS.register("mud_mephit_egg", () -> new ForgeSpawnEggItem(MUD_MEPHIT, 0x70523A, 0xFFD65A, new Item.Properties())),
             ITEMS.register("brown_mage_egg", () -> new ForgeSpawnEggItem(BROWN_MAGE, 0x704E30, MagicMissileSpell.COLOR, new Item.Properties())),
             ITEMS.register("blink_dog_egg", () -> new ForgeSpawnEggItem(BLINK_DOG, 0xC0945B, BlinkDog.COLOR, new Item.Properties())));

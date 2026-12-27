@@ -22,6 +22,7 @@ import mod.gottsch.forge.gmm.core.config.MobConfig;
 import mod.gottsch.forge.gmm.core.config.MobConfigHelper;
 import mod.gottsch.forge.gmm.core.effect.GMMMobEffects;
 import mod.gottsch.forge.gmm.core.entity.monster.SegmentedMonster;
+import mod.gottsch.forge.gmm.core.entity.part.BodySegment;
 import mod.gottsch.forge.gmm.core.tag.GMMTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -54,6 +55,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -89,6 +91,8 @@ public class CarrionCrawler extends SegmentedMonster {
     public static final float WIDTH = 0.9F;
     public static final float HEIGHT = 0.8F;
     public static final int SEGMENTS = 10;
+    /** How far to each side its splayed legs need clear, in blocks. */
+    private static final double LEG_REACH = 0.62D;
 
     private static final double HEAD_GAP = 0.65D;
     private static final double SPACING = 0.65D;
@@ -119,6 +123,9 @@ public class CarrionCrawler extends SegmentedMonster {
     private boolean roomToSpread = true;
     private float spread = 1.0F;
     private float spreadO = 1.0F;
+    private final boolean[] legRoom = new boolean[SEGMENTS];
+    private final float[] legSpread = new float[SEGMENTS];
+    private final float[] legSpreadO = new float[SEGMENTS];
 
     public CarrionCrawler(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level, SEGMENTS, WIDTH, HEIGHT, HEAD_GAP, SPACING);
@@ -179,6 +186,30 @@ public class CarrionCrawler extends SegmentedMonster {
     /** Client only: 1 in the open, 0 in a corridor too narrow to spread its tentacles or turn its head. */
     public float getSpread(float partialTick) {
         return Mth.lerp(partialTick, this.spreadO, this.spread);
+    }
+
+    /** Client only: 1 with a segment's legs splayed, 0 with them folded in because there is a wall beside it. */
+    public float getLegSpread(int segment, float partialTick) {
+        return Mth.lerp(partialTick, this.legSpreadO[segment], this.legSpread[segment]);
+    }
+
+    private void updateLegs() {
+        for (int i = 0; i < SEGMENTS; i++) {
+            // two segments a tick
+            if ((this.tickCount + i) % 5 == 0) {
+                BodySegment segment = this.getSegments()[i];
+                Vec3 up = segment.getUp(1.0F);
+                Vec3 side = segment.getForward(1.0F).cross(up).normalize().scale(LEG_REACH);
+                Vec3 middle = segment.getAnchor(1.0F).add(up.scale(0.35D));
+                this.legRoom[i] = isClear(middle.add(side)) && isClear(middle.subtract(side));
+            }
+            this.legSpreadO[i] = this.legSpread[i];
+            this.legSpread[i] = Mth.approach(this.legSpread[i], this.legRoom[i] ? 1.0F : 0.0F, 0.2F);
+        }
+    }
+
+    private boolean isClear(Vec3 at) {
+        return this.level().noCollision(this, AABB.ofSize(at, 0.2D, 0.2D, 0.2D));
     }
 
     /** It turns early for a corner; in a corridor the head keeps to the line of the body, out of the wall. */
@@ -275,6 +306,7 @@ public class CarrionCrawler extends SegmentedMonster {
             if (this.tickCount % 5 == 0) {
                 this.roomToSpread = this.getWall() != null || this.level().noCollision(this, this.getBoundingBox().inflate(0.3D, -0.1D, 0.3D));
             }
+            updateLegs();
             this.spreadO = this.spread;
             this.spread = Mth.approach(this.spread, this.roomToSpread ? 1.0F : 0.0F, 0.2F);
             this.rearO = this.rear;

@@ -136,6 +136,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   20/22 rule), 4 bite, 2 armour, 0.2 speed, 0.9 x 0.8. Tested down a 1x1 tunnel with a corner in it.
   - **Lash:** rears for a second with its aim fixed, then 1 damage and `gmm:paralyzed` for 2 seconds, 2.5 blocks ahead.
     No crawler can paralyse the same victim again until 6 seconds after that wears off.
+  - Looks like a grub: cream, swollen segments, a flushed belly, black legs, dark eyes on the sides of its head.
+  - Legs have a thigh and an angled shin like the Centipede's. Each segment folds its own in when a wall is beside it
+    (client only, `getLegSpread`), so they stay within a one-block corridor.
   - Its hitbox grows with it when it rears, as far as the ceiling allows. Climbs only when its target is above it.
   - `gmm:mob_config` keys: `lash` (flag, true), `lashDamage` (1), `lashRange` (2.5), `lashAngle` (35), `lashWindup` (20),
     `lashCooldown` (100), `paralysisTicks` (40), `paralysisImmunity` (120), `lightDraw` (1.5).
@@ -143,6 +146,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Consumer contract, both:** entity type sized `WIDTH`/`HEIGHT`, `createAttributes()`, layer
     `<Name>Model.LAYER_LOCATION`, renderer `<Name>Renderer::new`.
 - `BodySocket` and the client's `SocketPose` — holding on to a victim, pulled out of the Leech, which behaves as before.
+- `SegmentedMoveControl` and `SegmentedNodeEvaluator` — a `SegmentedMonster` (Giant Centipede, Carrion Crawler) goes
+  round its own body instead of through it. Paths avoid it where they can, and the head turns aside to the nearest
+  clear direction. With no room to turn, as in a one-wide dead end, it waits half a second and squeezes back past
+  itself, or it would be stuck. The path part needs a navigation built on `WallClimb.Navigation`.
+  - If the only way round is up a block, it walks up against it before jumping. Directly under a target it cannot
+    reach, it waits rather than circling.
+- `SegmentChain` — going up and back down on the spot no longer counts as distance travelled. It used to reel the body
+  in with every hop, until it was all in a heap under the head.
 - `SegmentedMobRenderer.getLift` — a segmented mob can raise its head, and the front of its body curves up to it.
 - `BreathAttackGoal` — `IBreathingMob.readyToBreathe` lets a mob turn or rear up before the aim is fixed (up to 3
   seconds, then it gives up), and `breathesBackward` sends the breath out of its back. Defaults change nothing.

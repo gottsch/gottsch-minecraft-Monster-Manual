@@ -17,11 +17,14 @@
  */
 package mod.gottsch.forge.gmm.core.entity.monster.vermin;
 
+import mod.gottsch.forge.gmm.core.entity.ai.control.SegmentedNodeEvaluator;
+import mod.gottsch.forge.gmm.core.entity.monster.SegmentedMonster;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.navigation.WallClimberNavigation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -97,6 +100,16 @@ public class WallClimb {
         public Navigation(Mob mob, Level level, BooleanSupplier climbing) {
             super(mob, level);
             this.climbing = climbing;
+        }
+
+        @Override
+        protected PathFinder createPathFinder(int maxVisitedNodes) {
+            if (!(this.mob instanceof SegmentedMonster)) {
+                return super.createPathFinder(maxVisitedNodes);
+            }
+            this.nodeEvaluator = new SegmentedNodeEvaluator();
+            this.nodeEvaluator.setCanPassDoors(true);
+            return new PathFinder(this.nodeEvaluator, maxVisitedNodes);
         }
 
         @Override

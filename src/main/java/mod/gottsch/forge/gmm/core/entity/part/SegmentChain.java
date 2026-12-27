@@ -43,6 +43,10 @@ public class SegmentChain {
      * jostling on the spot would lay trail without going anywhere and reel its own body in.
      */
     private static final double POINT_SPACING = 0.25D;
+    /** Up and back down within this, sideways, is a hop on the spot. */
+    private static final double HOP_WIDTH = 0.35D;
+    /** Trail kept past the tail, for the body to slide back along when a hop is taken back. */
+    private static final double SLACK = 4.0D;
     /** Further than this in one tick is a teleport, not a step. */
     private static final double TELEPORT_DISTANCE = 4.0D;
     /** How much of the turn toward its new facing a segment makes each tick. */
@@ -102,6 +106,8 @@ public class SegmentChain {
         if (snap) {
             trail.clear();
             trail.add(new Point(pos.subtract(heading.scale(length)), up));
+        } else if (takeBackHop(pos)) {
+            // nothing to lay: it is back where it was
         } else if (trail.get(0).pos.distanceToSqr(pos) >= POINT_SPACING * POINT_SPACING) {
             trail.add(0, head);
             trim();
@@ -133,6 +139,26 @@ public class SegmentChain {
         }
     }
 
+    /**
+     * A head that goes up and comes down again in the same place has gone nowhere. Drop that part of the
+     * trail, or every hop would reel in the body, until it is all in a heap under the head.
+     */
+    private boolean takeBackHop(Vec3 pos) {
+        double back = 0.0D;
+        for (int i = 1; i < trail.size() && back <= SLACK; i++) {
+            Vec3 at = trail.get(i).pos;
+            if (trail.get(i - 1).pos.subtract(pos).horizontalDistance() > HOP_WIDTH || at.subtract(pos).horizontalDistance() > HOP_WIDTH) {
+                return false;
+            }
+            back += at.distanceTo(trail.get(i - 1).pos);
+            if (at.distanceTo(pos) < POINT_SPACING && trail.get(0).pos.y - pos.y > POINT_SPACING * 0.5D) {
+                trail.subList(0, i).clear();
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The point {@code distance} back from the head, running straight on past the end of the trail. */
     private Point sample(double distance) {
         Point from = head;
@@ -159,7 +185,7 @@ public class SegmentChain {
         for (int i = 0; i < trail.size(); i++) {
             total += from.distanceTo(trail.get(i).pos);
             from = trail.get(i).pos;
-            if (total > length) {
+            if (total > length + SLACK) {
                 trail.subList(i + 1, trail.size()).clear();
                 return;
             }

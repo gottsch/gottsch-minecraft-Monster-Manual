@@ -43,9 +43,18 @@ public class CarrionCrawlerModel<T extends CarrionCrawler> extends EntityModel<T
     public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(GMM.MOD_ID, "carrion_crawler"), "main");
 
     private static final int TENTACLES = 8;
-    private static final float STRIDE = 0.45F;
-    private static final float STEP_SPEED = 1.1F;
-    private static final float WAVE = 0.9F;
+    private static final float STRIDE = 0.6F;
+    private static final float LIFT = 0.45F;
+    /** Its walk is slow, and the swing goes by speed: this brings an ordinary walk up to a full stride. */
+    private static final float PACE = 2.8F;
+    // angles from level: the thigh rises, the shin drops. folded, both feet stay within a block's width
+    private static final float THIGH_RISE = 0.35F;
+    private static final float THIGH_RISE_FOLDED = 0.64F;
+    private static final float SHIN_DROP = 1.0F;
+    private static final float SHIN_DROP_FOLDED = 1.55F;
+    private static final float STEP_SPEED = 1.65F;
+    /** How far each segment's step is behind the one in front. */
+    private static final float WAVE = 1.8F;
     private static final float SWAY = 0.04F;
     // the last few segments narrow toward the tail
     private static final int TAPER_SEGMENTS = 4;
@@ -60,7 +69,10 @@ public class CarrionCrawlerModel<T extends CarrionCrawler> extends EntityModel<T
     private final ModelPart[] tips = new ModelPart[TENTACLES];
     private final ModelPart segment;
     private final ModelPart[] legs = new ModelPart[4];
+    private final ModelPart[] shins = new ModelPart[4];
     private final ModelPart tail;
+    /** By segment: 1 with the legs splayed, 0 with them folded in. Set by setupAnim, which always runs first. */
+    private final float[] legSpread = new float[CarrionCrawler.SEGMENTS];
 
     public CarrionCrawlerModel(ModelPart root) {
         this.head = root.getChild("head");
@@ -71,10 +83,11 @@ public class CarrionCrawlerModel<T extends CarrionCrawler> extends EntityModel<T
             this.tips[i] = this.tentacles[i].getChild("tentacle_" + i + "_tip");
         }
         this.segment = root.getChild("segment");
-        this.legs[0] = this.segment.getChild("right_front_leg");
-        this.legs[1] = this.segment.getChild("left_front_leg");
-        this.legs[2] = this.segment.getChild("right_hind_leg");
-        this.legs[3] = this.segment.getChild("left_hind_leg");
+        String[] names = {"right_front_leg", "left_front_leg", "right_hind_leg", "left_hind_leg"};
+        for (int i = 0; i < names.length; i++) {
+            this.legs[i] = this.segment.getChild(names[i]);
+            this.shins[i] = this.legs[i].getChild(names[i] + "_shin");
+        }
         this.tail = this.segment.getChild("tail");
     }
 
@@ -86,12 +99,11 @@ public class CarrionCrawlerModel<T extends CarrionCrawler> extends EntityModel<T
                 .texOffs(0, 0).addBox(-5.0F, -4.0F, -7.0F, 10.0F, 8.0F, 7.0F)
                 .texOffs(0, 16).addBox(-4.5F, -3.0F, -0.5F, 9.0F, 6.0F, 8.0F)
                 .texOffs(36, 0).addBox(-2.5F, -1.0F, -8.0F, 5.0F, 4.0F, 2.0F), PartPose.offset(0.0F, 17.0F, 0.0F));
+        // big and dark, on the sides of the head
         head.addOrReplaceChild("right_eye", CubeListBuilder.create()
-                .texOffs(52, 0).addBox(-0.5F, -2.0F, -0.5F, 1.0F, 2.0F, 1.0F)
-                .texOffs(58, 0).addBox(-1.0F, -3.6F, -1.0F, 2.0F, 2.0F, 2.0F), PartPose.offsetAndRotation(-3.2F, -3.6F, -4.5F, 0.3F, 0.0F, -0.25F));
+                .texOffs(52, 0).addBox(-0.6F, -1.5F, -1.5F, 1.2F, 3.0F, 3.0F), PartPose.offset(-5.0F, -1.4F, -4.2F));
         head.addOrReplaceChild("left_eye", CubeListBuilder.create()
-                .texOffs(52, 0).addBox(-0.5F, -2.0F, -0.5F, 1.0F, 2.0F, 1.0F)
-                .texOffs(58, 0).addBox(-1.0F, -3.6F, -1.0F, 2.0F, 2.0F, 2.0F), PartPose.offsetAndRotation(3.2F, -3.6F, -4.5F, 0.3F, 0.0F, 0.25F));
+                .texOffs(52, 0).mirror().addBox(-0.6F, -1.5F, -1.5F, 1.2F, 3.0F, 3.0F), PartPose.offset(5.0F, -1.4F, -4.2F));
         head.addOrReplaceChild("right_mandible", CubeListBuilder.create()
                 .texOffs(68, 0).addBox(-0.5F, -0.5F, -3.0F, 1.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(-2.0F, 1.2F, -7.6F, 0.0F, -0.4F, 0.0F));
         head.addOrReplaceChild("left_mandible", CubeListBuilder.create()
@@ -129,18 +141,29 @@ public class CarrionCrawlerModel<T extends CarrionCrawler> extends EntityModel<T
         tentacle7.addOrReplaceChild("tentacle_7_tip", CubeListBuilder.create()
                 .texOffs(100, 8).addBox(-0.4F, -0.4F, -6.0F, 0.8F, 0.8F, 6.0F), PartPose.offsetAndRotation(0.0F, 0.0F, -5.8F, -0.5F, 0.0F, 0.0F));
 
+        // a fat roll: swollen round the middle, humped on top
         PartDefinition segment = root.addOrReplaceChild("segment", CubeListBuilder.create()
                 .texOffs(0, 32).addBox(-6.0F, -3.5F, -5.5F, 12.0F, 7.0F, 11.0F)
-                .texOffs(48, 32).addBox(-4.5F, -4.6F, -4.5F, 9.0F, 2.0F, 8.0F)
+                .texOffs(88, 32).addBox(-6.5F, -2.8F, -3.5F, 13.0F, 5.0F, 7.0F)
+                .texOffs(48, 32).addBox(-5.0F, -4.7F, -4.2F, 10.0F, 2.0F, 8.0F)
                 .texOffs(48, 44).addBox(-4.5F, 2.5F, -5.0F, 9.0F, 2.0F, 10.0F), PartPose.offset(0.0F, 17.0F, 0.0F));
-        segment.addOrReplaceChild("right_front_leg", CubeListBuilder.create()
-                .texOffs(80, 0).addBox(-1.0F, 0.0F, -1.0F, 2.0F, 4.0F, 2.0F), PartPose.offsetAndRotation(-4.4F, 3.0F, -3.0F, 0.0F, 0.0F, 0.18F));
-        segment.addOrReplaceChild("left_front_leg", CubeListBuilder.create()
-                .texOffs(80, 0).addBox(-1.0F, 0.0F, -1.0F, 2.0F, 4.0F, 2.0F), PartPose.offsetAndRotation(4.4F, 3.0F, -3.0F, 0.0F, 0.0F, -0.18F));
-        segment.addOrReplaceChild("right_hind_leg", CubeListBuilder.create()
-                .texOffs(80, 0).addBox(-1.0F, 0.0F, -1.0F, 2.0F, 4.0F, 2.0F), PartPose.offsetAndRotation(-4.4F, 3.0F, 2.6F, 0.0F, 0.0F, 0.18F));
-        segment.addOrReplaceChild("left_hind_leg", CubeListBuilder.create()
-                .texOffs(80, 0).addBox(-1.0F, 0.0F, -1.0F, 2.0F, 4.0F, 2.0F), PartPose.offsetAndRotation(4.4F, 3.0F, 2.6F, 0.0F, 0.0F, -0.18F));
+        // the thigh out and a little up, the shin down to the ground, as on the Centipede
+        PartDefinition rightFrontLeg = segment.addOrReplaceChild("right_front_leg", CubeListBuilder.create()
+                .texOffs(80, 8).mirror().addBox(-3.0F, -0.7F, -0.7F, 3.0F, 1.4F, 1.4F), PartPose.offsetAndRotation(-4.7F, 2.6F, -3.0F, 0.0F, 0.0F, 0.35F));
+        rightFrontLeg.addOrReplaceChild("right_front_leg_shin", CubeListBuilder.create()
+                .texOffs(80, 12).mirror().addBox(-6.0F, -0.6F, -0.6F, 6.0F, 1.2F, 1.2F), PartPose.offsetAndRotation(-3.0F, 0.0F, 0.0F, 0.0F, 0.0F, -1.35F));
+        PartDefinition leftFrontLeg = segment.addOrReplaceChild("left_front_leg", CubeListBuilder.create()
+                .texOffs(80, 8).addBox(0.0F, -0.7F, -0.7F, 3.0F, 1.4F, 1.4F), PartPose.offsetAndRotation(4.7F, 2.6F, -3.0F, 0.0F, 0.0F, -0.35F));
+        leftFrontLeg.addOrReplaceChild("left_front_leg_shin", CubeListBuilder.create()
+                .texOffs(80, 12).addBox(0.0F, -0.6F, -0.6F, 6.0F, 1.2F, 1.2F), PartPose.offsetAndRotation(3.0F, 0.0F, 0.0F, 0.0F, 0.0F, 1.35F));
+        PartDefinition rightHindLeg = segment.addOrReplaceChild("right_hind_leg", CubeListBuilder.create()
+                .texOffs(80, 8).mirror().addBox(-3.0F, -0.7F, -0.7F, 3.0F, 1.4F, 1.4F), PartPose.offsetAndRotation(-4.7F, 2.6F, 2.6F, 0.0F, 0.0F, 0.35F));
+        rightHindLeg.addOrReplaceChild("right_hind_leg_shin", CubeListBuilder.create()
+                .texOffs(80, 12).mirror().addBox(-6.0F, -0.6F, -0.6F, 6.0F, 1.2F, 1.2F), PartPose.offsetAndRotation(-3.0F, 0.0F, 0.0F, 0.0F, 0.0F, -1.35F));
+        PartDefinition leftHindLeg = segment.addOrReplaceChild("left_hind_leg", CubeListBuilder.create()
+                .texOffs(80, 8).addBox(0.0F, -0.7F, -0.7F, 3.0F, 1.4F, 1.4F), PartPose.offsetAndRotation(4.7F, 2.6F, 2.6F, 0.0F, 0.0F, -0.35F));
+        leftHindLeg.addOrReplaceChild("left_hind_leg_shin", CubeListBuilder.create()
+                .texOffs(80, 12).addBox(0.0F, -0.6F, -0.6F, 6.0F, 1.2F, 1.2F), PartPose.offsetAndRotation(3.0F, 0.0F, 0.0F, 0.0F, 0.0F, 1.35F));
         // drawn on the last segment only
         PartDefinition tail = segment.addOrReplaceChild("tail", CubeListBuilder.create(), PartPose.offset(0.0F, 1.0F, 5.0F));
         tail.addOrReplaceChild("right_prong", CubeListBuilder.create()
@@ -159,6 +182,9 @@ public class CarrionCrawlerModel<T extends CarrionCrawler> extends EntityModel<T
         float strike = entity.getStrike(partialTick);
         // nothing to the sides in a narrow corridor, or the tentacles would go through its walls
         float spread = entity.getSpread(partialTick);
+        for (int i = 0; i < this.legSpread.length; i++) {
+            this.legSpread[i] = entity.getLegSpread(i, partialTick);
+        }
         float look = Mth.clamp((float) entity.getHeadUp(1.0F).y, 0.0F, 1.0F) * Mth.DEG_TO_RAD * (1.0F - rear);
         this.head.yRot = Mth.clamp(netHeadYaw, -20.0F, 20.0F) * look * spread;
         this.head.xRot = Mth.clamp(headPitch, -25.0F, 20.0F) * look + (strike - rear * 0.6F) * 0.35F;
@@ -189,9 +215,12 @@ public class CarrionCrawlerModel<T extends CarrionCrawler> extends EntityModel<T
     public void renderSegment(int index, int count, float limbSwing, float limbSwingAmount, float ageInTicks,
                               PoseStack pose, VertexConsumer buffer, int light, int overlay, float alpha) {
         float phase = limbSwing * STEP_SPEED - index * WAVE;
+        float stride = Math.min(1.0F, limbSwingAmount * PACE);
         for (int i = 0; i < this.legs.length; i++) {
-            // opposite legs are out of step, and so are the pairs
-            this.legs[i].xRot = Mth.sin(phase + (i == 0 || i == 3 ? 0.0F : Mth.PI)) * STRIDE * limbSwingAmount;
+            // the two sides are out of step, and the hind pair half a segment behind: a ripple down the body
+            float step = phase + ((i & 1) == 0 ? 0.0F : Mth.PI) - (i >= 2 ? WAVE * 0.5F : 0.0F);
+            poseLeg(this.legs[i], this.shins[i], step, stride,
+                    (i & 1) == 0 ? 1.0F : -1.0F, this.legSpread[index]);
         }
         this.segment.yRot = Mth.sin(phase * 0.5F) * SWAY * limbSwingAmount;
         this.tail.visible = index == count - 1;
@@ -207,5 +236,16 @@ public class CarrionCrawlerModel<T extends CarrionCrawler> extends EntityModel<T
         pose.translate(0.0F, -1.5F, 0.0F);
         this.segment.render(pose, buffer, light, overlay, 1.0F, 1.0F, 1.0F, alpha);
         pose.popPose();
+    }
+
+    private static void poseLeg(ModelPart leg, ModelPart shin, float phase, float amount, float side, float spread) {
+        leg.yRot = Mth.sin(phase) * STRIDE * amount * side;
+        // lifted while it swings forward
+        float lift = Math.max(0.0F, -Mth.cos(phase)) * LIFT * amount;
+        float rise = Mth.lerp(spread, THIGH_RISE_FOLDED, THIGH_RISE);
+        float drop = Mth.lerp(spread, SHIN_DROP_FOLDED, SHIN_DROP);
+        leg.zRot = (rise + lift) * side;
+        // folded, the shin stays upright through the step, or it would swing out into the wall
+        shin.zRot = -(rise + drop + lift * (1.0F - spread)) * side;
     }
 }
