@@ -42,12 +42,12 @@ import net.minecraft.world.level.Level;
  * D&amp;D's giant fire beetle: a small {@link GiantBeetle} with three glowing glands. They are drawn at full
  * brightness, so it shows up in the dark, but they do not light the room.
  *
- * <p>The flare is ours: the first time it is hurt below half health its glands swell and pulse white, and a
- * second later they burst, setting everyone close alight. Then they are dark for good. Killed before that,
+ * <p>The flare is ours: the first attack it survives makes its glands swell and pulse white, and a second
+ * later they burst, setting everyone close alight. Then they are dark for good. Killed before that,
  * it does nothing, and it never burns blocks.
  *
- * <p>{@code gmm:mob_config}: the giant beetle's keys, {@code flare} (flag, true), {@code flareHealth} (0.5,
- * the share of its health below which it flares), {@code flareDelay} (20, ticks of warning),
+ * <p>{@code gmm:mob_config}: the giant beetle's keys, {@code flare} (flag, true), {@code flareHealth} (1.0,
+ * the share of its health below which an attack sets it off), {@code flareDelay} (20, ticks of warning),
  * {@code flareRadius} (2.0), {@code flareFireSeconds} (3), {@code flareDamage} (0, on top of the burning).
  *
  * @author Mark Gottschling on 12/26/2026
@@ -62,6 +62,8 @@ public class FireBeetle extends GiantBeetle {
     private static final byte SPENT = 2;
     private static final EntityDataAccessor<Byte> DATA_FLARE = SynchedEntityData.defineId(FireBeetle.class, EntityDataSerializers.BYTE);
 
+    /** Below this much of its health. All of it, so the first hit counts: from behind a sword kills it in two. */
+    private static final double DEFAULT_FLARE_HEALTH = 1.0D;
     private static final int DEFAULT_FLARE_DELAY = 20;
     // looks only
     private static final int RING_FLAMES = 28;
@@ -119,9 +121,10 @@ public class FireBeetle extends GiantBeetle {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hurt = super.hurt(source, amount);
-        if (hurt && !this.level().isClientSide && this.isAlive() && this.entityData.get(DATA_FLARE) == READY) {
+        // only an attack: a fall or a cactus must not waste it
+        if (hurt && !this.level().isClientSide && this.isAlive() && source.getEntity() != null && this.entityData.get(DATA_FLARE) == READY) {
             MobConfig config = MobConfigHelper.get(this);
-            if (config.flag("flare", true) && this.getHealth() < this.getMaxHealth() * config.number("flareHealth", 0.5D)) {
+            if (config.flag("flare", true) && this.getHealth() < this.getMaxHealth() * config.number("flareHealth", DEFAULT_FLARE_HEALTH)) {
                 this.entityData.set(DATA_FLARE, FLARING);
                 this.playSound(SoundEvents.CREEPER_PRIMED, 1.0F, 1.3F);
             }

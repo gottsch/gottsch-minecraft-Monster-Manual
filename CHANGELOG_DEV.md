@@ -112,10 +112,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `GiantBeetleModel.LAYER_LOCATION`, renderer `GiantBeetleRenderer::new`.
 - 🪲 **Fire Beetle** (`vermin.FireBeetle`) — a small `GiantBeetle`: 10 HP, 2 bite, 2 armour, 0.22 speed, 0.8 x 0.5.
   Three glands drawn full-bright (`FireBeetleGlandsLayer`); it does not light the room.
-  - **Flare:** first time below half health, one second of warning, then everyone within 2 blocks burns for 3
+  - **Flare:** set off by the first attack it survives, one second of warning, then everyone within 2 blocks burns for 3
     seconds. Once only, saved. Never touches blocks. Spares `gmm:giant_beetle/allies`; a raised shield stops it.
     New damage type `gmm:fire_flare`, used only if `flareDamage` is set.
-  - `gmm:mob_config` keys: the Giant Beetle's, `flare` (flag, true), `flareHealth` (0.5), `flareDelay` (20),
+  - `gmm:mob_config` keys: the Giant Beetle's, `flare` (flag, true), `flareHealth` (1.0), `flareDelay` (20),
     `flareRadius` (2.0), `flareFireSeconds` (3), `flareDamage` (0).
 - 🪲 **Bombardier Beetle** (`vermin.BombardierBeetle`) — a `GiantBeetle` with a rear acid spray: 18 HP, 3 bite,
   3 armour, 0.2 speed, 1.1 x 0.7. Turns its back at its usual pace, tail raised, then sprays: 4 damage, 4 blocks,

@@ -267,10 +267,10 @@ public class InsectGameTests {
         Husk near = still(helper, EntityType.HUSK, new BlockPos(6, 2, 8));
         Husk far = still(helper, EntityType.HUSK, new BlockPos(6, 2, 10));
         FireBeetle kin = still(helper, GMMTest.FIRE_BEETLE.get(), new BlockPos(5, 2, 6));
-        beetle.hurt(helper.getLevel().damageSources().magic(), 4.0F);
-        helper.assertTrue(!beetle.isFlaring(), "it flared above half health");
+        beetle.hurt(helper.getLevel().damageSources().cactus(), 1.0F);
+        helper.assertTrue(!beetle.isFlaring(), "it flared without being attacked");
         beetle.invulnerableTime = 0;
-        beetle.hurt(helper.getLevel().damageSources().magic(), 2.0F);
+        beetle.hurt(helper.getLevel().damageSources().mobAttack(near), 2.0F);
         helper.assertTrue(beetle.isFlaring(), "it did not flare at " + beetle.getHealth());
         helper.runAfterDelay(15, () -> helper.assertTrue(beetle.isFlaring() && !near.isOnFire(), "it burst without warning"));
         helper.runAfterDelay(25, () -> {
@@ -279,7 +279,7 @@ public class InsectGameTests {
             helper.assertTrue(!far.isOnFire(), "it reached too far");
             helper.assertTrue(!kin.isOnFire() && !beetle.isOnFire(), "it burned itself or its kin");
             beetle.invulnerableTime = 0;
-            beetle.hurt(helper.getLevel().damageSources().magic(), 1.0F);
+            beetle.hurt(helper.getLevel().damageSources().mobAttack(near), 1.0F);
             helper.assertTrue(beetle.isAlive() && !beetle.isFlaring(), "it flared twice");
             helper.succeed();
         });
@@ -290,7 +290,7 @@ public class InsectGameTests {
     public static void fireBeetleKilledInTimeDoesNotBurst(GameTestHelper helper) {
         FireBeetle beetle = still(helper, GMMTest.FIRE_BEETLE.get(), CENTER);
         Husk near = still(helper, EntityType.HUSK, new BlockPos(6, 2, 7));
-        beetle.hurt(helper.getLevel().damageSources().magic(), 6.0F);
+        beetle.hurt(helper.getLevel().damageSources().mobAttack(near), 6.0F);
         helper.assertTrue(beetle.isFlaring(), "it did not flare");
         helper.runAfterDelay(12, () -> beetle.hurt(helper.getLevel().damageSources().magic(), 20.0F));
         helper.runAfterDelay(40, () -> {
