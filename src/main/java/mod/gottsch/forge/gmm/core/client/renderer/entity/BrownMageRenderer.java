@@ -29,8 +29,9 @@ import net.minecraft.resources.ResourceLocation;
  */
 public class BrownMageRenderer extends MageRenderer<BrownMage> {
     private static final ResourceLocation TEXTURE = new ResourceLocation(GMM.MOD_ID, "textures/entity/brown_mage.png");
+    private static final ResourceLocation EYES = new ResourceLocation(GMM.MOD_ID, "textures/entity/layer/brown_mage_eyes.png");
 
     public BrownMageRenderer(EntityRendererProvider.Context context) {
-        super(context, TEXTURE);
+        super(context, TEXTURE, EYES);
     }
 }

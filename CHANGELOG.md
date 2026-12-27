@@ -18,8 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Bombardier Beetle:** A blue and orange beetle that sprays acid from its back end. It has to turn its back on you first, slowly and with its tail raised, so get out of the way or hit it where its shell doesn't reach.
 - **Stirge:** A small, four-winged bloodsucker that hangs under ceilings and drops on you in groups. It latches on and drinks through your armour, then flies off once it is full. Swing your arm twice, at anything or nothing, to knock it to the floor. A raised shield stops it latching on.
 - **Carrion Crawler:** A slow, pale scavenger about seven blocks long that still fits a one-block corridor. It rears up, spreads its tentacles, then lashes out and paralyses you. Step aside, back off or raise a shield while it is reared up. A light in your hand draws it from further away.
-- **Brown Mage:** A robed apprentice that keeps its distance and casts Magic Missile: three glowing darts that curve after you. Before each cast it turns side-on and points a glowing hand at you. Get behind cover, or land a melee hit while the hand is up to break the spell. It opens a fight by summoning a Mud Mephit.
+- **Brown Mage:** A hooded apprentice, its face lost in shadow but for its glowing eyes. It keeps its distance and casts Magic Missile: three glowing darts that curve after you. Before each cast it turns side-on and points a glowing hand at you. It stands still to cast, so get behind cover, or land a melee hit while the hand is up to break the spell. It opens a fight by summoning a Mud Mephit.
+- **Red Mage:** A hooded mage with glowing orange eyes who knows only fire, and can't be burned by it. Scorching Ray is three quick, straight bolts: keep moving and they miss. Fireball bursts and sets you alight, but never breaks blocks, and a well-timed hit knocks it back. Firewall sweeps a row of flames at you: slip through its gap, run around it or get behind a wall or a tree, where the flames burst and go out. It summons a Magma Mephit.
+- **Black Mage:** The master: tougher, faster to cast, and armed with Harm, Paralysis and Disintegrate. Get close and it blinks away, but never while it is casting, so that's the time to hit it. It summons a Smoke Mephit.
 - **Mud Mephit:** A small, slow, flying imp. It spits mud that slows you heavily without hurting you, claws at you while you are stuck, and splashes mud on anyone close when it dies. One summoned by a mage disappears when the mage dies.
+- **Magma Mephit:** The mephit that hurts. It breathes a short cone of fire and dies in a burst of flame.
+- **Smoke Mephit:** Its smoke blinds you for a few seconds, and it leaves a blinding cloud when it dies.
 
 The three canines spawn in packs, howl to call the rest of the pack, and bite harder when a pack mate is close to their target.
 
@@ -28,6 +32,10 @@ The three canines spawn in packs, howl to call the rest of the pack, and bite ha
 
 ### Fixed
 - Thralls, such as those of the Beholder and the Wight, still follow, guard and obey their master after you leave the area or the world and come back. Before, they forgot how.
+- Disintegrate no longer breaks blocks when the `mobGriefing` game rule is off. This includes the Beholder's.
+- Harm, Paralysis and Disintegrate leave a trail in their own color: red, violet and green.
+- Harm, Paralysis and Disintegrate no longer hit their caster's allies or other spells in flight.
+- Fire Resistance now protects you from Firewall.
 
 ## [1.1.2] - 2026-12-17
 

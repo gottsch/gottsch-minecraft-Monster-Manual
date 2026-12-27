@@ -17,6 +17,7 @@
  */
 package mod.gottsch.forge.gmm.core.entity.projectile;
 
+import mod.gottsch.forge.gmm.core.entity.monster.ICastingMob;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -30,6 +31,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -92,6 +94,27 @@ public abstract class GMMHurtingProjectile extends Projectile {
 		}
 		this.setOwner(owner);
 		this.setRot(owner.getYRot(), owner.getXRot());
+	}
+
+	/**
+	 * Send {@code spell} from the caster's hand straight at the middle of {@code target}. A caster with no
+	 * casting hand (see {@link ICastingMob}), or whose hand is through a wall, casts from its eyes.
+	 */
+	public static void launch(GMMHurtingProjectile spell, LivingEntity caster, LivingEntity target) {
+		Vec3 from = launchPoint(caster);
+		Vec3 aim = target.getBoundingBox().getCenter().subtract(from);
+		spell.init(caster, from.x, from.y, from.z, aim.x, aim.y, aim.z);
+		caster.level().addFreshEntity(spell);
+	}
+
+	protected static Vec3 launchPoint(LivingEntity caster) {
+		Vec3 eyes = caster.getEyePosition();
+		Vec3 hand = caster instanceof ICastingMob mob ? mob.getCastingPoint() : null;
+		if (hand == null || caster.level().clip(new ClipContext(eyes, hand, ClipContext.Block.COLLIDER,
+				ClipContext.Fluid.NONE, caster)).getType() != HitResult.Type.MISS) {
+			return eyes;
+		}
+		return hand;
 	}
 
 	@Override
@@ -160,6 +183,15 @@ public abstract class GMMHurtingProjectile extends Projectile {
 
 	protected boolean canHitEntity(Entity entity) {
 		return super.canHitEntity(entity) && !entity.noPhysics;
+	}
+
+	/**
+	 * Whoever this spell leaves alone: other spells, its caster and its caster's allies. Not asked by
+	 * default; a spell opts in from {@link #canHitEntity}.
+	 */
+	protected boolean spares(Entity entity) {
+		Entity owner = this.getOwner();
+		return entity instanceof GMMHurtingProjectile || entity == owner || owner != null && owner.isAlliedTo(entity);
 	}
 
 	protected boolean shouldBurn() {

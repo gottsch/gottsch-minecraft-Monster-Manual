@@ -172,9 +172,7 @@ public class MagicMissileSpell extends GMMHurtingProjectile {
 
     @Override
     protected boolean canHitEntity(Entity entity) {
-        Entity owner = this.getOwner();
-        return super.canHitEntity(entity) && !(entity instanceof GMMHurtingProjectile)
-                && entity != owner && (owner == null || !owner.isAlliedTo(entity));
+        return super.canHitEntity(entity) && !spares(entity);
     }
 
     @Override

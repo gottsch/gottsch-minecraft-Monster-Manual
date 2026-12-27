@@ -32,7 +32,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -120,9 +119,7 @@ public class MudMephit extends Mephit {
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PACKED_MUD.defaultBlockState()),
                 this.getX(), this.getY(0.5D), this.getZ(), 50, radius * 0.4D, 0.4D, radius * 0.4D, 0.1D);
         this.playSound(SoundEvents.MUD_BREAK, 1.5F, 0.7F);
-        for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(radius),
-                entity -> entity != this && entity.isAlive() && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(entity)
-                        && !isMephitAlly(entity))) {
+        for (LivingEntity victim : burstVictims(level, radius)) {
             slow(victim, (int) config.number("burstSlowTicks", 40), (int) config.number("burstSlowAmplifier", 1));
         }
     }

@@ -32,7 +32,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /**
- * The mage family's shared rig: a robed figure with wide sleeves, a pointed hat and empty
+ * The mage family's shared rig: a robed figure with wide sleeves, a cowl over a black face, and empty
  * hands. To cast, it turns its right shoulder forward and points at its target, off hand drawn back.
  * One rig, one texture per mage (64x128).
  *
@@ -55,24 +55,22 @@ public class MageModel<T extends Mage> extends HumanoidModel<T> {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
 
+        // the cowl's texture is clear in front, so the black face and eyes behind it show through
         root.addOrReplaceChild("head", CubeListBuilder.create()
-                .texOffs(0, 0).addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F), PartPose.ZERO);
-        PartDefinition hat = root.addOrReplaceChild("hat", CubeListBuilder.create()
-                .texOffs(0, 16).addBox(-6.0F, -7.5F, -6.0F, 12.0F, 1.0F, 12.0F), PartPose.ZERO);
-        // each tier leans back a little further, so the point droops
-        PartDefinition crown = hat.addOrReplaceChild("crown", CubeListBuilder.create()
-                .texOffs(32, 0).addBox(-3.5F, -3.0F, -3.5F, 7.0F, 3.0F, 7.0F, new CubeDeformation(0.6F)), PartPose.offset(0.0F, -7.5F, 0.0F));
-        PartDefinition cone = crown.addOrReplaceChild("cone", CubeListBuilder.create()
-                .texOffs(0, 29).addBox(-2.5F, -3.0F, -2.5F, 5.0F, 3.0F, 5.0F), PartPose.offsetAndRotation(0.0F, -2.8F, 0.0F, -0.15F, 0.0F, 0.05F));
-        PartDefinition peak = cone.addOrReplaceChild("peak", CubeListBuilder.create()
-                .texOffs(20, 29).addBox(-1.5F, -3.0F, -1.5F, 3.0F, 3.0F, 3.0F), PartPose.offsetAndRotation(0.0F, -2.7F, 0.0F, -0.3F, 0.0F, 0.1F));
-        peak.addOrReplaceChild("tip", CubeListBuilder.create()
-                .texOffs(32, 29).addBox(-0.5F, -3.0F, -0.5F, 1.0F, 3.0F, 1.0F), PartPose.offsetAndRotation(0.0F, -2.7F, 0.0F, -0.6F, 0.0F, 0.1F));
+                .texOffs(2, 110).addBox(-4.0F, -8.0F, -4.25F, 8.0F, 8.0F, 8.0F, new CubeDeformation(0.5F))      // cowl
+                .texOffs(43, 117).addBox(-4.0F, -7.0F, -3.0F, 8.0F, 7.0F, 2.0F, new CubeDeformation(-0.01F))    // face and eyes
+                .texOffs(44, 102).addBox(-4.1F, -8.5F, -4.75F, 0.0F, 8.0F, 3.0F)                                // black lining
+                .texOffs(44, 102).addBox(3.9F, -8.5F, -4.75F, 0.0F, 8.0F, 3.0F), PartPose.ZERO);
+        // no hat, but HumanoidModel must have the part
+        root.addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
 
-        root.addOrReplaceChild("body", CubeListBuilder.create()
-                .texOffs(0, 37).addBox(-4.0F, 0.0F, -2.0F, 8.0F, 12.0F, 4.0F)
-                .texOffs(0, 53).addBox(-4.5F, 11.0F, -2.5F, 9.0F, 5.0F, 5.0F)
-                .texOffs(28, 53).addBox(-5.5F, 16.0F, -3.5F, 11.0F, 7.0F, 7.0F), PartPose.ZERO);
+        PartDefinition body = root.addOrReplaceChild("body", CubeListBuilder.create()
+                .texOffs(0, 37).addBox(-4.0F, 0.0F, -2.0F, 8.0F, 12.0F, 4.0F), PartPose.ZERO);
+        // two overlapping flaps that part toward the hem, as the Orc Shaman's
+        body.addOrReplaceChild("front_robe", CubeListBuilder.create()
+                .texOffs(26, 74).addBox(-4.5F, 0.0F, 0.0F, 9.0F, 17.0F, 4.0F, new CubeDeformation(-0.11F)), PartPose.offsetAndRotation(0.0F, 0.0F, -2.0F, -0.0873F, 0.0F, 0.0F));
+        body.addOrReplaceChild("back_robe", CubeListBuilder.create()
+                .texOffs(26, 74).addBox(-4.5F, 0.0F, -4.0F, 9.0F, 17.0F, 4.0F, new CubeDeformation(-0.1F)), PartPose.offsetAndRotation(0.0F, 0.0F, 2.0F, 0.0873F, 0.0F, 0.0F));
 
         root.addOrReplaceChild("right_arm", CubeListBuilder.create()
                 .texOffs(24, 37).addBox(-3.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F)

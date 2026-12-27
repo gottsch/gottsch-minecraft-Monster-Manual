@@ -25,6 +25,17 @@ import mod.gottsch.forge.gmm.core.entity.monster.canine.WinterWolf;
 import mod.gottsch.forge.gmm.core.entity.ai.goal.CastSpellGoal;
 import mod.gottsch.forge.gmm.core.entity.animal.BlinkDog;
 import mod.gottsch.forge.gmm.core.entity.monster.mage.BrownMage;
+import mod.gottsch.forge.gmm.core.entity.monster.mage.RedMage;
+import mod.gottsch.forge.gmm.core.entity.monster.mage.BlackMage;
+import mod.gottsch.forge.gmm.core.entity.monster.mephit.MagmaMephit;
+import mod.gottsch.forge.gmm.core.entity.monster.mephit.SmokeMephit;
+import mod.gottsch.forge.gmm.core.entity.projectile.FireballSpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.ScorchingRaySpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.FirewallColumnSpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.HarmSpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.ParalysisSpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.DisintegrateSpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.GMMHurtingProjectile;
 import mod.gottsch.forge.gmm.core.entity.monster.mephit.MudMephit;
 import mod.gottsch.forge.gmm.core.entity.monster.vermin.BombardierBeetle;
 import mod.gottsch.forge.gmm.core.entity.monster.vermin.CarrionCrawler;
@@ -129,6 +140,37 @@ public class GMMTest {
             () -> EntityType.Builder.of(MagicMissileSpell::new, MobCategory.MISC)
                     .sized(0.3F, 0.3F).clientTrackingRange(8).updateInterval(2).build("magic_missile"));
 
+    public static final RegistryObject<EntityType<RedMage>> RED_MAGE = ENTITIES.register("red_mage",
+            () -> EntityType.Builder.of(RedMage::new, MobCategory.MONSTER).fireImmune()
+                    .sized(RedMage.WIDTH, RedMage.HEIGHT).clientTrackingRange(10).build("red_mage"));
+    public static final RegistryObject<EntityType<BlackMage>> BLACK_MAGE = ENTITIES.register("black_mage",
+            () -> EntityType.Builder.of(BlackMage::new, MobCategory.MONSTER)
+                    .sized(BlackMage.WIDTH, BlackMage.HEIGHT).clientTrackingRange(10).build("black_mage"));
+    public static final RegistryObject<EntityType<MagmaMephit>> MAGMA_MEPHIT = ENTITIES.register("magma_mephit",
+            () -> EntityType.Builder.of(MagmaMephit::new, MobCategory.MONSTER).fireImmune()
+                    .sized(MagmaMephit.WIDTH, MagmaMephit.HEIGHT).clientTrackingRange(10).build("magma_mephit"));
+    public static final RegistryObject<EntityType<SmokeMephit>> SMOKE_MEPHIT = ENTITIES.register("smoke_mephit",
+            () -> EntityType.Builder.of(SmokeMephit::new, MobCategory.MONSTER).fireImmune()
+                    .sized(SmokeMephit.WIDTH, SmokeMephit.HEIGHT).clientTrackingRange(10).build("smoke_mephit"));
+    public static final RegistryObject<EntityType<FireballSpell>> FIREBALL = ENTITIES.register("fireball",
+            () -> EntityType.Builder.<FireballSpell>of(FireballSpell::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F).clientTrackingRange(8).updateInterval(2).build("fireball"));
+    public static final RegistryObject<EntityType<ScorchingRaySpell>> SCORCHING_RAY = ENTITIES.register("scorching_ray",
+            () -> EntityType.Builder.<ScorchingRaySpell>of(ScorchingRaySpell::new, MobCategory.MISC)
+                    .sized(0.3F, 0.3F).clientTrackingRange(8).updateInterval(2).build("scorching_ray"));
+    public static final RegistryObject<EntityType<FirewallColumnSpell>> FIREWALL_COLUMN = ENTITIES.register("firewall_column",
+            () -> EntityType.Builder.<FirewallColumnSpell>of(FirewallColumnSpell::new, MobCategory.MISC)
+                    .sized(0.8F, 0.8F).clientTrackingRange(8).updateInterval(2).build("firewall_column"));
+    public static final RegistryObject<EntityType<HarmSpell>> HARM = ENTITIES.register("harm",
+            () -> EntityType.Builder.<HarmSpell>of(HarmSpell::new, MobCategory.MISC)
+                    .sized(0.3F, 0.3F).clientTrackingRange(8).updateInterval(2).build("harm"));
+    public static final RegistryObject<EntityType<ParalysisSpell>> PARALYSIS = ENTITIES.register("paralysis",
+            () -> EntityType.Builder.<ParalysisSpell>of(ParalysisSpell::new, MobCategory.MISC)
+                    .sized(0.3F, 0.3F).clientTrackingRange(8).updateInterval(2).build("paralysis"));
+    public static final RegistryObject<EntityType<DisintegrateSpell>> DISINTEGRATE = ENTITIES.register("disintegrate",
+            () -> EntityType.Builder.<DisintegrateSpell>of(DisintegrateSpell::new, MobCategory.MISC)
+                    .sized(0.3F, 0.3F).clientTrackingRange(8).updateInterval(2).build("disintegrate"));
+
     private static final List<RegistryObject<Item>> EGGS = List.of(
             ITEMS.register("dire_wolf_egg", () -> new ForgeSpawnEggItem(DIRE_WOLF, 0x6B5F50, 0xE8A81E, new Item.Properties())),
             ITEMS.register("hellhound_egg", () -> new ForgeSpawnEggItem(HELLHOUND, 0x1A1416, 0xB32D0F, new Item.Properties())),
@@ -142,6 +184,10 @@ public class GMMTest {
             ITEMS.register("carrion_crawler_egg", () -> new ForgeSpawnEggItem(CARRION_CRAWLER, 0xE8D4A4, 0x1A181C, new Item.Properties())),
             ITEMS.register("mud_mephit_egg", () -> new ForgeSpawnEggItem(MUD_MEPHIT, 0x70523A, 0xFFD65A, new Item.Properties())),
             ITEMS.register("brown_mage_egg", () -> new ForgeSpawnEggItem(BROWN_MAGE, 0x704E30, MagicMissileSpell.COLOR, new Item.Properties())),
+            ITEMS.register("red_mage_egg", () -> new ForgeSpawnEggItem(RED_MAGE, 0x8E1E1A, 0xFF9628, new Item.Properties())),
+            ITEMS.register("black_mage_egg", () -> new ForgeSpawnEggItem(BLACK_MAGE, 0x24242C, 0xC478FF, new Item.Properties())),
+            ITEMS.register("magma_mephit_egg", () -> new ForgeSpawnEggItem(MAGMA_MEPHIT, 0x422621, 0xDE5C1C, new Item.Properties())),
+            ITEMS.register("smoke_mephit_egg", () -> new ForgeSpawnEggItem(SMOKE_MEPHIT, 0x5C5C62, 0xB4B4BC, new Item.Properties())),
             ITEMS.register("blink_dog_egg", () -> new ForgeSpawnEggItem(BLINK_DOG, 0xC0945B, BlinkDog.COLOR, new Item.Properties())));
 
     public GMMTest() {
@@ -162,6 +208,26 @@ public class GMMTest {
         BrownMage.spellCaster = new WeightedCollection<>();
         BrownMage.spellCaster.add(1, CastSpellGoal.telegraphed(MagicMissileSpell.COLOR,
                 (caster, target, x, y, z) -> MagicMissileSpell.cast(MAGIC_MISSILE.get(), caster, target)));
+
+        RedMage.summonMobs = new WeightedCollection<>();
+        RedMage.summonMobs.add(1.0D, MAGMA_MEPHIT.get());
+        RedMage.spellCaster = new WeightedCollection<>();
+        RedMage.spellCaster.add(3, CastSpellGoal.telegraphed(ScorchingRaySpell.COLOR,
+                (caster, target, x, y, z) -> ScorchingRaySpell.cast(SCORCHING_RAY.get(), caster, target)));
+        RedMage.spellCaster.add(2, CastSpellGoal.telegraphed(FireballSpell.COLOR,
+                (caster, target, x, y, z) -> FireballSpell.cast(FIREBALL.get(), caster, target)));
+        RedMage.spellCaster.add(1, CastSpellGoal.telegraphed(FirewallColumnSpell.COLOR,
+                (caster, target, x, y, z) -> FirewallColumnSpell.cast(FIREWALL_COLUMN.get(), caster, target)));
+
+        BlackMage.summonMobs = new WeightedCollection<>();
+        BlackMage.summonMobs.add(1.0D, SMOKE_MEPHIT.get());
+        BlackMage.spellCaster = new WeightedCollection<>();
+        BlackMage.spellCaster.add(3, CastSpellGoal.telegraphed(HarmSpell.COLOR, (caster, target, x, y, z) ->
+                GMMHurtingProjectile.launch(new HarmSpell(HARM.get(), caster.level()), caster, target)));
+        BlackMage.spellCaster.add(2, CastSpellGoal.telegraphed(ParalysisSpell.COLOR, (caster, target, x, y, z) ->
+                GMMHurtingProjectile.launch(new ParalysisSpell(PARALYSIS.get(), caster.level()), caster, target)));
+        BlackMage.spellCaster.add(1, CastSpellGoal.telegraphed(DisintegrateSpell.COLOR, (caster, target, x, y, z) ->
+                GMMHurtingProjectile.launch(new DisintegrateSpell(DISINTEGRATE.get(), caster.level()), caster, target)));
     }
 
     private static void onAttributes(EntityAttributeCreationEvent event) {
@@ -177,6 +243,10 @@ public class GMMTest {
         event.put(CARRION_CRAWLER.get(), CarrionCrawler.createAttributes().build());
         event.put(BROWN_MAGE.get(), BrownMage.createAttributes().build());
         event.put(MUD_MEPHIT.get(), MudMephit.createAttributes().build());
+        event.put(RED_MAGE.get(), RedMage.createAttributes().build());
+        event.put(BLACK_MAGE.get(), BlackMage.createAttributes().build());
+        event.put(MAGMA_MEPHIT.get(), MagmaMephit.createAttributes().build());
+        event.put(SMOKE_MEPHIT.get(), SmokeMephit.createAttributes().build());
         event.put(BLINK_DOG.get(), BlinkDog.createAttributes().build());
     }
 
@@ -194,6 +264,10 @@ public class GMMTest {
         placeOnGround(event, CARRION_CRAWLER.get());
         placeOnGround(event, BROWN_MAGE.get());
         placeOnGround(event, MUD_MEPHIT.get());
+        placeOnGround(event, RED_MAGE.get());
+        placeOnGround(event, BLACK_MAGE.get());
+        placeOnGround(event, MAGMA_MEPHIT.get());
+        placeOnGround(event, SMOKE_MEPHIT.get());
         event.register(BLINK_DOG.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 Animal::checkAnimalSpawnRules, SpawnPlacementRegisterEvent.Operation.REPLACE);
     }

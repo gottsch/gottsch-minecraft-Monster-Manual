@@ -8,6 +8,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
 /**
@@ -58,6 +59,7 @@ public class ThrowProjectileGoal extends Goal {
     private int meleeCooldown;
     private int stuckTicks;
     private double prevDistSqr;
+    private BooleanSupplier holdsGround = () -> false;
 
     public ThrowProjectileGoal(Mob mob, Predicate<Mob> canThrow, ProjectileLauncher launcher) {
         this(mob, 1.0D, DEFAULT_CHARGE_TIME, DEFAULT_ATTACK_RADIUS, canThrow, launcher);
@@ -72,6 +74,12 @@ public class ThrowProjectileGoal extends Goal {
         this.canThrow = canThrow;
         this.launcher = launcher;
         this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+    }
+
+    /** While {@code holding} says so it does not back away, e.g. for as long as a spell is charging. */
+    public ThrowProjectileGoal holdGroundWhile(BooleanSupplier holding) {
+        this.holdsGround = holding;
+        return this;
     }
 
     @Override
@@ -114,7 +122,9 @@ public class ThrowProjectileGoal extends Goal {
         // "can't escape" = in the retreat band but not actually gaining distance (cornered,
         // or the target is keeping pace). Judge by distance gained -- the pathfinder hands
         // back a path even when boxed in, and a wall-shuffle keeps a little velocity.
-        if (inRetreatBand && d0 <= this.prevDistSqr + 0.05D) {
+        // Standing still on purpose is not being cornered.
+        boolean holding = this.holdsGround.getAsBoolean();
+        if (inRetreatBand && !holding && d0 <= this.prevDistSqr + 0.05D) {
             this.stuckTicks++;
         } else {
             this.stuckTicks = 0;
@@ -130,7 +140,7 @@ public class ThrowProjectileGoal extends Goal {
             faceTarget(target);
         } else if (d0 > (double) this.attackRadiusSqr || !canSee) {
             mob.getNavigation().moveTo(target, this.speedModifier);
-        } else if (inRetreatBand && !cantEscape) {
+        } else if (inRetreatBand && !cantEscape && !holding) {
             Vec3 away = new Vec3(mob.getX() - target.getX(), 0.0D, mob.getZ() - target.getZ());
             if (away.lengthSqr() > 1.0E-4D) {
                 Vec3 dest = mob.position().add(away.normalize().scale(5.0D));

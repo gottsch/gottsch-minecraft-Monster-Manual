@@ -26,5 +26,11 @@
   "death.attack.gmm.frost_breath": "%1$s was frozen solid by %2$s's breath",
   "death.attack.gmm.mud_breath": "%1$s was buried in %2$s's mud",
   "death.attack.gmm.acid_spray": "%1$s was dissolved by %2$s's acid",
-  "death.attack.gmm.fire_flare": "%1$s was caught in %2$s's flare"
+  "death.attack.gmm.fire_flare": "%1$s was caught in %2$s's flare",
+  "death.attack.gmm.smoke_breath": "%1$s choked on %2$s's smoke",
+  "death.attack.gmm.fireball_spell": "%1$s was blown to cinders by %2$s's fireball",
+  "death.attack.gmm.scorching_ray_spell": "%1$s was scorched through by %2$s's rays",
+  "death.attack.firewall_spell": "%1$s was swept up in %2$s's wall of fire",
+  "death.attack.harm_spell": "%1$s withered under %2$s's harm",
+  "death.attack.disintegrate_spell": "%1$s was disintegrated by %2$s"
 }

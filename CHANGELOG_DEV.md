@@ -45,7 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     Its feet leave flames on the ground (`gmm:lingering_flame`, a new particle that stays put for
     50-70 ticks): client-side and cosmetic, a diagonal pair every 3 ticks moving, every 10 standing.
     It has its own rig, `HellhoundModel` (64x64, layer `gmm:hellhound#main`): a lean mastiff with a
-    deep chest, square muzzle, upright ears and whip tail. It extends `CanineModel` for the animations
+    deep chest, square muzzle, bared teeth, upright ears and whip tail. It extends `CanineModel` for the animations
     and adds a jaw that opens for the breath. Coat and eyes come from `art/make_hellhound_texture.py`.
   - **Winter Wolf** — large, white and pale blue, with full-bright ice-blue eyes; 0.85 x 1.2 at
     renderer scale 1.4. 44 HP, 6 bite, 0.3 speed, 2 armour, 0.3 knockback resistance. **Frost
@@ -65,7 +65,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     mob itself in each.
 - 🌬️ **`BreathAttackGoal`** — a breath weapon for any `Mob & IBreathingMob`. A forward cone, aimed
   once at the target as it stood when the breath began and never tracking, so stepping sideways is
-  the counterplay. Everything in the cone at any tick of the breath is hurt **once**, with line of
+  the counterplay. The breath crosses the cone at half a block a tick, particles first, and hurts
+  whoever it reaches **once**, four ticks after the particles get to them, with line of
   sight; the mob's own allies (`IBreathingMob#isBreathAlly`) are spared. Once spent it recharges
   D&D-style ("recharge 5-6"): a `breathRechargeChance` roll every `breathRechargeInterval` ticks,
   about six seconds on average at the defaults. Per-mob keys, with code defaults the mob passes in:
@@ -152,6 +153,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   itself, or it would be stuck. The path part needs a navigation built on `WallClimb.Navigation`.
   - If the only way round is up a block, it walks up against it before jumping. Directly under a target it cannot
     reach, it waits rather than circling.
+- `SegmentedMonster` — the head turns at most 45 degrees from the neck, and the skull 15 more. Standing still, it used to
+  spin right round on the end of the body. `BiteGoal` (both mobs) and the crawler's lash wait until the target is within
+  that turn (`canFace`); until then the mob keeps moving, and so comes round. On a wall there is no limit.
 - `SegmentChain` — going up and back down on the spot no longer counts as distance travelled. It used to reel the body
   in with every hop, until it was all in a heap under the head.
 - `SegmentedMobRenderer.getLift` — a segmented mob can raise its head, and the front of its body curves up to it.
@@ -199,11 +203,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     when the mage dies. Keys: `summon` (flag, true), `summonCooldown`; `summonLifespan` (3600) on the
     creature. `delaySummon(ticks)` holds it off.
   - Rig `MageModel` (64x128, layer `gmm:mage#main`, empty-handed), one texture per mage, and
-    `MageRenderer(context, texture)`. Placeholder textures from `art/make_mage_texture.py`.
+    `MageRenderer(context, texture, eyesTexture)`; the eyes are full-bright. A cowl with a clear front over a black face, and a robe of
+    two overlapping flaps like the Orc Shaman's, in the Shaman's cloth (`art/paint_mage_robe.py`).
   - **Consumer contract:** entity type sized `Mage.WIDTH`/`HEIGHT`, `BrownMage.createAttributes()`,
     `BrownMage.spellCaster` and
     `BrownMage.summonMobs` (optional) set in common setup, the mage in `gmm:mage/allies`, layer
     `MageModel.LAYER_LOCATION`, renderer `BrownMageRenderer::new`.
+- 🔥 **Red Mage** and ⚫ **Black Mage** (`core.entity.monster.mage`), on the shared mage rig.
+  - **Red Mage** — 26 HP, 3 damage, charge 70, cooldown 40. Meant to know Scorching Ray (3), Fireball (2) and
+    Firewall (1) and to summon a Magma Mephit. Register the entity type `fireImmune()`.
+  - **Black Mage** — 40 HP, 4 damage, charge 60, cooldown 30. Meant to know Harm (3), Paralysis (2) and
+    Disintegrate (1) and to summon a Smoke Mephit. New `BlinkAwayGoal`: crowded, it teleports clear, never while
+    a spell is charging. Keys: `blink` (flag, true), `blinkRange` (8), `blinkTrigger` (4), `blinkCooldown` (160).
+  - **Consumer contract:** as the Brown Mage's, with `RedMage`/`BlackMage` `spellCaster` and `summonMobs`,
+    `RedMageRenderer` and `BlackMageRenderer`. Launch Harm, Paralysis and Disintegrate with
+    `GMMHurtingProjectile.launch(spell, caster, target)`; each now has a `COLOR` for `CastSpellGoal.telegraphed`.
+- 🔥 **Fire spells**, on a new base `StraightSpell` (constant speed, synched heading). All have a static
+  `cast(type, caster, target)`, a `COLOR`, and fire damage. None needs an item.
+  - `FireballSpell` — keys `damage` (8), `edgeDamage` (0.4), `radius` (2.5), `fireSeconds` (4), `speed` (0.45),
+    `lifetime` (100), `lightFires` (flag, true; also needs `mobGriefing`). `FireballModel`, `FireballRenderer`.
+  - `ScorchingRaySpell` — keys `damage` (2, per ray), `rays` (3), `interval` (10), `speed` (0.9), `lifetime` (40).
+    In `minecraft:bypasses_cooldown`. `ScorchingRayModel`, `ScorchingRayRenderer`.
+  - New damage types `gmm:fireball_spell`, `gmm:scorching_ray_spell`.
+  - Register both layers (`LAYER_LOCATION`, `createBodyLayer`).
 - 🟤 **Mephit family** — `Mephit` (`core.entity.monster.mephit`), a shared base for D&D's small elemental
   imps: flies by pathfinding, claws, breathes, bursts on death, immune to poison. Wild or summoned.
   - **Mud Mephit** — 12 HP, 2 claw damage, 0.12 speed, 0.5 x 0.9. Breath: 4 blocks, no damage,
@@ -215,6 +237,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     layer `MephitModel.LAYER_LOCATION`, renderer `MudMephitRenderer::new`, and mages and mephits in both
     `gmm:mephit/allies` and `gmm:mage/allies`, or they fight each other.
 - `CastSpellGoal.castFirst(spell, ready)` — a spell cast ahead of the weighted pool when a condition holds.
+  - **Magma Mephit** — fire breath: 3 damage, 4 blocks, sets alight; its burst does 3 within 2 blocks. Keys beside
+    the breath's: `breathFireSeconds` (2), `burst`, `burstRadius` (2), `burstDamage` (3), `burstFireSeconds` (2).
+  - **Smoke Mephit** — harmless breath that blinds. Keys: `breathBlindTicks` (60), `burst`, `burstRadius` (2.5),
+    `burstBlindTicks` (40). New damage type `gmm:smoke_breath`.
+  - Register both `fireImmune()`. Stats as the Mud Mephit's; renderers `MagmaMephitRenderer`, `SmokeMephitRenderer`.
+- **`FirewallColumnSpell` rewritten.** `cast` launches the whole row, with a gap that is never straight ahead of the
+  target. Columns follow the ground, burst against anything over a block high, go out in water, spare the caster's allies, set victims alight and
+  cannot be knocked back. `gmm:firewall_spell` is now in `minecraft:is_fire`. `wallRange` defaults to 16 (was 8);
+  new keys `columns` (9), `gap` (2), `speed` (0.35), `fireSeconds` (3), `burstDamage` (2), `burstRadius` (1.5). Draw it with `FirewallColumnRenderer`
+  (standing flames): it no longer draws its own particle column.
+- `GMMHurtingProjectile.spares(entity)`: opt-in test for allies, the caster and other spells, now used by Magic
+  Missile, Harm, Paralysis and Disintegrate. Disintegrate stops at the first block where `mobGriefing` is off.
+- **3D models for Harm, Paralysis and Disintegrate:** `HarmModel`, `ParalysisModel` and `DisintegrateModel`, with
+  `HarmRenderer`, `ParalysisRenderer` and `DisintegrateRenderer` on a new base, `SpellRenderer`. Opt-in: register
+  the layer and the renderer in place of the item renderer. `itemSupplier` still works for consumers that keep it.
+  Their trails are now dust in the spell's `COLOR` for everyone (were smoke, crimson spores and portal motes).
+- `ThrowProjectileGoal.holdGroundWhile(condition)`: does not back away while it is true. Mages use it to stand still
+  from the start of a charge until 22 ticks after the cast.
+- Death messages for Harm, Disintegrate and Firewall, which had none.
 - `BreathAttackGoal` supports a breath with 0 damage: `onBreathHit` still runs, unless a shield blocks it.
   `IBreathingMob.getBreathParticleSpeed()` throws heavier particles harder. New damage type `gmm:mud_breath`.
 - **Magic Missile** — `MagicMissileSpell`: three darts that wait at the caster's hand, leave 6 ticks apart in a fan

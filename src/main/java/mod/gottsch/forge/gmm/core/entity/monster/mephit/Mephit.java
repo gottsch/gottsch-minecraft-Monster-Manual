@@ -37,6 +37,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
@@ -61,6 +62,8 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * The shared base of D&amp;D's mephits: small, spiteful elemental imps that fly, claw, breathe their
@@ -210,6 +213,13 @@ public abstract class Mephit extends GMMMonster implements IBreathingMob {
         if (!wasDead && this.dead && this.level() instanceof ServerLevel serverLevel) {
             burst(serverLevel);
         }
+    }
+
+    /** Whoever a burst of this radius catches. */
+    protected List<LivingEntity> burstVictims(ServerLevel level, double radius) {
+        return level.getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(radius),
+                entity -> entity != this && entity.isAlive() && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(entity)
+                        && !isMephitAlly(entity));
     }
 
     /** Every mephit is immune to poison. */

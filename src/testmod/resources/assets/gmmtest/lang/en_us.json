@@ -25,5 +25,19 @@
   "item.gmmtest.mud_mephit_egg": "Mud Mephit Spawn Egg",
   "entity.gmmtest.blink_dog": "Blink Dog",
   "item.gmmtest.blink_dog_egg": "Blink Dog Spawn Egg",
-  "entity.gmmtest.magic_missile": "Magic Missile"
+  "entity.gmmtest.magic_missile": "Magic Missile",
+  "entity.gmmtest.red_mage": "Red Mage",
+  "item.gmmtest.red_mage_egg": "Red Mage Spawn Egg",
+  "entity.gmmtest.black_mage": "Black Mage",
+  "item.gmmtest.black_mage_egg": "Black Mage Spawn Egg",
+  "entity.gmmtest.magma_mephit": "Magma Mephit",
+  "item.gmmtest.magma_mephit_egg": "Magma Mephit Spawn Egg",
+  "entity.gmmtest.smoke_mephit": "Smoke Mephit",
+  "item.gmmtest.smoke_mephit_egg": "Smoke Mephit Spawn Egg",
+  "entity.gmmtest.fireball": "Fireball",
+  "entity.gmmtest.scorching_ray": "Scorching Ray",
+  "entity.gmmtest.firewall_column": "Firewall",
+  "entity.gmmtest.harm": "Harm",
+  "entity.gmmtest.paralysis": "Paralysis",
+  "entity.gmmtest.disintegrate": "Disintegrate"
 }

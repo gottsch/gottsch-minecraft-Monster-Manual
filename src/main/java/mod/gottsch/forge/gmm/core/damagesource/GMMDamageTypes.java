@@ -42,6 +42,9 @@ public class GMMDamageTypes {
     public static final ResourceKey<DamageType> SPIKE_GROWTH_SPELL = register("spike_growth_spell");
     // in minecraft:bypasses_cooldown, so every dart of a volley counts
     public static final ResourceKey<DamageType> MAGIC_MISSILE_SPELL = register("magic_missile_spell");
+    // the Red Mage's: both, like firewall_spell, are in minecraft:is_fire, and the ray in bypasses_cooldown too
+    public static final ResourceKey<DamageType> FIREBALL_SPELL = register("fireball_spell");
+    public static final ResourceKey<DamageType> SCORCHING_RAY_SPELL = register("scorching_ray_spell");
     // Bodak's Death Gaze (see core.entity.monster.zombie.Bodak) -- not a spell projectile, but shares
     // this same data-driven damage-type mechanism.
     public static final ResourceKey<DamageType> DEATH_GAZE = register("death_gaze");
@@ -61,6 +64,8 @@ public class GMMDamageTypes {
     public static final ResourceKey<DamageType> FROST_BREATH = register("frost_breath");
     // the Mud Mephit's, harmless unless mob_config gives it damage
     public static final ResourceKey<DamageType> MUD_BREATH = register("mud_breath");
+    // the Smoke Mephit's, as harmless
+    public static final ResourceKey<DamageType> SMOKE_BREATH = register("smoke_breath");
     // the Bombardier Beetle's
     public static final ResourceKey<DamageType> ACID_SPRAY = register("acid_spray");
     // the Fire Beetle's flare, in minecraft:is_fire; it only burns unless mob_config gives it damage

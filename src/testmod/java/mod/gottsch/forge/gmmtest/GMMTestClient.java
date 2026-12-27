@@ -29,6 +29,8 @@ import mod.gottsch.forge.gmm.core.client.model.GiantCentipedeModel;
 import mod.gottsch.forge.gmm.core.client.model.HellhoundModel;
 import mod.gottsch.forge.gmm.core.client.model.MageModel;
 import mod.gottsch.forge.gmm.core.client.model.MagicMissileModel;
+import mod.gottsch.forge.gmm.core.client.model.FireballModel;
+import mod.gottsch.forge.gmm.core.client.model.ScorchingRayModel;
 import mod.gottsch.forge.gmm.core.client.model.MephitModel;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.BlinkDogRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.BrownMageRenderer;
@@ -44,6 +46,19 @@ import mod.gottsch.forge.gmm.core.client.renderer.entity.HellhoundRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.MagicMissileRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.MudMephitRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.WinterWolfRenderer;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.RedMageRenderer;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.BlackMageRenderer;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.MagmaMephitRenderer;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.SmokeMephitRenderer;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.FireballRenderer;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.ScorchingRayRenderer;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.FirewallColumnRenderer;
+import mod.gottsch.forge.gmm.core.client.model.HarmModel;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.HarmRenderer;
+import mod.gottsch.forge.gmm.core.client.model.ParalysisModel;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.ParalysisRenderer;
+import mod.gottsch.forge.gmm.core.client.model.DisintegrateModel;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.DisintegrateRenderer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -70,6 +85,11 @@ public class GMMTestClient {
         event.registerLayerDefinition(CarrionCrawlerModel.LAYER_LOCATION, CarrionCrawlerModel::createBodyLayer);
         event.registerLayerDefinition(MageModel.LAYER_LOCATION, MageModel::createBodyLayer);
         event.registerLayerDefinition(MagicMissileModel.LAYER_LOCATION, MagicMissileModel::createBodyLayer);
+        event.registerLayerDefinition(FireballModel.LAYER_LOCATION, FireballModel::createBodyLayer);
+        event.registerLayerDefinition(ScorchingRayModel.LAYER_LOCATION, ScorchingRayModel::createBodyLayer);
+        event.registerLayerDefinition(HarmModel.LAYER_LOCATION, HarmModel::createBodyLayer);
+        event.registerLayerDefinition(ParalysisModel.LAYER_LOCATION, ParalysisModel::createBodyLayer);
+        event.registerLayerDefinition(DisintegrateModel.LAYER_LOCATION, DisintegrateModel::createBodyLayer);
         event.registerLayerDefinition(MephitModel.LAYER_LOCATION, MephitModel::createBodyLayer);
         event.registerLayerDefinition(BlinkDogModel.LAYER_LOCATION, BlinkDogModel::createBodyLayer);
     }
@@ -89,6 +109,16 @@ public class GMMTestClient {
         event.registerEntityRenderer(GMMTest.BROWN_MAGE.get(), BrownMageRenderer::new);
         event.registerEntityRenderer(GMMTest.MAGIC_MISSILE.get(), MagicMissileRenderer::new);
         event.registerEntityRenderer(GMMTest.MUD_MEPHIT.get(), MudMephitRenderer::new);
+        event.registerEntityRenderer(GMMTest.RED_MAGE.get(), RedMageRenderer::new);
+        event.registerEntityRenderer(GMMTest.BLACK_MAGE.get(), BlackMageRenderer::new);
+        event.registerEntityRenderer(GMMTest.MAGMA_MEPHIT.get(), MagmaMephitRenderer::new);
+        event.registerEntityRenderer(GMMTest.SMOKE_MEPHIT.get(), SmokeMephitRenderer::new);
+        event.registerEntityRenderer(GMMTest.FIREBALL.get(), FireballRenderer::new);
+        event.registerEntityRenderer(GMMTest.SCORCHING_RAY.get(), ScorchingRayRenderer::new);
+        event.registerEntityRenderer(GMMTest.FIREWALL_COLUMN.get(), FirewallColumnRenderer::new);
+        event.registerEntityRenderer(GMMTest.HARM.get(), HarmRenderer::new);
+        event.registerEntityRenderer(GMMTest.PARALYSIS.get(), ParalysisRenderer::new);
+        event.registerEntityRenderer(GMMTest.DISINTEGRATE.get(), DisintegrateRenderer::new);
         event.registerEntityRenderer(GMMTest.BLINK_DOG.get(), BlinkDogRenderer::new);
     }
 }

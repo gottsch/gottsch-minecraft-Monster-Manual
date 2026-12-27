@@ -20,6 +20,7 @@ package mod.gottsch.forge.gmm.core.client.renderer.entity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import mod.gottsch.forge.gmm.core.GMM;
 import mod.gottsch.forge.gmm.core.client.model.MageModel;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.layer.GMMEyesLayer;
 import mod.gottsch.forge.gmm.core.entity.monster.mage.Mage;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -31,8 +32,8 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Renders any mage with the shared rig and its own robe texture. While a spell charges, its
- * casting hand glows in that spell's color.
+ * Renders any mage with the shared rig, its own robe texture and its own full-bright eyes. While a
+ * spell charges, its casting hand glows in that spell's color.
  *
  * @author Mark Gottschling on 12/26/2026
  */
@@ -42,9 +43,10 @@ public class MageRenderer<T extends Mage> extends MobRenderer<T, MageModel<T>> {
 
     private final ResourceLocation texture;
 
-    public MageRenderer(EntityRendererProvider.Context context, ResourceLocation texture) {
+    public MageRenderer(EntityRendererProvider.Context context, ResourceLocation texture, ResourceLocation eyesTexture) {
         super(context, new MageModel<>(context.bakeLayer(MageModel.LAYER_LOCATION)), 0.5F);
         this.texture = texture;
+        this.addLayer(new GMMEyesLayer<>(this, eyesTexture));
         this.addLayer(new HandGlowLayer<>(this));
     }
 

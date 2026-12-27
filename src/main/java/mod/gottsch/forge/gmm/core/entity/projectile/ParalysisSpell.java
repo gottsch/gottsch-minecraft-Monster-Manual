@@ -21,13 +21,14 @@ import mod.gottsch.forge.gmm.core.config.MobConfigHelper;
 import mod.gottsch.forge.gmm.core.effect.GMMMobEffects;
 import net.minecraft.Util;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -55,6 +56,11 @@ import java.util.function.Supplier;
  * @author Mark Gottschling on 7/2/2026
  */
 public class ParalysisSpell extends GMMHurtingProjectile implements ItemSupplier {
+	/** The color a caster's hand glows for this spell: violet, as its effect. */
+	public static final int COLOR = 0x8B2FC9;
+
+	private static final ParticleOptions TRAIL = new DustParticleOptions(Vec3.fromRGB24(COLOR).toVector3f(), 0.8F);
+
 	private static final EntityDataAccessor<ItemStack> DATA_ITEM_STACK = SynchedEntityData.defineId(ParalysisSpell.class, EntityDataSerializers.ITEM_STACK);
 
 	/** Consumer-supplied in-flight visual item (GMM registers no items). May be null until wired. */
@@ -99,6 +105,11 @@ public class ParalysisSpell extends GMMHurtingProjectile implements ItemSupplier
 		}
 	}
 
+	@Override
+	protected boolean canHitEntity(Entity entity) {
+		return super.canHitEntity(entity) && !spares(entity);
+	}
+
 	public void setItem(ItemStack stack) {
 		if (!stack.is(defaultItem()) || stack.hasTag()) {
 			this.getEntityData().set(DATA_ITEM_STACK, Util.make(stack.copy(), (itemStack) -> {
@@ -113,7 +124,7 @@ public class ParalysisSpell extends GMMHurtingProjectile implements ItemSupplier
 
 	@Override
 	protected ParticleOptions getTrailParticle() {
-		return ParticleTypes.CRIMSON_SPORE;
+		return TRAIL;
 	}
 
 	@Override

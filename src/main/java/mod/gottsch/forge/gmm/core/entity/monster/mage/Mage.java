@@ -65,6 +65,7 @@ import java.util.List;
  *     <li><b>Telegraph</b> - while a spell charges, it turns side-on, right arm out, and that hand
  *     glows in the color
  *     of the spell that is coming (see {@link CastSpellGoal#telegraphed}).</li>
+ *     <li><b>Stands to cast</b> - it backs away between spells, never during one.</li>
  *     <li><b>Broken concentration</b> - a melee hit during the charge breaks the spell and starts the
  *     cooldown. Arrows and spells do not. The {@code interruptible} flag turns this off.</li>
  *     <li><b>Allies</b> - its own creature, and mobs in the {@code gmm:mage/allies} tag, are never its targets, and its
@@ -92,7 +93,7 @@ public abstract class Mage extends GMMMonster implements ICastingMob {
     /** How far it moves into the casting pose each tick, as a fraction of the whole. */
     private static final float POSE_STEP = 0.15F;
     /** Ticks the arm stays out after a cast, so a volley leaves a hand that is still pointing. */
-    private static final int FOLLOW_THROUGH = 16;
+    private static final int FOLLOW_THROUGH = 22;
 
     private static final int DEFAULT_SUMMON_COOLDOWN = 2400;
     private static final int DEFAULT_SUMMON_LIFESPAN = 3600;
@@ -102,6 +103,8 @@ public abstract class Mage extends GMMMonster implements ICastingMob {
     private static final int SUMMON_CHECK_TICKS = 20;
 
     private int summonReadyTick;
+    /** Server: it stands with its arm out until then, so that a volley is over before it moves. */
+    private int holdUntilTick;
 
     /** Set in registerGoals, which runs in Mob's constructor: an initializer here would wipe it. */
     @Nullable
@@ -146,7 +149,8 @@ public abstract class Mage extends GMMMonster implements ICastingMob {
     protected void registerGoals() {
         this.goalSelector.addGoal(1, new FloatGoal(this));
         // positioning and the cornered strike only: with no launcher it throws nothing
-        this.goalSelector.addGoal(4, new ThrowProjectileGoal(this, 1.0D, 40, 16.0F, mob -> true, null));
+        this.goalSelector.addGoal(4, new ThrowProjectileGoal(this, 1.0D, 40, 16.0F, mob -> true, null)
+                .holdGroundWhile(() -> isCasting() || this.tickCount < this.holdUntilTick));
         WeightedCollection<Integer, CastSpellGoal.SpellLauncher> spells = getSpells();
         if (spells != null) {
             MobConfig config = MobConfigHelper.get(this);
@@ -177,6 +181,7 @@ public abstract class Mage extends GMMMonster implements ICastingMob {
         if (hurt && this.castGoal != null && this.level() instanceof ServerLevel serverLevel
                 && source.getEntity() instanceof LivingEntity && source.getEntity() == source.getDirectEntity()
                 && MobConfigHelper.get(this).flag("interruptible", true) && this.castGoal.interrupt()) {
+            this.holdUntilTick = 0;     // broken: nothing is on its way, so run
             Vec3 tip = getCastingPoint();
             serverLevel.sendParticles(ParticleTypes.LARGE_SMOKE, tip.x, tip.y, tip.z, 8, 0.15D, 0.15D, 0.15D, 0.02D);
             this.playSound(SoundEvents.FIRE_EXTINGUISH, 0.6F, 1.4F);
@@ -281,6 +286,9 @@ public abstract class Mage extends GMMMonster implements ICastingMob {
 
     @Override
     public void setCasting(boolean casting) {
+        if (isCasting() && !casting) {
+            this.holdUntilTick = this.tickCount + FOLLOW_THROUGH;
+        }
         this.entityData.set(DATA_CASTING, casting);
     }
 
