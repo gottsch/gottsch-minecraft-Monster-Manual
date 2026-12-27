@@ -22,6 +22,7 @@ import mod.gottsch.forge.gmm.core.entity.part.BodySegment;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
@@ -189,5 +190,64 @@ public class SegmentedBodyGameTests {
         Husk husk = helper.spawnWithNoFreeWill(EntityType.HUSK, pos);
         husk.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0D);
         return husk;
+    }
+
+    /** Standing still with someone walking circles round it, its head stays on its neck. */
+    @GameTest(template = "floor", timeoutTicks = 160)
+    public static void centipedeHeadStaysOnItsNeck(GameTestHelper helper) {
+        headStaysOnItsNeck(helper, GMMTest.GIANT_CENTIPEDE.get());
+    }
+
+    @GameTest(template = "floor", timeoutTicks = 160)
+    public static void crawlerHeadStaysOnItsNeck(GameTestHelper helper) {
+        headStaysOnItsNeck(helper, GMMTest.CARRION_CRAWLER.get());
+    }
+
+    private static void headStaysOnItsNeck(GameTestHelper helper, EntityType<? extends SegmentedMonster> type) {
+        SegmentedMonster mob = helper.spawnWithNoFreeWill(type, new BlockPos(6, 2, 6));
+        double[] worst = new double[1];
+        helper.onEachTick(() -> {
+            if (!mob.isBodyPlaced()) {
+                return;
+            }
+            double angle = helper.getTick() * 0.08D;
+            mob.getLookControl().setLookAt(mob.getX() + Math.sin(angle) * 4.0D, mob.getEyeY(), mob.getZ() + Math.cos(angle) * 4.0D, 30.0F, 30.0F);
+            // what is drawn: the head's own facing, and how far the skull is turned on top of that
+            Vec3 neck = mob.getSegments()[0].getForward(1.0F);
+            worst[0] = Math.max(worst[0], Math.toDegrees(Math.acos(Math.min(1.0D, mob.getHeadForward(1.0F).dot(neck)))));
+            worst[0] = Math.max(worst[0], Mth.degreesDifferenceAbs(mob.yHeadRot,
+                    (float) Math.toDegrees(Math.atan2(neck.z, neck.x)) - 90.0F));
+        });
+        helper.runAtTickTime(150, () -> {
+            helper.assertTrue(worst[0] > 30.0D, "it never looked round, " + worst[0]);
+            helper.assertTrue(worst[0] < 65.0D, "its head turned " + worst[0] + " degrees from its neck");
+            helper.succeed();
+        });
+    }
+
+    /** Someone beside its tail: it comes round to face them, and only then bites. */
+    @GameTest(template = "floor", timeoutTicks = 400)
+    public static void centipedeTurnsToBite(GameTestHelper helper) {
+        turnsToAttack(helper, GMMTest.GIANT_CENTIPEDE.get());
+    }
+
+    @GameTest(template = "floor", timeoutTicks = 400)
+    public static void crawlerTurnsToAttack(GameTestHelper helper) {
+        turnsToAttack(helper, GMMTest.CARRION_CRAWLER.get());
+    }
+
+    private static void turnsToAttack(GameTestHelper helper, EntityType<? extends SegmentedMonster> type) {
+        SegmentedMonster mob = helper.spawn(type, new BlockPos(6, 2, 7));
+        Husk husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(7, 2, 5));
+        helper.onEachTick(() -> {
+            mob.setTarget(husk);
+            if (husk.getHealth() < husk.getMaxHealth()) {
+                Vec3 neck = mob.getSegments()[0].getForward(1.0F).multiply(1.0D, 0.0D, 1.0D).normalize();
+                Vec3 toward = husk.position().subtract(mob.position()).multiply(1.0D, 0.0D, 1.0D).normalize();
+                double off = Math.toDegrees(Math.acos(Math.max(-1.0D, Math.min(1.0D, neck.dot(toward)))));
+                helper.assertTrue(off < 100.0D, "it attacked " + off + " degrees off its front");
+                helper.succeed();
+            }
+        });
     }
 }

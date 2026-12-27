@@ -20,7 +20,12 @@ package mod.gottsch.forge.gmm.core.entity.monster;
 import mod.gottsch.forge.gmm.core.entity.ai.control.SegmentedMoveControl;
 import mod.gottsch.forge.gmm.core.entity.part.BodySegment;
 import mod.gottsch.forge.gmm.core.entity.part.SegmentChain;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -34,7 +39,9 @@ import javax.annotation.Nullable;
  * entity itself is the head, and does all the moving and thinking; the rest is a {@link SegmentChain}
  * of parts that can be hit but share the head's health.
  *
- * <p>The head goes round its own body rather than through it, see {@link SegmentedMoveControl}.
+ * <p>The head goes round its own body rather than through it, see {@link SegmentedMoveControl}, and only
+ * turns so far on its neck: to face anything further round it has to move, and it only bites what is in
+ * front of it ({@link BiteGoal}).
  *
  * <p>A subclass that can cling to something other than the floor overrides {@link #getSurfaceUp()}.
  *
@@ -44,6 +51,12 @@ public abstract class SegmentedMonster extends GMMMonster {
     protected static final Vec3 FLOOR_UP = new Vec3(0.0D, 1.0D, 0.0D);
     /** How much of the turn toward its new facing the head makes each tick. */
     private static final double HEAD_EASE = 0.35D;
+    /** How far the head can turn from the line of the neck, in degrees. */
+    private static final float MAX_HEAD_TURN = 45.0F;
+    /** How much further the eyes, and so the skull of the model, can look. */
+    private static final float MAX_LOOK = 15.0F;
+    /** Closer than this, in blocks, the target is under its jaws whichever way it faces. */
+    private static final double UNDER_JAWS = 0.4D;
 
     private final SegmentChain chain;
 
@@ -51,6 +64,8 @@ public abstract class SegmentedMonster extends GMMMonster {
     private Vec3 headForwardO = headForward;
     private Vec3 headUp = FLOOR_UP;
     private Vec3 headUpO = FLOOR_UP;
+    /** The way the neck points, as a yaw. */
+    private float neckYaw;
 
     protected SegmentedMonster(EntityType<? extends Monster> entityType, Level level,
                                int count, float width, float height, double headGap, double spacing) {
@@ -110,6 +125,73 @@ public abstract class SegmentedMonster extends GMMMonster {
             }
         }
         return false;
+    }
+
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return new BodyRotationControl(this) {
+            @Override
+            public void clientTick() {
+                super.clientTick();
+                holdHeadToNeck();
+            }
+        };
+    }
+
+    /**
+     * Vanilla swings the body round after the head when a mob stands still. Here the body stays where it
+     * lies, so without this the head would spin freely on the end of it.
+     */
+    private void holdHeadToNeck() {
+        if (!this.isBodyPlaced() || !isOnFloor()) {
+            return;
+        }
+        updateNeck();
+        this.yBodyRot = Mth.rotateIfNecessary(this.yBodyRot, this.neckYaw, MAX_HEAD_TURN);
+        this.yHeadRot = Mth.rotateIfNecessary(this.yHeadRot, this.neckYaw, MAX_HEAD_TURN + MAX_LOOK);
+    }
+
+    private void updateNeck() {
+        Vec3 neck = this.chain.getSegments()[0].getForward(1.0F);
+        if (neck.horizontalDistanceSqr() > 0.05D) {
+            // otherwise it points up or down, and the last yaw stands
+            this.neckYaw = yawOf(neck);
+        }
+    }
+
+    private boolean isOnFloor() {
+        return this.getSurfaceUp().y > 0.5D;
+    }
+
+    private static float yawOf(Vec3 direction) {
+        return (float) (Mth.atan2(direction.z, direction.x) * Mth.RAD_TO_DEG) - 90.0F;
+    }
+
+    /** Whether it can turn its head to face {@code target} from where it is. On a wall it reaches all round. */
+    public boolean canFace(Entity target) {
+        Vec3 toward = target.position().subtract(this.position());
+        if (!this.isBodyPlaced() || !isOnFloor() || toward.horizontalDistanceSqr() < UNDER_JAWS * UNDER_JAWS) {
+            return true;
+        }
+        updateNeck();
+        return Mth.degreesDifferenceAbs(this.neckYaw, yawOf(toward)) <= MAX_HEAD_TURN + MAX_LOOK;
+    }
+
+    /** A melee attack that waits until the target is in front. Until then it keeps moving, and so comes round. */
+    protected static class BiteGoal extends MeleeAttackGoal {
+        private final SegmentedMonster segmented;
+
+        public BiteGoal(SegmentedMonster mob, double speedModifier, boolean followingTargetEvenIfNotSeen) {
+            super(mob, speedModifier, followingTargetEvenIfNotSeen);
+            this.segmented = mob;
+        }
+
+        @Override
+        protected void checkAndPerformAttack(LivingEntity target, double distanceSqr) {
+            if (this.segmented.canFace(target)) {
+                super.checkAndPerformAttack(target, distanceSqr);
+            }
+        }
     }
 
     /** The outward normal of the surface the head is on. Not straight up means it is on a wall. */

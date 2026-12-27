@@ -45,7 +45,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
@@ -155,7 +154,7 @@ public class CarrionCrawler extends SegmentedMonster {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new LashGoal());
         // true: keep at it with no path, as on a wall
-        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0D, true));
+        this.goalSelector.addGoal(2, new BiteGoal(this, 1.0D, true));
         this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.8D));
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
@@ -395,7 +394,7 @@ public class CarrionCrawler extends SegmentedMonster {
             MobConfig config = MobConfigHelper.get(CarrionCrawler.this);
             // a little inside its reach, so standing still is not enough to be missed
             double reach = config.number("lashRange", 2.5D) - 0.3D + (getBbWidth() + target.getBbWidth()) * 0.5D;
-            return config.flag("lash", true) && distanceToSqr(target) <= reach * reach && hasLineOfSight(target);
+            return config.flag("lash", true) && distanceToSqr(target) <= reach * reach && canFace(target) && hasLineOfSight(target);
         }
 
         @Override

@@ -17,6 +17,7 @@
  */
 package mod.gottsch.forge.gmmtest;
 
+import mod.gottsch.forge.gmm.core.entity.monster.canine.Hellhound;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -90,6 +91,25 @@ public class CanineGameTests {
     public static void fireBreathIgnites(GameTestHelper helper) {
         IronGolem golem = breathe(helper, GMMTest.HELLHOUND.get());
         helper.succeedWhen(() -> helper.assertTrue(golem.isOnFire(), "the breath did not ignite its target"));
+    }
+
+    /** Nobody burns before the flames have crossed the gap to them. */
+    @GameTest(template = FLOOR, timeoutTicks = 200)
+    public static void fireBreathArrivesWithItsFlames(GameTestHelper helper) {
+        IronGolem golem = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new BlockPos(6, 2, 10));
+        Hellhound hound = helper.spawn(GMMTest.HELLHOUND.get(), CENTER);
+        hound.setTarget(golem);
+        int[] began = {-1};
+        helper.onEachTick(() -> {
+            if (began[0] < 0 && hound.isBreathing()) {
+                began[0] = (int) helper.getTick();
+            }
+            if (golem.isOnFire()) {
+                int ticks = (int) helper.getTick() - began[0];
+                helper.assertTrue(began[0] >= 0 && ticks >= 6, "it burned " + ticks + " ticks into the breath");
+                helper.succeed();
+            }
+        });
     }
 
     @GameTest(template = FLOOR, timeoutTicks = 200)

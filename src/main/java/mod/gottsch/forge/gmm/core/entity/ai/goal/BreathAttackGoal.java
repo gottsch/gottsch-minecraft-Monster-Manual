@@ -30,7 +30,9 @@ import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -49,7 +51,7 @@ import java.util.UUID;
  * track, so a player who sees the mob rear back and steps sideways is out of it: that is the
  * counterplay. Everything inside the cone (within {@code breathRange} of the mouth and
  * {@code breathAngle} degrees either side of the aim, with line of sight) at any tick of the breath
- * is hurt <strong>once</strong>: one breath, one save, as in D&amp;D. Walking into the cone halfway
+ * is hurt <strong>once</strong>, when the breath, which takes a moment to cross the cone, gets to them: one breath, one save, as in D&amp;D. Walking into the cone halfway
  * through still counts. Allies ({@link IBreathingMob#isBreathAlly}) are never caught.
  *
  * <p>A mob that needs a moment first ({@link IBreathingMob#readyToBreathe}) gets up to three seconds; the
@@ -85,9 +87,14 @@ public class BreathAttackGoal<T extends Mob & IBreathingMob> extends Goal {
 
     // particle look only: how many per tick, how widely they scatter inside the cone, and how far a
     // particle carries per unit of launch speed (vanilla flame/snowflake friction is ~0.96)
-    private static final int PARTICLES_PER_TICK = 6;
+    private static final int PARTICLES_PER_TICK = 8;
     private static final double PARTICLE_SCATTER = 0.6D;
     private static final double PARTICLE_CARRY = 22.0D;
+
+    /** How fast the front of the breath crosses the cone, in blocks a tick. A short breath goes faster, to get there. */
+    private static final double FRONT_SPEED = 0.5D;
+    /** Ticks between the particles reaching someone and it hurting them, so it is seen before it is felt. */
+    private static final int HURT_DELAY = 4;
 
     /** A mob still not ready after this long gives up, and has to recharge as if it had breathed. */
     private static final int MAX_READY_TICKS = 60;
@@ -106,6 +113,8 @@ public class BreathAttackGoal<T extends Mob & IBreathingMob> extends Goal {
 
     private boolean begun;
     private int elapsed;
+    private int crossing;
+    private int hurtDelay;
     private Vec3 aim = Vec3.ZERO;
     private final Set<UUID> caught = new HashSet<>();
 
@@ -165,6 +174,8 @@ public class BreathAttackGoal<T extends Mob & IBreathingMob> extends Goal {
         this.cosAngle = Math.cos(Math.toRadians(Mth.clamp(config.number("breathAngle", this.defaults.angle()), 0.0D, 90.0D)));
         this.duration = Math.max(1, (int) config.number("breathDuration", this.defaults.duration()));
         this.damage = (float) config.number("breathDamage", this.defaults.damage());
+        this.crossing = Math.max(1, Math.min(Mth.ceil(this.range / FRONT_SPEED), this.duration / 2));
+        this.hurtDelay = Math.min(HURT_DELAY, this.duration - this.crossing);
         this.elapsed = 0;
         this.begun = false;
         this.caught.clear();
@@ -237,6 +248,11 @@ public class BreathAttackGoal<T extends Mob & IBreathingMob> extends Goal {
         this.mob.getLookControl().setLookAt(point.x, point.y, point.z, 30.0F, 30.0F);
     }
 
+    /** How far from the mouth the breath has got, {@code ticks} after it began. */
+    private double frontAt(int ticks) {
+        return this.range * Mth.clamp((double) ticks / this.crossing, 0.0D, 1.0D);
+    }
+
     /** Just outside the body, along the aim. */
     private Vec3 mouth() {
         return this.mob.getEyePosition().add(this.aim.scale(this.mob.getBbWidth() * 0.6D));
@@ -245,22 +261,37 @@ public class BreathAttackGoal<T extends Mob & IBreathingMob> extends Goal {
     private void spawnParticles(ServerLevel level, Vec3 mouth) {
         RandomSource random = this.mob.getRandom();
         double spread = Math.tan(Math.acos(this.cosAngle)) * PARTICLE_SCATTER;
+        double front = frontAt(this.elapsed);
         double speed = this.range / PARTICLE_CARRY * this.mob.getBreathParticleSpeed();
         for (int i = 0; i < PARTICLES_PER_TICK; i++) {
             Vec3 dir = this.aim.add(random.nextGaussian() * spread, random.nextGaussian() * spread * 0.5D,
                     random.nextGaussian() * spread).normalize();
+            // particles are slower than the breath, so they start all along it, the first two at its front
+            double distance = i < 2 ? front : front * random.nextDouble();
+            Vec3 from = mouth.add(dir.scale(distance));
+            HitResult wall = level.clip(new ClipContext(mouth, from, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this.mob));
+            if (wall.getType() != HitResult.Type.MISS) {
+                from = wall.getLocation().subtract(dir.scale(0.1D));
+            }
+            // and the further along, the slower, so that they all die away at the end of the cone
+            double slowed = speed * (1.0D - 0.8D * distance / this.range);
             // count 0: the offset is sent as the particle's velocity, scaled by the speed argument
-            level.sendParticles(this.mob.getBreathParticle(), mouth.x, mouth.y, mouth.z, 0,
-                    dir.x, dir.y, dir.z, speed * (0.7D + random.nextDouble() * 0.6D));
+            level.sendParticles(this.mob.getBreathParticle(), from.x, from.y, from.z, 0,
+                    dir.x, dir.y, dir.z, slowed * (0.7D + random.nextDouble() * 0.6D));
         }
     }
 
     private void catchVictims(ServerLevel level, Vec3 mouth) {
-        AABB box = new AABB(mouth, mouth).inflate(this.range);
+        int hurting = this.elapsed - this.hurtDelay;
+        if (hurting <= 0) {
+            return;
+        }
+        double reach = frontAt(hurting);
+        AABB box = new AABB(mouth, mouth).inflate(reach);
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, box, this::mayCatch)) {
             Vec3 toVictim = new Vec3(victim.getX(), victim.getY(0.5D), victim.getZ()).subtract(mouth);
             double distance = toVictim.length();
-            if (distance > this.range + victim.getBbWidth() * 0.5D) {
+            if (distance > reach + victim.getBbWidth() * 0.5D) {
                 continue;
             }
             // point-blank, the victim's own width spans the cone; past that, test the angle
