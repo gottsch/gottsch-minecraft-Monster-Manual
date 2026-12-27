@@ -233,6 +233,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   its headless tests (stats, packs, howl, both breaths; the centipede's body, climb and bite). `/gmmtest pack <wolf>` spawns one as a natural
   spawn, since eggs and `/summon` bring no companions.
 
+### Fixed
+- Thralls lost their four Thrall goals when their chunk or world was reloaded, and enthralling them again did
+  not help, because `Ownership.enthrall` went by the saved ownership type. It now adds whichever goals the mob
+  does not have. `Ownership.restoreThrall`, called by `ThrallEvents` as a mob joins a level, does the same for
+  loaded thralls, vanilla ones included. FOLLOW, STAY and GUARD orders are kept. An ATTACK order without a target
+  becomes FOLLOW, since targets are not saved.
+
 ## [1.1.2] - 2026-12-17
 
 ### Fixed

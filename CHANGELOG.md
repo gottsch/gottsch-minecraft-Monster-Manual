@@ -26,6 +26,9 @@ The three canines spawn in packs, howl to call the rest of the pack, and bite ha
 ### New Animals
 - **Blink Dog:** A tawny hound with a faint blue glow that hunts zombies, skeletons and spiders by vanishing and reappearing behind them. It leaves you alone unless you hit it. Win one over with meat, or by killing monsters near it, and it will follow, sit and fight for you like a tame wolf.
 
+### Fixed
+- Thralls, such as those of the Beholder and the Wight, still follow, guard and obey their master after you leave the area or the world and come back. Before, they forgot how.
+
 ## [1.1.2] - 2026-12-17
 
 ### Fixed
