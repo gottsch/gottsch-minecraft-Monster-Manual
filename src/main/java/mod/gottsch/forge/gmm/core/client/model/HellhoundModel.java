@@ -37,7 +37,7 @@ import net.minecraft.util.Mth;
  * Its one addition is a jaw, which drops open while it breathes fire.
  *
  * <p>The texture is 64x64, drawn by {@code art/make_hellhound_texture.py}; keep its box list in step
- * with this one.
+ * with this one. The teeth use the pixels it calls {@code fang}.
  *
  * @author Mark Gottschling on 12/26/2026
  */
@@ -69,9 +69,16 @@ public class HellhoundModel<T extends Hellhound> extends CanineModel<T> {
 		PartDefinition head = root.addOrReplaceChild("head", CubeListBuilder.create(), PartPose.offset(0.0F, 7.0F, -8.0F));
 		PartDefinition realHead = head.addOrReplaceChild("real_head", CubeListBuilder.create()
 				.texOffs(0, 17).addBox(-3.5F, -3.0F, -4.0F, 7.0F, 5.0F, 5.0F)      // skull
-				.texOffs(46, 17).addBox(-2.5F, -1.5F, -7.0F, 5.0F, 3.0F, 3.0F)     // muzzle
-				.texOffs(56, 12).addBox(-2.4F, 1.5F, -6.9F, 1.0F, 1.0F, 1.0F)      // fangs
-				.texOffs(56, 12).addBox(1.4F, 1.5F, -6.9F, 1.0F, 1.0F, 1.0F), PartPose.ZERO);
+				.texOffs(46, 17).addBox(-2.5F, -1.5F, -7.0F, 5.0F, 3.0F, 3.0F), PartPose.ZERO);     // muzzle
+		// teeth: flat squares turned on their corners, a large pair down the sides of the muzzle and a small pair in front
+		CubeListBuilder tooth = CubeListBuilder.create()
+				.texOffs(56, 10).addBox(0.0F, -1.0F, -1.0F, 0.0F, 2.0F, 2.0F);
+		realHead.addOrReplaceChild("right_tooth", tooth, PartPose.offsetAndRotation(-2.25F, 1.3F, -5.5F, -0.7854F, 0.0F, 0.0F));
+		realHead.addOrReplaceChild("left_tooth", tooth, PartPose.offsetAndRotation(2.25F, 1.3F, -5.5F, -0.7854F, 0.0F, 0.0F));
+		CubeListBuilder smallTooth = CubeListBuilder.create()
+				.texOffs(57, 13).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 0.0F);
+		realHead.addOrReplaceChild("right_small_tooth", smallTooth, PartPose.offsetAndRotation(-1.5F, 1.5F, -6.75F, 0.0F, 0.0F, 0.7854F));
+		realHead.addOrReplaceChild("left_small_tooth", smallTooth, PartPose.offsetAndRotation(1.5F, 1.5F, -6.75F, 0.0F, 0.0F, 0.7854F));
 		realHead.addOrReplaceChild("jaw", CubeListBuilder.create()
 				.texOffs(46, 24).addBox(-2.0F, 0.0F, -2.7F, 4.0F, 1.0F, 3.0F), PartPose.offsetAndRotation(0.0F, 1.4F, -4.0F, JAW_REST, 0.0F, 0.0F));
 		// cropped ears: upright, a broad base and a narrow tip, turned out a little

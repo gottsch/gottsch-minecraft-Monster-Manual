@@ -33,7 +33,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /**
- * The Blink Dog: the {@link HellhoundModel}'s body with tall, pointed ears. The fangs are still in the
+ * The Blink Dog: the {@link HellhoundModel}'s body with tall, pointed ears. The teeth are still in the
  * mesh, but the texture leaves them clear. It has its own animations, since it is a wolf underneath
  * and not a {@code GMMCanine}, and because it can sit.
  *
