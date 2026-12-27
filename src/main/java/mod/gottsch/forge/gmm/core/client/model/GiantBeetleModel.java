@@ -32,7 +32,7 @@ import net.minecraft.util.Mth;
 
 /**
  * A domed, horned beetle on {@link InsectLegs}. The dome is two stepped halves. 128x32,
- * {@code art/make_vermin_textures.py}.
+ * {@code art/make_vermin_textures.py}. The other beetles animate the same parts with meshes of their own.
  *
  * @author Mark Gottschling on 12/26/2026
  */
@@ -42,7 +42,7 @@ public class GiantBeetleModel<T extends GiantBeetle> extends HierarchicalModel<T
     private static final float JAW_REST = 0.3F;
 
     private final ModelPart root;
-    private final ModelPart body;
+    protected final ModelPart body;
     private final ModelPart head;
     private final ModelPart rightJaw;
     private final ModelPart leftJaw;

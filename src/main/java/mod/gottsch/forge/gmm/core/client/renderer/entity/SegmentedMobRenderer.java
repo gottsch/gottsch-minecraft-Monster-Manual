@@ -44,8 +44,9 @@ import org.joml.Quaternionf;
  * @author Mark Gottschling on 12/26/2026
  */
 public abstract class SegmentedMobRenderer<T extends SegmentedMonster, M extends EntityModel<T> & ISegmentModel> extends MobRenderer<T, M> {
-    /** Height of the middle of the body, about which it rolls over when it dies. */
     private static final float ROLL_HEIGHT = 0.22F;
+    /** How far back along the body a raised head lifts it. */
+    private static final double REAR_LENGTH = 2.6D;
 
     protected SegmentedMobRenderer(EntityRendererProvider.Context context, M model, float shadowRadius) {
         super(context, model, shadowRadius);
@@ -81,7 +82,7 @@ public abstract class SegmentedMobRenderer<T extends SegmentedMonster, M extends
 
             pose.pushPose();
             pose.translate(offset.x, offset.y, offset.z);
-            this.orient(mob, pose, segments[i].getForward(partialTick), up, partialTick);
+            this.orient(mob, pose, segments[i].getForward(partialTick), up, mob.getSegmentDistance(i), partialTick);
             pose.scale(-1.0F, -1.0F, 1.0F);
             pose.translate(0.0F, -1.501F, 0.0F);
             this.model.renderSegment(i, segments.length, limbSwing, limbSwingAmount, mob.tickCount + partialTick,
@@ -93,20 +94,39 @@ public abstract class SegmentedMobRenderer<T extends SegmentedMonster, M extends
     /** The head, in place of vanilla's turn about the vertical. */
     @Override
     protected void setupRotations(T mob, PoseStack pose, float bob, float bodyYaw, float partialTick) {
-        this.orient(mob, pose, mob.getHeadForward(partialTick), mob.getHeadUp(partialTick), partialTick);
+        this.orient(mob, pose, mob.getHeadForward(partialTick), mob.getHeadUp(partialTick), 0.0D, partialTick);
     }
 
-    private void orient(T mob, PoseStack pose, Vec3 forward, Vec3 up, float partialTick) {
+    /** How far it has raised its head off the ground, in blocks. The front of the body curves up to it. */
+    protected float getLift(T mob, float partialTick) {
+        return 0.0F;
+    }
+
+    /** Height of the middle of the body, about which it rolls over when it dies. */
+    protected float getRollHeight() {
+        return ROLL_HEIGHT;
+    }
+
+    private void orient(T mob, PoseStack pose, Vec3 forward, Vec3 up, double distance, float partialTick) {
         // the trail runs down the middle of the hitbox; on a wall that is half its width off the surface
         double reach = mob.getBbWidth() * 0.5D;
         pose.translate(-up.x * reach, 0.0D, -up.z * reach);
         pose.mulPose(rotation(forward, up));
+        float lift = this.getLift(mob, partialTick);
+        if (lift > 0.0F && distance < REAR_LENGTH) {
+            // level at the head and at the floor, steepest between
+            double t = distance / REAR_LENGTH;
+            // the curve is longer than the floor under it: draw the front back by the difference, or gaps open
+            double back = 18.0D * lift * lift / REAR_LENGTH * (1.0D / 30.0D - t * t * t * (1.0D / 3.0D - t * 0.5D + t * t * 0.2D));
+            pose.translate(0.0D, lift * (1.0D - t) * (1.0D - t) * (1.0D + 2.0D * t), back);
+            pose.mulPose(Axis.XP.rotation((float) Math.atan(lift * 6.0D * t * (1.0D - t) / REAR_LENGTH)));
+        }
 
         if (mob.deathTime > 0) {
             float roll = Math.min(1.0F, Mth.sqrt((mob.deathTime + partialTick - 1.0F) / 20.0F * 1.6F));
-            pose.translate(0.0F, ROLL_HEIGHT, 0.0F);
+            pose.translate(0.0F, this.getRollHeight(), 0.0F);
             pose.mulPose(Axis.ZP.rotationDegrees(roll * this.getFlipDegrees(mob)));
-            pose.translate(0.0F, -ROLL_HEIGHT, 0.0F);
+            pose.translate(0.0F, -this.getRollHeight(), 0.0F);
         }
     }
 

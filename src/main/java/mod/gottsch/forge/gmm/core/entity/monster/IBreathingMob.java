@@ -38,7 +38,21 @@ public interface IBreathingMob {
     /** Synched: is a breath in progress right now. */
     boolean isBreathing();
 
+    /** Also called with false when it gives up before the breath began. */
     void setBreathing(boolean breathing);
+
+    /** The breath comes out of its back end: it breathes with its back to the target. */
+    default boolean breathesBackward() {
+        return false;
+    }
+
+    /**
+     * Asked every tick from when the breath is chosen until it says yes; then the aim is fixed and the
+     * breath begins. A mob that has to turn or rear up first says no until it has, and moves itself.
+     */
+    default boolean readyToBreathe(LivingEntity target) {
+        return true;
+    }
 
     /** The particle streamed along the cone. */
     ParticleOptions getBreathParticle();

@@ -110,9 +110,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `gmm:mob_config` keys: `shell` (flag, true), `shellAngle` (120), `shellDamage` (0.25), `turnSpeed` (5.0).
   - **Consumer contract:** entity type sized `WIDTH`/`HEIGHT`, `createAttributes()`, layer
     `GiantBeetleModel.LAYER_LOCATION`, renderer `GiantBeetleRenderer::new`.
+- 🪲 **Fire Beetle** (`vermin.FireBeetle`) — a small `GiantBeetle`: 10 HP, 2 bite, 2 armour, 0.22 speed, 0.8 x 0.5.
+  Three glands drawn full-bright (`FireBeetleGlandsLayer`); it does not light the room.
+  - **Flare:** first time below half health, one second of warning, then everyone within 2 blocks burns for 3
+    seconds. Once only, saved. Never touches blocks. Spares `gmm:giant_beetle/allies`; a raised shield stops it.
+    New damage type `gmm:fire_flare`, used only if `flareDamage` is set.
+  - `gmm:mob_config` keys: the Giant Beetle's, `flare` (flag, true), `flareHealth` (0.5), `flareDelay` (20),
+    `flareRadius` (2.0), `flareFireSeconds` (3), `flareDamage` (0).
+- 🪲 **Bombardier Beetle** (`vermin.BombardierBeetle`) — a `GiantBeetle` with a rear acid spray: 18 HP, 3 bite,
+  3 armour, 0.2 speed, 1.1 x 0.7. Turns its back at its usual pace, tail raised, then sprays: 4 damage, 4 blocks,
+  30 degrees either side. New damage type `gmm:acid_spray`.
+  - `gmm:mob_config` keys: the Giant Beetle's and the breath keys.
+  - **Consumer contract, both:** entity type sized `WIDTH`/`HEIGHT`, `createAttributes()`, layer
+    `<Name>Model.LAYER_LOCATION`, renderer `<Name>Renderer::new`. Put all the beetles in
+    `gmm:giant_beetle/allies` (new, ships empty), or the spray and the flare hurt them.
+- 🦟 **Stirge** (`vermin.Stirge`) — 4 HP, 0.15 flying speed, 0.4 x 0.4. Roosts under a ceiling, dives, and snaps to a
+  `BodySocket` on its victim. Drains 1 a second through armour up to 4, then leaves people alone for a minute.
+  - Two arm swings by the victim (read server side from `swingTime`, no packet) knock it off, stunned. So does any
+    damage to it, or its victim going under water. A raised shield stops the latch.
+  - New damage type `gmm:stirge_drain`, in `bypasses_armor`, `bypasses_shield` and `no_impact`.
+  - `gmm:mob_config` keys: `drainDamage` (1), `drainInterval` (20), `drainTotal` (4), `maxAttached` (3), `swatSwings`
+    (2), `stunTicks` (20), `satedTicks` (1200), `roost` (flag, true), `roostRange` (8), the companion keys (1-3).
+  - New entity tag `gmm:stirge/companions`, ships empty: put the stirge in it, or it spawns alone.
+- 🐛 **Carrion Crawler** (`vermin.CarrionCrawler`) — a `SegmentedMonster` with 10 segments: 36 HP (below the 46 that D&D's 51 gives by the
+  20/22 rule), 4 bite, 2 armour, 0.2 speed, 0.9 x 0.8. Tested down a 1x1 tunnel with a corner in it.
+  - **Lash:** rears for a second with its aim fixed, then 1 damage and `gmm:paralyzed` for 2 seconds, 2.5 blocks ahead.
+    No crawler can paralyse the same victim again until 6 seconds after that wears off.
+  - Its hitbox grows with it when it rears, as far as the ceiling allows. Climbs only when its target is above it.
+  - `gmm:mob_config` keys: `lash` (flag, true), `lashDamage` (1), `lashRange` (2.5), `lashAngle` (35), `lashWindup` (20),
+    `lashCooldown` (100), `paralysisTicks` (40), `paralysisImmunity` (120), `lightDraw` (1.5).
+  - New item tag `gmm:carrion_crawler/lures`, the held lights that draw it. Ships with the cockroach's repellents.
+  - **Consumer contract, both:** entity type sized `WIDTH`/`HEIGHT`, `createAttributes()`, layer
+    `<Name>Model.LAYER_LOCATION`, renderer `<Name>Renderer::new`.
+- `BodySocket` and the client's `SocketPose` — holding on to a victim, pulled out of the Leech, which behaves as before.
+- `SegmentedMobRenderer.getLift` — a segmented mob can raise its head, and the front of its body curves up to it.
+- `BreathAttackGoal` — `IBreathingMob.readyToBreathe` lets a mob turn or rear up before the aim is fixed (up to 3
+  seconds, then it gives up), and `breathesBackward` sends the breath out of its back. Defaults change nothing.
 - `WallClimb` — the Giant Centipede's climbing, now shared. `InsectLegs` — a shared six-legged walk.
 - `GMMMonster.getDefaultCompanionMin()/Max()` — a mob can default to a bigger group.
-- `runTestGameTestServer` starts from a fresh world each time; mobs left over from earlier runs broke tests.
+- `runTestGameTestServer` starts from a fresh, empty, flat world each time. Leftover mobs, and villages that
+  generated among the tests, broke them at random.
 - The Giant Centipede's legs lift on the forward swing; they lifted on the way back.
 - **Segmented bodies** — `SegmentedMonster`, a reusable base for long mobs. The entity is the head; a
   `SegmentChain` of `BodySegment`s (Forge `PartEntity`) sits at fixed distances back along the head's

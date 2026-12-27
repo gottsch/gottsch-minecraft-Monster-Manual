@@ -78,6 +78,11 @@ public abstract class SegmentedMonster extends GMMMonster {
         return this.chain.getSegments();
     }
 
+    /** How far back along the body segment {@code index} is from the head. */
+    public double getSegmentDistance(int index) {
+        return this.chain.getDistance(index);
+    }
+
     /** False until the first tick, when the body has not been laid out yet. */
     public boolean isBodyPlaced() {
         return this.chain.isPlaced();

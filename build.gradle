@@ -259,10 +259,19 @@ tasks.matching { it.name == 'runTestGameTestServer' }.configureEach {
     }
 }
 
-// The game test server keeps its world, and with it every mob that ever fell off a test's floor. Left
-// there they wander into later runs and break them at random, so each run starts from a fresh world.
+// Every game test run gets a fresh, empty, flat world. Left alone the server keeps its world, and every mob
+// that fell off a test's floor with it, and generates a random one: villages, with their golems, villagers
+// and farm water, grew right among the tests and broke them at random.
 tasks.matching { it.name == 'runTestGameTestServer' }.configureEach {
     doFirst {
         delete file('run-testmod-gametest/world')
+        mkdir 'run-testmod-gametest'
+        file('run-testmod-gametest/server.properties').text = [
+                'level-type=minecraft\\:flat',
+                'generator-settings={"biome":"minecraft:the_void","layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":3}]}',
+                'generate-structures=false',
+                'level-seed=1',
+                'server-port=0'
+        ].join('\n')
     }
 }

@@ -80,6 +80,11 @@ public class SegmentChain {
         return segments;
     }
 
+    /** How far back along the body segment {@code index} is from the head. */
+    public double getDistance(int index) {
+        return headGap + spacing * index;
+    }
+
     /** False until the first tick, when the segments have not been placed anywhere yet. */
     public boolean isPlaced() {
         return head != null;
@@ -104,7 +109,7 @@ public class SegmentChain {
 
         for (int i = 0; i < segments.length; i++) {
             BodySegment segment = segments[i];
-            double distance = headGap + spacing * i;
+            double distance = getDistance(i);
             Point at = sample(distance);
             Vec3 ahead = sample(distance - spacing * 0.5D).pos;
             Vec3 behind = sample(distance + spacing * 0.5D).pos;

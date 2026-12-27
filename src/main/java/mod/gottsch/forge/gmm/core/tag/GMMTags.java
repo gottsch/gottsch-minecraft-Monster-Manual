@@ -76,6 +76,8 @@ public class GMMTags {
         // Lights a giant cockroach will not come at from the front while its target holds one. gmm ships
         // vanilla's light sources; consumers add their own additively.
         public static final TagKey<Item> GIANT_COCKROACH_REPELLENTS = mod(GMM.MOD_ID, "giant_cockroach/repellents");
+        // held lights a carrion crawler takes for food. gmm ships the cockroach's list.
+        public static final TagKey<Item> CARRION_CRAWLER_LURES = mod(GMM.MOD_ID, "carrion_crawler/lures");
 
         // Shadow spawn weapon pool (consumer-populated)
         public static final TagKey<Item> SHADOW_WEAPONS = mod(GMM.MOD_ID, "shadow/weapons");
@@ -180,6 +182,10 @@ public class GMMTags {
 
         // Who comes along with a giant cockroach that spawns in the wild. gmm ships none.
         public static final TagKey<EntityType<?>> GIANT_COCKROACH_COMPANIONS = mod(GMM.MOD_ID, "giant_cockroach/companions");
+        // Who comes along with a stirge that spawns in the wild. gmm ships none.
+        public static final TagKey<EntityType<?>> STIRGE_COMPANIONS = mod(GMM.MOD_ID, "stirge/companions");
+        // Who the beetles' acid and fire spare, besides an owner. gmm ships it empty; put the beetles in it.
+        public static final TagKey<EntityType<?>> GIANT_BEETLE_ALLIES = mod(GMM.MOD_ID, "giant_beetle/allies");
         // Entities that are lights in themselves: light spells, glowing mobs. Every giant cockroach flees them.
         // gmm ships vanilla's burning mobs; consumers add their own spells and gmm's burning mobs.
         public static final TagKey<EntityType<?>> GIANT_COCKROACH_LIGHTS = mod(GMM.MOD_ID, "giant_cockroach/lights");

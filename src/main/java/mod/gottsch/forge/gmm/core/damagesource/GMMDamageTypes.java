@@ -61,6 +61,13 @@ public class GMMDamageTypes {
     public static final ResourceKey<DamageType> FROST_BREATH = register("frost_breath");
     // the Mud Mephit's, harmless unless mob_config gives it damage
     public static final ResourceKey<DamageType> MUD_BREATH = register("mud_breath");
+    // the Bombardier Beetle's
+    public static final ResourceKey<DamageType> ACID_SPRAY = register("acid_spray");
+    // the Fire Beetle's flare, in minecraft:is_fire; it only burns unless mob_config gives it damage
+    public static final ResourceKey<DamageType> FIRE_FLARE = register("fire_flare");
+
+    // the Stirge's sips. From inside the armour, past a shield it is already behind, and no shove
+    public static final ResourceKey<DamageType> STIRGE_DRAIN = register("stirge_drain");
 
     private static ResourceKey<DamageType> register(String name) {
         return ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(GMM.MOD_ID, name));

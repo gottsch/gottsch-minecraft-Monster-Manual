@@ -14,6 +14,9 @@
   "effect.gmm.paralyzed": "Paralyzed",
   "effect.gmm.leeched": "Leeched",
   "message.gmm.leech.attached": "A leech! You can't heal. Sneak + use: a torch burns it off, a bare hand on a block rips it off.",
+  "message.gmm.stirge.attached": "A stirge is drinking your blood! Swing your arm to knock it off.",
+  "death.attack.gmm.stirge_drain": "%1$s was drunk dry by a stirge",
+  "death.attack.gmm.stirge_drain.player": "%1$s was drunk dry by a stirge while fighting %2$s",
   "death.attack.gmm.leech_drain": "%1$s was bled dry by a leech",
   "death.attack.gmm.leech_drain.player": "%1$s was bled dry by a leech while fighting %2$s",
   "death.attack.gmm.leech_rip": "%1$s tore a leech off and bled out",
@@ -21,5 +24,7 @@
   "death.attack.gmm.magic_missile_spell": "%1$s was struck down by %2$s's magic missiles",
   "death.attack.gmm.fire_breath": "%1$s was burned to ash by %2$s's breath",
   "death.attack.gmm.frost_breath": "%1$s was frozen solid by %2$s's breath",
-  "death.attack.gmm.mud_breath": "%1$s was buried in %2$s's mud"
+  "death.attack.gmm.mud_breath": "%1$s was buried in %2$s's mud",
+  "death.attack.gmm.acid_spray": "%1$s was dissolved by %2$s's acid",
+  "death.attack.gmm.fire_flare": "%1$s was caught in %2$s's flare"
 }

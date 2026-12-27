@@ -4,6 +4,7 @@ import mod.gottsch.forge.gmm.core.config.MobConfig;
 import mod.gottsch.forge.gmm.core.config.MobConfigHelper;
 import mod.gottsch.forge.gmm.core.damagesource.GMMDamageTypes;
 import mod.gottsch.forge.gmm.core.effect.GMMMobEffects;
+import mod.gottsch.forge.gmm.core.entity.part.BodySocket;
 import mod.gottsch.forge.gmm.core.entity.ai.goal.ReturnToWaterGoal;
 import mod.gottsch.forge.gmm.core.entity.ai.navigation.FishPathNavigation;
 import mod.gottsch.forge.gmm.core.particle.GMMParticles;
@@ -15,7 +16,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -107,18 +107,18 @@ public class Leech extends WaterAnimal {
      * on the arm itself would not line up with the first-person arm. Several on the front of the legs
      * so a player sees them by looking down.
      */
-    private static final float[][] SMALL_SOCKETS = {
-            {-0.12F, 0.55F, 0.17F},   // left thigh, front
-            {0.12F, 0.25F, 0.17F},    // right shin, front
-            {0.12F, 0.62F, 0.17F},    // right thigh, front
-            {-0.12F, 0.28F, 0.17F},   // left shin, front
-            {0.08F, 1.0F, 0.17F},     // belly
-            {-0.05F, 1.15F, -0.17F},  // back
-            {0.12F, 0.5F, -0.17F},    // right thigh, back
+    private static final BodySocket[] SMALL_SOCKETS = {
+            new BodySocket(-0.12F, 0.55F, 0.17F),   // left thigh, front
+            new BodySocket(0.12F, 0.25F, 0.17F),    // right shin, front
+            new BodySocket(0.12F, 0.62F, 0.17F),    // right thigh, front
+            new BodySocket(-0.12F, 0.28F, 0.17F),   // left shin, front
+            new BodySocket(0.08F, 1.0F, 0.17F),     // belly
+            new BodySocket(-0.05F, 1.15F, -0.17F),  // back
+            new BodySocket(0.12F, 0.5F, -0.17F),    // right thigh, back
     };
     /** The giant hangs down the victim's back, shoulders to knees. */
-    private static final float[][] GIANT_SOCKETS = {
-            {0.0F, 0.8F, -0.2F},
+    private static final BodySocket[] GIANT_SOCKETS = {
+            new BodySocket(0.0F, 0.8F, -0.2F),
     };
 
     private static final EntityDataAccessor<Integer> VICTIM_ID =
@@ -314,45 +314,20 @@ public class Leech extends WaterAnimal {
         return this.entityData.get(FEED_STAGE);
     }
 
-    /** Whether this leech's socket is on the victim's back (the renderer turns it to face in). */
-    public boolean isOnBack() {
-        return socketTable()[Math.min(getSocket(), socketTable().length - 1)][2] < 0;
+    public BodySocket bodySocket() {
+        return socketTable()[Math.min(getSocket(), socketTable().length - 1)];
     }
 
-    private float[][] socketTable() {
+    private BodySocket[] socketTable() {
         return isGiant() ? GIANT_SOCKETS : SMALL_SOCKETS;
     }
 
     /**
      * Where this leech sits on {@code victim} at {@code partialTick}. Shared by the server's per-tick
      * snap and the renderer, so what is drawn and what can be hit agree.
-     *
-     * <p>Follows crouching (scaled to the victim's height) and swimming (the body frame pitches
-     * forward by {@code swimAmount * 90} degrees about the hips, so the front of the body faces down).</p>
      */
     public Vec3 socketPosition(LivingEntity victim, float partialTick) {
-        float[] socket = socketTable()[Math.min(getSocket(), socketTable().length - 1)];
-        float swim = victim.getSwimAmount(partialTick);
-        float heightScale = victim.getBbHeight() / 1.8F;
-        float right = socket[0];
-        float height = Mth.lerp(swim, socket[1] * Math.min(1.0F, heightScale), socket[1]);
-        float forward = socket[2];
-
-        // pitch the body frame about its middle as the victim goes horizontal
-        float pitch = swim * Mth.HALF_PI;
-        float along = height - 0.9F;
-        float up = along * Mth.cos(pitch) - forward * Mth.sin(pitch);
-        float fwd = forward * Mth.cos(pitch) + along * Mth.sin(pitch);
-        float base = Mth.lerp(swim, 0.9F * Math.min(1.0F, heightScale), 0.3F);
-
-        float yaw = Mth.rotLerp(partialTick, victim.yBodyRotO, victim.yBodyRot) * Mth.DEG_TO_RAD;
-        // Minecraft yaw: forward is (-sin, cos); the victim's right is (-cos, -sin)
-        double fx = -Mth.sin(yaw), fz = Mth.cos(yaw);
-        double rx = -Mth.cos(yaw), rz = -Mth.sin(yaw);
-        Vec3 feet = victim.getPosition(partialTick);
-        return new Vec3(feet.x + fx * fwd + rx * right,
-                feet.y + base + up - this.getBbHeight() / 2.0D,
-                feet.z + fz * fwd + rz * right);
+        return bodySocket().position(victim, this.getBbHeight(), partialTick);
     }
 
     /**

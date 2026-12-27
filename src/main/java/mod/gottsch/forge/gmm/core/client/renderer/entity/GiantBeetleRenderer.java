@@ -37,7 +37,12 @@ public class GiantBeetleRenderer<T extends GiantBeetle> extends MobRenderer<T, G
     }
 
     public GiantBeetleRenderer(EntityRendererProvider.Context context, ResourceLocation texture) {
-        super(context, new GiantBeetleModel<>(context.bakeLayer(GiantBeetleModel.LAYER_LOCATION)), 0.7F);
+        this(context, new GiantBeetleModel<>(context.bakeLayer(GiantBeetleModel.LAYER_LOCATION)), texture, 0.7F);
+    }
+
+    /** For a beetle with a shape of its own. */
+    protected GiantBeetleRenderer(EntityRendererProvider.Context context, GiantBeetleModel<T> model, ResourceLocation texture, float shadow) {
+        super(context, model, shadow);
         this.texture = texture;
     }
 

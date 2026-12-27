@@ -20,6 +20,7 @@ package mod.gottsch.forge.gmm.core.entity.monster.vermin;
 import mod.gottsch.forge.gmm.core.config.MobConfig;
 import mod.gottsch.forge.gmm.core.config.MobConfigHelper;
 import mod.gottsch.forge.gmm.core.entity.monster.GMMMonster;
+import mod.gottsch.forge.gmm.core.tag.GMMTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -49,6 +50,8 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
 
 /**
  * A walking shield. Its shell turns most of any blow from the front; the sides and the back are soft. It
@@ -136,15 +139,26 @@ public class GiantBeetle extends GMMMonster {
     }
 
     /** Degrees between straight ahead and {@code way}, on the flat. */
-    private float degreesOffFront(Vec3 way) {
+    protected float degreesOffFront(Vec3 way) {
         float yaw = (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90.0F;
         return Mth.degreesDifferenceAbs(yaw, this.yBodyRot);
     }
 
+    /** Whom its acid or fire spares: its own kind and its owner. */
+    protected boolean isBeetleAlly(LivingEntity entity) {
+        return entity.getType().is(GMMTags.EntityTypes.GIANT_BEETLE_ALLIES) || entity.getUUID().equals(this.getOwnerId());
+    }
+
     // --- turning ------------------------------------------------------------------------------------
 
-    private float turnSpeed() {
+    protected float turnSpeed() {
         return (float) MobConfigHelper.get(this).number("turnSpeed", DEFAULT_TURN_SPEED);
+    }
+
+    /** Which way it turns to while it stands and has a target. Null: it holds still. */
+    @Nullable
+    protected Vec3 wantedFront(LivingEntity target) {
+        return target.position().subtract(this.position());
     }
 
     @Override
@@ -194,9 +208,11 @@ public class GiantBeetle extends GMMMonster {
             GiantBeetle beetle = GiantBeetle.this;
             if (!beetle.level().isClientSide && beetle.getTarget() != null
                     && beetle.moveControl instanceof SlowTurnMoveControl control && !control.steering) {
-                Vec3 way = beetle.getTarget().position().subtract(beetle.position());
-                float yaw = (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90.0F;
-                beetle.setYRot(Mth.approachDegrees(beetle.getYRot(), yaw, beetle.turnSpeed()));
+                Vec3 way = beetle.wantedFront(beetle.getTarget());
+                if (way != null) {
+                    float yaw = (float) (Mth.atan2(way.z, way.x) * Mth.RAD_TO_DEG) - 90.0F;
+                    beetle.setYRot(Mth.approachDegrees(beetle.getYRot(), yaw, beetle.turnSpeed()));
+                }
             }
             beetle.yBodyRot = beetle.getYRot();
             beetle.yHeadRot = Mth.rotateIfNecessary(beetle.yHeadRot, beetle.yBodyRot, beetle.getMaxHeadYRot());

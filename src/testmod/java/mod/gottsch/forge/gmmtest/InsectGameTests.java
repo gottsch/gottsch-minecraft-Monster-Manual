@@ -17,6 +17,9 @@
  */
 package mod.gottsch.forge.gmmtest;
 
+import mod.gottsch.forge.gmm.core.damagesource.GMMDamageTypes;
+import mod.gottsch.forge.gmm.core.entity.monster.vermin.BombardierBeetle;
+import mod.gottsch.forge.gmm.core.entity.monster.vermin.FireBeetle;
 import mod.gottsch.forge.gmm.core.entity.monster.vermin.GiantBeetle;
 import mod.gottsch.forge.gmm.core.entity.monster.vermin.GiantCockroach;
 import net.minecraft.core.BlockPos;
@@ -25,6 +28,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -75,6 +79,7 @@ public class InsectGameTests {
         helper.runAfterDelay(120, () -> {
             helper.assertTrue(husk.getHealth() == husk.getMaxHealth(), "the torch did not keep it off");
             husk.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            putBack(helper, roach, new BlockPos(6, 2, 6));
             helper.succeedWhen(() -> helper.assertTrue(husk.getHealth() < husk.getMaxHealth(), "it never attacked"));
         });
     }
@@ -120,6 +125,7 @@ public class InsectGameTests {
             helper.assertTrue(roach.getTarget() == husk, "it gave up the hunt");
             helper.assertTrue(husk.getHealth() == husk.getMaxHealth(), "the light did not keep it off");
             blaze.discard();
+            putBack(helper, roach, new BlockPos(6, 2, 6));
             helper.succeedWhen(() -> helper.assertTrue(husk.getHealth() < husk.getMaxHealth(), "it never came back"));
         });
     }
@@ -244,13 +250,115 @@ public class InsectGameTests {
         });
     }
 
+    /** The small one is the same beetle: a quarter from the front, everything from behind. */
+    @GameTest(template = FLOOR)
+    public static void fireBeetleHasTheShell(GameTestHelper helper) {
+        BlockPos ahead = new BlockPos(6, 2, 9);
+        float front = loss(helper, GMMTest.FIRE_BEETLE.get(), ahead, ahead, false);
+        float back = loss(helper, GMMTest.FIRE_BEETLE.get(), ahead, new BlockPos(6, 2, 3), false);
+        helper.assertTrue(front > 0.0F && front < back * 0.3F, "front " + front + ", back " + back);
+        helper.succeed();
+    }
+
+    /** Hurt below half, it warns for a second, then sets fire to whoever is close, once. Its kin are spared. */
+    @GameTest(template = FLOOR, timeoutTicks = 100)
+    public static void fireBeetleFlares(GameTestHelper helper) {
+        FireBeetle beetle = still(helper, GMMTest.FIRE_BEETLE.get(), CENTER);
+        Husk near = still(helper, EntityType.HUSK, new BlockPos(6, 2, 8));
+        Husk far = still(helper, EntityType.HUSK, new BlockPos(6, 2, 10));
+        FireBeetle kin = still(helper, GMMTest.FIRE_BEETLE.get(), new BlockPos(5, 2, 6));
+        beetle.hurt(helper.getLevel().damageSources().magic(), 4.0F);
+        helper.assertTrue(!beetle.isFlaring(), "it flared above half health");
+        beetle.invulnerableTime = 0;
+        beetle.hurt(helper.getLevel().damageSources().magic(), 2.0F);
+        helper.assertTrue(beetle.isFlaring(), "it did not flare at " + beetle.getHealth());
+        helper.runAfterDelay(15, () -> helper.assertTrue(beetle.isFlaring() && !near.isOnFire(), "it burst without warning"));
+        helper.runAfterDelay(25, () -> {
+            helper.assertTrue(beetle.isSpent(), "it has not burst");
+            helper.assertTrue(near.isOnFire(), "the one beside it is not on fire");
+            helper.assertTrue(!far.isOnFire(), "it reached too far");
+            helper.assertTrue(!kin.isOnFire() && !beetle.isOnFire(), "it burned itself or its kin");
+            beetle.invulnerableTime = 0;
+            beetle.hurt(helper.getLevel().damageSources().magic(), 1.0F);
+            helper.assertTrue(beetle.isAlive() && !beetle.isFlaring(), "it flared twice");
+            helper.succeed();
+        });
+    }
+
+    /** Killed while its glands swell, it never bursts. */
+    @GameTest(template = FLOOR, timeoutTicks = 100)
+    public static void fireBeetleKilledInTimeDoesNotBurst(GameTestHelper helper) {
+        FireBeetle beetle = still(helper, GMMTest.FIRE_BEETLE.get(), CENTER);
+        Husk near = still(helper, EntityType.HUSK, new BlockPos(6, 2, 7));
+        beetle.hurt(helper.getLevel().damageSources().magic(), 6.0F);
+        helper.assertTrue(beetle.isFlaring(), "it did not flare");
+        helper.runAfterDelay(12, () -> beetle.hurt(helper.getLevel().damageSources().magic(), 20.0F));
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(!beetle.isAlive() && !near.isOnFire(), "it burst anyway");
+            helper.succeed();
+        });
+    }
+
+    private static <T extends Mob> T still(GameTestHelper helper, EntityType<T> type, BlockPos at) {
+        T mob = helper.spawnWithNoFreeWill(type, at);
+        mob.setNoAi(true);
+        return mob;
+    }
+
+    /** Facing its target, it comes right round at its own pace before it sprays, and spares its kin. */
+    @GameTest(template = FLOOR, timeoutTicks = 200)
+    public static void bombardierSpraysFromItsBack(GameTestHelper helper) {
+        IronGolem golem = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new BlockPos(6, 2, 9));
+        golem.setNoAi(true);
+        FireBeetle kin = helper.spawnWithNoFreeWill(GMMTest.FIRE_BEETLE.get(), new BlockPos(6, 2, 8));
+        kin.setNoAi(true);
+        BombardierBeetle beetle = helper.spawn(GMMTest.BOMBARDIER_BEETLE.get(), CENTER);
+        face(beetle, golem.position());
+        beetle.setTarget(golem);
+        float[] last = {beetle.yBodyRot};
+        helper.onEachTick(() -> {
+            float step = Mth.degreesDifferenceAbs(last[0], beetle.yBodyRot);
+            helper.assertTrue(step < 5.1F, "it turned " + step + " degrees in a tick");
+            last[0] = beetle.yBodyRot;
+            helper.assertTrue(!beetle.isBreathing() || offFront(beetle, golem.position()) > 170.0F,
+                    "it sprayed with the target " + offFront(beetle, golem.position()) + " degrees off its front");
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(golem.getHealth() == golem.getMaxHealth() - 4.0F, "the golem has lost " + (golem.getMaxHealth() - golem.getHealth())
+                    + ", aiming " + beetle.isAiming() + ", target " + offFront(beetle, golem.position()) + " degrees off its front");
+            helper.assertTrue(golem.getLastDamageSource().is(GMMDamageTypes.ACID_SPRAY), "it was " + golem.getLastDamageSource());
+            helper.assertTrue(kin.getHealth() == kin.getMaxHealth(), "it sprayed its kin");
+        });
+    }
+
+    /** Its spray spent, it comes back round and bites. */
+    @GameTest(template = FLOOR, timeoutTicks = 400)
+    public static void bombardierComesBackToBite(GameTestHelper helper) {
+        IronGolem golem = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new BlockPos(6, 2, 8));
+        golem.setNoAi(true);
+        BombardierBeetle beetle = helper.spawn(GMMTest.BOMBARDIER_BEETLE.get(), CENTER);
+        face(beetle, golem.position());
+        beetle.setTarget(golem);
+        boolean[] sprayed = {false};
+        helper.onEachTick(() -> sprayed[0] |= beetle.isBreathing());
+        helper.succeedWhen(() -> {
+            helper.assertTrue(sprayed[0], "it has not sprayed");
+            helper.assertTrue(golem.getLastDamageSource() != null && golem.getLastDamageSource().is(DamageTypes.MOB_ATTACK),
+                    "it has not bitten: aiming " + beetle.isAiming() + ", target " + offFront(beetle, golem.position()) + " degrees off its front");
+        });
+    }
+
     private static boolean hunted(GameTestHelper helper, Player player) {
         return !helper.getLevel().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(32.0D), mob -> mob.getTarget() == player).isEmpty();
     }
 
     /** What a fresh beetle at the centre, facing {@code ahead}, loses to a blow of 8 from {@code from}. */
     private static float loss(GameTestHelper helper, BlockPos ahead, BlockPos from, boolean magic) {
-        GiantBeetle beetle = helper.spawnWithNoFreeWill(GMMTest.GIANT_BEETLE.get(), CENTER);
+        return loss(helper, GMMTest.GIANT_BEETLE.get(), ahead, from, magic);
+    }
+
+    private static float loss(GameTestHelper helper, EntityType<? extends GiantBeetle> type, BlockPos ahead, BlockPos from, boolean magic) {
+        GiantBeetle beetle = helper.spawnWithNoFreeWill(type, CENTER);
         Husk husk = helper.spawnWithNoFreeWill(EntityType.HUSK, from);
         face(beetle, Vec3.atBottomCenterOf(helper.absolutePos(ahead)));
         DamageSource source = magic ? helper.getLevel().damageSources().indirectMagic(husk, husk) : helper.getLevel().damageSources().mobAttack(husk);
@@ -259,6 +367,13 @@ public class InsectGameTests {
         beetle.discard();
         husk.discard();
         return loss;
+    }
+
+    /** Kept off for a while, it may have backed right off the edge of the floor. */
+    private static void putBack(GameTestHelper helper, Mob mob, BlockPos at) {
+        Vec3 pos = Vec3.atBottomCenterOf(helper.absolutePos(at));
+        mob.getNavigation().stop();
+        mob.moveTo(pos.x, pos.y, pos.z);
     }
 
     private static Husk nookHolder(GameTestHelper helper, BlockPos nook) {

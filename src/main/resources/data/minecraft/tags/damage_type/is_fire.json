@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "gmm:fire_breath"
+    "gmm:fire_breath",
+    "gmm:fire_flare"
   ]
 }

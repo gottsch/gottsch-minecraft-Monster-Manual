@@ -33,6 +33,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import javax.annotation.Nullable;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
@@ -50,6 +51,9 @@ import java.util.UUID;
  * {@code breathAngle} degrees either side of the aim, with line of sight) at any tick of the breath
  * is hurt <strong>once</strong>: one breath, one save, as in D&amp;D. Walking into the cone halfway
  * through still counts. Allies ({@link IBreathingMob#isBreathAlly}) are never caught.
+ *
+ * <p>A mob that needs a moment first ({@link IBreathingMob#readyToBreathe}) gets up to three seconds; the
+ * aim is fixed when it is ready. One that {@link IBreathingMob#breathesBackward} does it with its back.
  *
  * <h2>Recharge</h2>
  * <p>D&amp;D's "recharge 5-6": once spent, the goal rolls {@code breathRechargeChance} every
@@ -85,6 +89,9 @@ public class BreathAttackGoal<T extends Mob & IBreathingMob> extends Goal {
     private static final double PARTICLE_SCATTER = 0.6D;
     private static final double PARTICLE_CARRY = 22.0D;
 
+    /** A mob still not ready after this long gives up, and has to recharge as if it had breathed. */
+    private static final int MAX_READY_TICKS = 60;
+
     private final T mob;
     private final Defaults defaults;
 
@@ -97,6 +104,7 @@ public class BreathAttackGoal<T extends Mob & IBreathingMob> extends Goal {
     private int duration;
     private float damage;
 
+    private boolean begun;
     private int elapsed;
     private Vec3 aim = Vec3.ZERO;
     private final Set<UUID> caught = new HashSet<>();
@@ -143,6 +151,10 @@ public class BreathAttackGoal<T extends Mob & IBreathingMob> extends Goal {
 
     @Override
     public boolean canContinueToUse() {
+        if (!this.begun) {
+            LivingEntity target = this.mob.getTarget();
+            return this.mob.isAlive() && target != null && target.isAlive() && this.elapsed < MAX_READY_TICKS;
+        }
         return this.mob.isAlive() && this.elapsed < this.duration;
     }
 
@@ -154,15 +166,24 @@ public class BreathAttackGoal<T extends Mob & IBreathingMob> extends Goal {
         this.duration = Math.max(1, (int) config.number("breathDuration", this.defaults.duration()));
         this.damage = (float) config.number("breathDamage", this.defaults.damage());
         this.elapsed = 0;
+        this.begun = false;
         this.caught.clear();
+        this.mob.getNavigation().stop();
 
         LivingEntity target = this.mob.getTarget();
+        if (target == null || this.mob.readyToBreathe(target)) {
+            begin(target);
+        }
+    }
+
+    private void begin(@Nullable LivingEntity target) {
+        this.begun = true;
+        this.elapsed = 0;
         Vec3 eye = this.mob.getEyePosition();
         Vec3 toTarget = target == null ? this.mob.getLookAngle()
                 : new Vec3(target.getX(), target.getY(0.5D), target.getZ()).subtract(eye);
         this.aim = toTarget.lengthSqr() < 1.0E-6D ? this.mob.getLookAngle() : toTarget.normalize();
 
-        this.mob.getNavigation().stop();
         this.mob.setBreathing(true);
         this.mob.level().playSound(null, this.mob.getX(), this.mob.getEyeY(), this.mob.getZ(),
                 this.mob.getBreathSound(), SoundSource.HOSTILE, 1.0F, 0.8F + this.mob.getRandom().nextFloat() * 0.4F);
@@ -184,6 +205,13 @@ public class BreathAttackGoal<T extends Mob & IBreathingMob> extends Goal {
     @Override
     public void tick() {
         this.elapsed++;
+        if (!this.begun) {
+            LivingEntity target = this.mob.getTarget();
+            if (target != null && this.mob.readyToBreathe(target)) {
+                begin(target);
+            }
+            return;
+        }
         faceAim();
         if (!(this.mob.level() instanceof ServerLevel level)) {
             return;
@@ -196,14 +224,20 @@ public class BreathAttackGoal<T extends Mob & IBreathingMob> extends Goal {
     /** Hold the whole body on the aim, so what the player sees is where the cone is. */
     private void faceAim() {
         float yaw = (float) (Math.toDegrees(Mth.atan2(this.aim.z, this.aim.x))) - 90.0F;
+        if (this.mob.breathesBackward()) {
+            yaw = Mth.wrapDegrees(yaw + 180.0F);
+        }
         this.mob.setYRot(yaw);
         this.mob.yBodyRot = yaw;
         this.mob.yHeadRot = yaw;
+        if (this.mob.breathesBackward()) {
+            return;     // it cannot look where it is aiming
+        }
         Vec3 point = this.mob.getEyePosition().add(this.aim.scale(this.range));
         this.mob.getLookControl().setLookAt(point.x, point.y, point.z, 30.0F, 30.0F);
     }
 
-    /** Just in front of the snout, along the aim. */
+    /** Just outside the body, along the aim. */
     private Vec3 mouth() {
         return this.mob.getEyePosition().add(this.aim.scale(this.mob.getBbWidth() * 0.6D));
     }

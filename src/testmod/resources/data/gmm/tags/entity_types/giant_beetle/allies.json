@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "gmmtest:giant_beetle",
+    "gmmtest:fire_beetle",
+    "gmmtest:bombardier_beetle"
+  ]
+}
