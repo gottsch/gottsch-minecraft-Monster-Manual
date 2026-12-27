@@ -45,12 +45,10 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
-import net.minecraft.world.entity.ai.navigation.WallClimberNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -89,15 +87,11 @@ public class GiantCentipede extends SegmentedMonster {
     private static final double DEFAULT_PARALYSIS_HEALTH = 2.0D;
     private static final int DEFAULT_PARALYSIS_TICKS = 40;
 
-    // the wall's outward normal is kept this long after losing contact, so it does not flicker
-    private static final int WALL_HOLD_TICKS = 4;
-    private static final byte NO_WALL = -1;
-    /** The 2D index of the direction of the wall it is on, or {@link #NO_WALL}. */
+    /** The 2D index of the direction of the wall it is on, or {@link WallClimb#NO_WALL}. */
     private static final EntityDataAccessor<Byte> DATA_WALL = SynchedEntityData.defineId(GiantCentipede.class, EntityDataSerializers.BYTE);
 
     // server only
-    private boolean climbing;
-    private int wallHold;
+    private final WallClimb climb = new WallClimb(this);
 
     public GiantCentipede(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level, SEGMENTS, WIDTH, HEIGHT, HEAD_GAP, SPACING);
@@ -114,7 +108,7 @@ public class GiantCentipede extends SegmentedMonster {
     @Override
     public void defineSynchedData() {
         super.defineSynchedData();
-        this.entityData.define(DATA_WALL, NO_WALL);
+        this.entityData.define(DATA_WALL, WallClimb.NO_WALL);
     }
 
     @Override
@@ -177,51 +171,22 @@ public class GiantCentipede extends SegmentedMonster {
 
     @Override
     protected PathNavigation createNavigation(Level level) {
-        return new ClimbNavigation(this, level);
+        return new WallClimb.Navigation(this, level, () -> this.climb.isClimbing());
     }
 
     @Override
     public void tick() {
         // before super, so the body is laid with this tick's surface; the collision is last tick's
         if (!this.level().isClientSide) {
-            this.updateWall();
+            this.entityData.set(DATA_WALL, this.climb.update(this.entityData.get(DATA_WALL)));
         }
         super.tick();
-    }
-
-    private void updateWall() {
-        Direction wall = this.horizontalCollision ? this.findWall() : null;
-        this.climbing = wall != null;
-        if (wall != null) {
-            this.wallHold = WALL_HOLD_TICKS;
-            this.entityData.set(DATA_WALL, (byte) wall.get2DDataValue());
-        } else if (this.onGround() || --this.wallHold <= 0) {
-            this.entityData.set(DATA_WALL, NO_WALL);
-        }
-    }
-
-    /** The wall it is pressed against; in a corner, the one it is facing. */
-    @Nullable
-    private Direction findWall() {
-        Vec3 heading = Vec3.directionFromRotation(0.0F, this.getYRot());
-        Direction best = null;
-        double bestDot = -2.0D;
-        for (Direction direction : Direction.Plane.HORIZONTAL) {
-            Vec3 toward = Vec3.atLowerCornerOf(direction.getNormal());
-            double dot = toward.dot(heading);
-            if (dot > bestDot && !this.level().noCollision(this, this.getBoundingBox().move(toward.scale(0.1D)))) {
-                best = direction;
-                bestDot = dot;
-            }
-        }
-        return best;
     }
 
     /** The wall it is on, or null when it is on the floor or in the air. */
     @Nullable
     public Direction getWall() {
-        byte wall = this.entityData.get(DATA_WALL);
-        return wall == NO_WALL ? null : Direction.from2DDataValue(wall);
+        return WallClimb.toDirection(this.entityData.get(DATA_WALL));
     }
 
     @Override
@@ -232,7 +197,7 @@ public class GiantCentipede extends SegmentedMonster {
 
     @Override
     public boolean onClimbable() {
-        return this.level().isClientSide ? this.getWall() != null : this.climbing;
+        return this.level().isClientSide ? this.getWall() != null : this.climb.isClimbing();
     }
 
     /** Count climbing as walking, so the legs keep going on a wall. */
@@ -271,28 +236,5 @@ public class GiantCentipede extends SegmentedMonster {
     @Override
     public float getVoicePitch() {
         return super.getVoicePitch() * 0.8F;
-    }
-
-    /**
-     * The spider's navigation, but it finishes a climb it has started. The melee goal asks for a new path
-     * every few ticks, and on a wall that is usually a walk round the foot of it, so a spider keeps
-     * dropping off. Only while it is rising: stopped under an overhang, it may go and look elsewhere.
-     */
-    private static class ClimbNavigation extends WallClimberNavigation {
-        private final GiantCentipede centipede;
-
-        ClimbNavigation(GiantCentipede centipede, Level level) {
-            super(centipede, level);
-            this.centipede = centipede;
-        }
-
-        @Override
-        public boolean moveTo(@Nullable Path path, double speed) {
-            // with no path in hand, the climber's tick heads straight for the target, up the wall
-            if (this.isDone() && this.centipede.climbing && this.centipede.getY() > this.centipede.yo) {
-                return true;
-            }
-            return super.moveTo(path, speed);
-        }
     }
 }

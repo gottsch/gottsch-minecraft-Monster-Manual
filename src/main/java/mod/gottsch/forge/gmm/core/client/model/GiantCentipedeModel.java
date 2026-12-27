@@ -175,7 +175,7 @@ public class GiantCentipedeModel<T extends GiantCentipede> extends EntityModel<T
     private static void poseLeg(ModelPart leg, float phase, float amount, float side) {
         leg.yRot = Mth.sin(phase) * STRIDE * amount * side;
         // lifted while it swings forward
-        float lift = Math.max(0.0F, Mth.cos(phase)) * LIFT * amount;
+        float lift = Math.max(0.0F, -Mth.cos(phase)) * LIFT * amount;
         leg.zRot = (-THIGH_REST + lift) * side;
     }
 }

@@ -89,6 +89,11 @@ public class GMMItemTagsProvider extends ItemTagsProvider {
 		// Leech burners: anything a player already carries into a dungeon that makes a flame.
 		tag(GMMTags.Items.LEECH_BURNERS).add(Items.TORCH, Items.SOUL_TORCH, Items.FLINT_AND_STEEL, Items.FIRE_CHARGE);
 
+		// Giant cockroach repellents: anything bright enough to carry against the dark.
+		tag(GMMTags.Items.GIANT_COCKROACH_REPELLENTS).add(Items.TORCH, Items.SOUL_TORCH, Items.LANTERN, Items.SOUL_LANTERN,
+				Items.JACK_O_LANTERN, Items.GLOWSTONE, Items.SEA_LANTERN, Items.SHROOMLIGHT, Items.END_ROD,
+				Items.CAMPFIRE, Items.SOUL_CAMPFIRE, Items.LAVA_BUCKET);
+
 		// Skeleton Champion weapon pool: an elite leader carries elite steel — diamond + netherite
 		// swords by default. Consumers add their own (fancier) weapons additively.
 		tag(GMMTags.Items.SKELETON_CHAMPION_WEAPONS).add(Items.DIAMOND_SWORD, Items.NETHERITE_SWORD);

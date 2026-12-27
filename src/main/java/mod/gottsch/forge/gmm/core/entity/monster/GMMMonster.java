@@ -105,6 +105,15 @@ public abstract class GMMMonster extends Monster implements OwnableEntity, IGMMM
         return null;
     }
 
+    /** How many companions come along when {@code gmm:mob_config} does not say. */
+    protected int getDefaultCompanionMin() {
+        return 1;
+    }
+
+    protected int getDefaultCompanionMax() {
+        return 2;
+    }
+
     /**
      * Spawn types that may trigger the tag-driven auto-spawn: real wild spawns, plus the two ways a
      * person deliberately places one (spawn egg, {@code /summon}). <b>The actual runaway/cyclical-
@@ -129,8 +138,8 @@ public abstract class GMMMonster extends Monster implements OwnableEntity, IGMMM
         if (!config.flag("spawnCompanions", true) || this.random.nextDouble() >= config.number("companionChance", 1.0D)) {
             return;
         }
-        int min = (int) config.number("companionMin", 1);
-        int max = Math.max(min, (int) config.number("companionMax", 2));
+        int min = (int) config.number("companionMin", getDefaultCompanionMin());
+        int max = Math.max(min, (int) config.number("companionMax", getDefaultCompanionMax()));
         int count = min >= max ? min : min + this.random.nextInt(max - min + 1);
         CompanionSpawner.spawnNear(this, pool, count);
     }

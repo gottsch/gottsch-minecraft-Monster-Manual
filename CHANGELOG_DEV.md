@@ -89,6 +89,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `GiantCentipede.createAttributes()`, layer `GiantCentipedeModel.LAYER_LOCATION` with
     `GiantCentipedeModel::createBodyLayer`, renderer `GiantCentipedeRenderer::new`.
   - Placeholder texture from `art/make_giant_centipede_texture.py`.
+- 🪳 **Giant Cockroach** (`core.entity.monster.vermin.GiantCockroach`) — 6 HP, 1 bite, 0.33 speed, 0.7 x 0.3.
+  Climbs and turns up walls, flutters down (no fall damage), spawns naturally with 2-4 companions.
+  - **Held light:** idle, it runs from anyone near with a light, Creative players included
+    (`FleeHeldLightGoal`). Hunting, `CircleHeldLightGoal` keeps it out of the front half of a target holding anything in
+    the `gmm:giant_cockroach/repellents` item tag, and sends it round behind. Placed light does not stop it.
+  - `gmm:mob_config` keys: `lightFear` (flag, true), `lightRange` (5.0), `angerTicks` (80), companion keys.
+  - **Consumer contract:** entity type sized `WIDTH`/`HEIGHT`, `createAttributes()`, layer
+    `GiantCockroachModel.LAYER_LOCATION`, renderer `GiantCockroachRenderer::new`, and itself in the
+    `gmm:giant_cockroach/companions` tag, or it comes alone.
+- 🪲 **Giant Beetle** (`core.entity.monster.vermin.GiantBeetle`) — 24 HP, 5 bite, 4 armour, 0.18 speed,
+  1.3 x 0.9.
+  - **Shell:** 25% damage from the front 120 degrees. Projectiles are judged by their flight. Damage that
+    ignores armour or has no direction ignores the shell.
+  - Turns 5 degrees a tick at most, and bites only what is within 70 degrees of straight ahead.
+  - `gmm:mob_config` keys: `shell` (flag, true), `shellAngle` (120), `shellDamage` (0.25), `turnSpeed` (5.0).
+  - **Consumer contract:** entity type sized `WIDTH`/`HEIGHT`, `createAttributes()`, layer
+    `GiantBeetleModel.LAYER_LOCATION`, renderer `GiantBeetleRenderer::new`.
+- `WallClimb` — the Giant Centipede's climbing, now shared. `InsectLegs` — a shared six-legged walk.
+- `GMMMonster.getDefaultCompanionMin()/Max()` — a mob can default to a bigger group.
+- `runTestGameTestServer` starts from a fresh world each time; mobs left over from earlier runs broke tests.
+- The Giant Centipede's legs lift on the forward swing; they lifted on the way back.
 - **Segmented bodies** — `SegmentedMonster`, a reusable base for long mobs. The entity is the head; a
   `SegmentChain` of `BodySegment`s (Forge `PartEntity`) sits at fixed distances back along the head's
   trail. One health pool. Nothing is synced: each side builds the trail from its own copy of the head.

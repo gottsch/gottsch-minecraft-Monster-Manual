@@ -258,3 +258,11 @@ tasks.matching { it.name == 'runTestGameTestServer' }.configureEach {
         delete project.file('run-testmod-gametest/world')
     }
 }
+
+// The game test server keeps its world, and with it every mob that ever fell off a test's floor. Left
+// there they wander into later runs and break them at random, so each run starts from a fresh world.
+tasks.matching { it.name == 'runTestGameTestServer' }.configureEach {
+    doFirst {
+        delete file('run-testmod-gametest/world')
+    }
+}

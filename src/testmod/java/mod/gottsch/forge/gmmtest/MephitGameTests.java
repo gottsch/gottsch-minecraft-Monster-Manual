@@ -28,6 +28,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.level.block.Blocks;
@@ -70,7 +71,8 @@ public class MephitGameTests {
         Husk husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(9, 5, 6));
         MudMephit mephit = helper.spawn(GMMTest.MUD_MEPHIT.get(), NEAR);
         mephit.setTarget(husk);
-        helper.succeedWhen(() -> helper.assertTrue(husk.getHealth() < husk.getMaxHealth(), "it has not clawed its target"));
+        helper.succeedWhen(() -> helper.assertTrue(husk.getHealth() < husk.getMaxHealth(),
+                "it has not clawed its target: at " + mephit.position() + ", target " + mephit.getTarget() + ", husk at " + husk.position()));
     }
 
     @GameTest(template = FLOOR)
@@ -89,7 +91,7 @@ public class MephitGameTests {
     /** The first cast of a fight summons one mephit, which takes up the fight; the next is a spell. */
     @GameTest(template = FLOOR, timeoutTicks = 320)
     public static void mageSummonsOneMephit(GameTestHelper helper) {
-        BrownMage mage = pennedMage(helper);
+        BrownMage mage = rootedMage(helper);
         IronGolem golem = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, FAR);
         mage.setTarget(golem);
         boolean[] missile = {false};
@@ -99,20 +101,20 @@ public class MephitGameTests {
         });
         helper.succeedWhen(() -> {
             List<Mob> summoned = mage.getSummoned();
-            helper.assertTrue(summoned.size() == 1, "nothing summoned");
+            helper.assertTrue(summoned.size() == 1, "nothing summoned: " + state(mage));
             helper.assertTrue(summoned.get(0) instanceof MudMephit mephit && mephit.getTarget() == golem, "it is not in the fight");
             helper.assertTrue(!mage.canAttack(summoned.get(0)) && !summoned.get(0).canAttack(mage), "they may turn on each other");
-            helper.assertTrue(missile[0], "the mage has not gone back to its spells");
+            helper.assertTrue(missile[0], "the mage has not gone back to its spells: " + state(mage));
         });
     }
 
     @GameTest(template = FLOOR, timeoutTicks = 200)
     public static void mephitGoesWithItsMage(GameTestHelper helper) {
-        BrownMage mage = pennedMage(helper);
+        BrownMage mage = rootedMage(helper);
         IronGolem golem = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, FAR);
         mage.setTarget(golem);
         helper.runAfterDelay(120, () -> {
-            helper.assertTrue(mage.getSummoned().size() == 1, "nothing summoned");
+            helper.assertTrue(mage.getSummoned().size() == 1, "nothing summoned: " + state(mage));
             Mob mephit = mage.getSummoned().get(0);
             mage.hurt(helper.getLevel().damageSources().mobAttack(golem), 1000.0F);
             helper.assertTrue(mephit.isRemoved(), "it outlived its mage");
@@ -123,7 +125,7 @@ public class MephitGameTests {
     /** Killing the mephit at once does not get the mage a new one, not even by reloading the world. */
     @GameTest(template = FLOOR, timeoutTicks = 420)
     public static void mageWaitsToSummonAgain(GameTestHelper helper) {
-        BrownMage mage = pennedMage(helper);
+        BrownMage mage = rootedMage(helper);
         mage.setTarget(helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, FAR));
         int[] summons = {0};
         helper.onEachTick(() -> mage.getSummoned().forEach(mephit -> {
@@ -138,19 +140,22 @@ public class MephitGameTests {
         });
     }
 
+    private static String state(BrownMage mage) {
+        return "age " + mage.tickCount + ", health " + mage.getHealth() + ", target " + mage.getTarget() + ", casting " + mage.isCasting()
+                + ", hurt by " + mage.getLastHurtByMob() + ", sees " + (mage.getTarget() != null && mage.hasLineOfSight(mage.getTarget()))
+                + ", at " + mage.position() + ", goals " + mage.goalSelector.getRunningGoals().map(goal -> goal.getGoal().getClass().getSimpleName()).toList();
+    }
+
     /** -1 when not slowed, else the effect's amplifier. */
     private static int slowness(LivingEntity entity) {
         MobEffectInstance effect = entity.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
         return effect == null ? -1 : effect.getAmplifier();
     }
 
-    /** Penned in on three sides, or it backs off the floor. */
-    private static BrownMage pennedMage(GameTestHelper helper) {
-        for (int y = 2; y <= 3; y++) {
-            helper.setBlock(NEAR.offset(-1, y - 2, 0), Blocks.STONE);
-            helper.setBlock(NEAR.offset(0, y - 2, -1), Blocks.STONE);
-            helper.setBlock(NEAR.offset(0, y - 2, 1), Blocks.STONE);
-        }
-        return helper.spawn(GMMTest.BROWN_MAGE.get(), NEAR);
+    /** Rooted to the spot: left to back off, it can end up off the floor with no sight of its target. */
+    private static BrownMage rootedMage(GameTestHelper helper) {
+        BrownMage mage = helper.spawn(GMMTest.BROWN_MAGE.get(), NEAR);
+        mage.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0D);
+        return mage;
     }
 }

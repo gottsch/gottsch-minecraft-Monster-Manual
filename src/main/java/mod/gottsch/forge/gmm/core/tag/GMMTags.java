@@ -73,6 +73,10 @@ public class GMMTags {
         // ships torches, flint and steel and fire charges; consumers add their own additively.
         public static final TagKey<Item> LEECH_BURNERS = mod(GMM.MOD_ID, "leech/burners");
 
+        // Lights a giant cockroach will not come at from the front while its target holds one. gmm ships
+        // vanilla's light sources; consumers add their own additively.
+        public static final TagKey<Item> GIANT_COCKROACH_REPELLENTS = mod(GMM.MOD_ID, "giant_cockroach/repellents");
+
         // Shadow spawn weapon pool (consumer-populated)
         public static final TagKey<Item> SHADOW_WEAPONS = mod(GMM.MOD_ID, "shadow/weapons");
         // Shadow-bane weapons: bypass the Shadow's metal resistance and deal bonus damage.
@@ -172,6 +176,9 @@ public class GMMTags {
 
         // What a Blink Dog hunts unprovoked. gmm ships vanilla's zombies, skeletons and spiders;
         // consumers add their own. Leave creepers out, or it blinks into the blast.
+        // Who comes along with a giant cockroach that spawns in the wild. gmm ships none.
+        public static final TagKey<EntityType<?>> GIANT_COCKROACH_COMPANIONS = mod(GMM.MOD_ID, "giant_cockroach/companions");
+
         public static final TagKey<EntityType<?>> BLINK_DOG_PREY = mod(GMM.MOD_ID, "blink_dog/prey");
 
         // Who a mage counts as a friend: never its target, and spared by its spells. gmm ships it

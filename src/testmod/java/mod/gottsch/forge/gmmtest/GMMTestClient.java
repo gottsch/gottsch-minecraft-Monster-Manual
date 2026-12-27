@@ -19,6 +19,8 @@ package mod.gottsch.forge.gmmtest;
 
 import mod.gottsch.forge.gmm.core.client.model.BlinkDogModel;
 import mod.gottsch.forge.gmm.core.client.model.CanineModel;
+import mod.gottsch.forge.gmm.core.client.model.GiantBeetleModel;
+import mod.gottsch.forge.gmm.core.client.model.GiantCockroachModel;
 import mod.gottsch.forge.gmm.core.client.model.GiantCentipedeModel;
 import mod.gottsch.forge.gmm.core.client.model.HellhoundModel;
 import mod.gottsch.forge.gmm.core.client.model.MageModel;
@@ -27,6 +29,8 @@ import mod.gottsch.forge.gmm.core.client.model.MephitModel;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.BlinkDogRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.BrownMageRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.DireWolfRenderer;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.GiantBeetleRenderer;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.GiantCockroachRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.GiantCentipedeRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.HellhoundRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.MagicMissileRenderer;
@@ -50,6 +54,8 @@ public class GMMTestClient {
         event.registerLayerDefinition(CanineModel.LAYER_LOCATION, CanineModel::createBodyLayer);
         event.registerLayerDefinition(HellhoundModel.LAYER_LOCATION, HellhoundModel::createBodyLayer);
         event.registerLayerDefinition(GiantCentipedeModel.LAYER_LOCATION, GiantCentipedeModel::createBodyLayer);
+        event.registerLayerDefinition(GiantBeetleModel.LAYER_LOCATION, GiantBeetleModel::createBodyLayer);
+        event.registerLayerDefinition(GiantCockroachModel.LAYER_LOCATION, GiantCockroachModel::createBodyLayer);
         event.registerLayerDefinition(MageModel.LAYER_LOCATION, MageModel::createBodyLayer);
         event.registerLayerDefinition(MagicMissileModel.LAYER_LOCATION, MagicMissileModel::createBodyLayer);
         event.registerLayerDefinition(MephitModel.LAYER_LOCATION, MephitModel::createBodyLayer);
@@ -62,6 +68,8 @@ public class GMMTestClient {
         event.registerEntityRenderer(GMMTest.HELLHOUND.get(), HellhoundRenderer::new);
         event.registerEntityRenderer(GMMTest.WINTER_WOLF.get(), WinterWolfRenderer::new);
         event.registerEntityRenderer(GMMTest.GIANT_CENTIPEDE.get(), GiantCentipedeRenderer::new);
+        event.registerEntityRenderer(GMMTest.GIANT_BEETLE.get(), GiantBeetleRenderer::new);
+        event.registerEntityRenderer(GMMTest.GIANT_COCKROACH.get(), GiantCockroachRenderer::new);
         event.registerEntityRenderer(GMMTest.BROWN_MAGE.get(), BrownMageRenderer::new);
         event.registerEntityRenderer(GMMTest.MAGIC_MISSILE.get(), MagicMissileRenderer::new);
         event.registerEntityRenderer(GMMTest.MUD_MEPHIT.get(), MudMephitRenderer::new);

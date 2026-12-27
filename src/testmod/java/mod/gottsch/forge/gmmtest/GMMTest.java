@@ -26,7 +26,9 @@ import mod.gottsch.forge.gmm.core.entity.ai.goal.CastSpellGoal;
 import mod.gottsch.forge.gmm.core.entity.animal.BlinkDog;
 import mod.gottsch.forge.gmm.core.entity.monster.mage.BrownMage;
 import mod.gottsch.forge.gmm.core.entity.monster.mephit.MudMephit;
+import mod.gottsch.forge.gmm.core.entity.monster.vermin.GiantBeetle;
 import mod.gottsch.forge.gmm.core.entity.monster.vermin.GiantCentipede;
+import mod.gottsch.forge.gmm.core.entity.monster.vermin.GiantCockroach;
 import mod.gottsch.forge.gmm.core.entity.projectile.MagicMissileSpell;
 import mod.gottsch.forge.gottschcore.random.WeightedCollection;
 import net.minecraft.commands.CommandSourceStack;
@@ -91,6 +93,12 @@ public class GMMTest {
     public static final RegistryObject<EntityType<GiantCentipede>> GIANT_CENTIPEDE = ENTITIES.register("giant_centipede",
             () -> EntityType.Builder.of(GiantCentipede::new, MobCategory.MONSTER)
                     .sized(GiantCentipede.WIDTH, GiantCentipede.HEIGHT).clientTrackingRange(10).build("giant_centipede"));
+    public static final RegistryObject<EntityType<GiantCockroach>> GIANT_COCKROACH = ENTITIES.register("giant_cockroach",
+            () -> EntityType.Builder.of(GiantCockroach::new, MobCategory.MONSTER)
+                    .sized(GiantCockroach.WIDTH, GiantCockroach.HEIGHT).clientTrackingRange(10).build("giant_cockroach"));
+    public static final RegistryObject<EntityType<GiantBeetle>> GIANT_BEETLE = ENTITIES.register("giant_beetle",
+            () -> EntityType.Builder.of(GiantBeetle::new, MobCategory.MONSTER)
+                    .sized(GiantBeetle.WIDTH, GiantBeetle.HEIGHT).clientTrackingRange(10).build("giant_beetle"));
 
     public static final RegistryObject<EntityType<BrownMage>> BROWN_MAGE = ENTITIES.register("brown_mage",
             () -> EntityType.Builder.of(BrownMage::new, MobCategory.MONSTER)
@@ -110,6 +118,8 @@ public class GMMTest {
             ITEMS.register("hellhound_egg", () -> new ForgeSpawnEggItem(HELLHOUND, 0x1A1416, 0xB32D0F, new Item.Properties())),
             ITEMS.register("winter_wolf_egg", () -> new ForgeSpawnEggItem(WINTER_WOLF, 0xE4EEFA, 0x96E6FF, new Item.Properties())),
             ITEMS.register("giant_centipede_egg", () -> new ForgeSpawnEggItem(GIANT_CENTIPEDE, 0x70261A, 0xD69E38, new Item.Properties())),
+            ITEMS.register("giant_cockroach_egg", () -> new ForgeSpawnEggItem(GIANT_COCKROACH, 0x7A3E1C, 0xC48E4E, new Item.Properties())),
+            ITEMS.register("giant_beetle_egg", () -> new ForgeSpawnEggItem(GIANT_BEETLE, 0x223A3A, 0x4A7C70, new Item.Properties())),
             ITEMS.register("mud_mephit_egg", () -> new ForgeSpawnEggItem(MUD_MEPHIT, 0x70523A, 0xFFD65A, new Item.Properties())),
             ITEMS.register("brown_mage_egg", () -> new ForgeSpawnEggItem(BROWN_MAGE, 0x704E30, MagicMissileSpell.COLOR, new Item.Properties())),
             ITEMS.register("blink_dog_egg", () -> new ForgeSpawnEggItem(BLINK_DOG, 0xC0945B, BlinkDog.COLOR, new Item.Properties())));
@@ -139,6 +149,8 @@ public class GMMTest {
         event.put(HELLHOUND.get(), Hellhound.createAttributes().build());
         event.put(WINTER_WOLF.get(), WinterWolf.createAttributes().build());
         event.put(GIANT_CENTIPEDE.get(), GiantCentipede.createAttributes().build());
+        event.put(GIANT_COCKROACH.get(), GiantCockroach.createAttributes().build());
+        event.put(GIANT_BEETLE.get(), GiantBeetle.createAttributes().build());
         event.put(BROWN_MAGE.get(), BrownMage.createAttributes().build());
         event.put(MUD_MEPHIT.get(), MudMephit.createAttributes().build());
         event.put(BLINK_DOG.get(), BlinkDog.createAttributes().build());
@@ -150,6 +162,8 @@ public class GMMTest {
         placeOnGround(event, HELLHOUND.get());
         placeOnGround(event, WINTER_WOLF.get());
         placeOnGround(event, GIANT_CENTIPEDE.get());
+        placeOnGround(event, GIANT_COCKROACH.get());
+        placeOnGround(event, GIANT_BEETLE.get());
         placeOnGround(event, BROWN_MAGE.get());
         placeOnGround(event, MUD_MEPHIT.get());
         event.register(BLINK_DOG.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
@@ -169,7 +183,7 @@ public class GMMTest {
 
     private static void onRegisterCommands(RegisterCommandsEvent event) {
         LiteralArgumentBuilder<CommandSourceStack> pack = Commands.literal("pack");
-        for (RegistryObject<? extends EntityType<? extends Mob>> type : List.of(DIRE_WOLF, HELLHOUND, WINTER_WOLF)) {
+        for (RegistryObject<? extends EntityType<? extends Mob>> type : List.of(DIRE_WOLF, HELLHOUND, WINTER_WOLF, GIANT_COCKROACH)) {
             pack.then(Commands.literal(type.getId().getPath()).executes(context -> {
                 CommandSourceStack source = context.getSource();
                 Mob leader = spawnNaturally(source.getLevel(), type.get(), source.getPosition());

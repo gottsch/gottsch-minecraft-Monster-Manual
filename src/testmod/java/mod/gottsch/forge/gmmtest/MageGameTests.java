@@ -66,6 +66,7 @@ public class MageGameTests {
     @GameTest(template = FLOOR, timeoutTicks = 200)
     public static void coverStopsMagicMissile(GameTestHelper helper) {
         IronGolem golem = target(helper);
+        golem.setNoAi(true);     // jostled into the wall it would suffocate, which is not a dart
         for (int y = 2; y <= 6; y++) {
             for (int z = 2; z <= 10; z++) {
                 helper.setBlock(new BlockPos(6, y, z), Blocks.STONE);
@@ -75,7 +76,8 @@ public class MageGameTests {
         MagicMissileSpell.cast(GMMTest.MAGIC_MISSILE.get(), mage, golem);
         helper.assertEntityPresent(GMMTest.MAGIC_MISSILE.get());
         helper.runAfterDelay(120, () -> {
-            helper.assertTrue(golem.getHealth() == golem.getMaxHealth(), "a dart got past the wall");
+            helper.assertTrue(golem.getHealth() == golem.getMaxHealth(), "a dart got past the wall, or something else did it: " + golem.getLastDamageSource() + " by "
+                    + (golem.getLastDamageSource() == null ? null : golem.getLastDamageSource().getEntity()) + ", my mage is " + mage);
             helper.assertEntityNotPresent(GMMTest.MAGIC_MISSILE.get());
             helper.succeed();
         });
@@ -134,6 +136,7 @@ public class MageGameTests {
             helper.setBlock(new BlockPos(MAGE.getX(), y, MAGE.getZ() + 1), Blocks.STONE);
         }
         BrownMage mage = helper.spawn(GMMTest.BROWN_MAGE.get(), MAGE);
+        mage.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0D);     // the pen has an open side
         mage.delaySummon(10000);     // these tests are about the spell
         mage.setTarget(target);
         return mage;
