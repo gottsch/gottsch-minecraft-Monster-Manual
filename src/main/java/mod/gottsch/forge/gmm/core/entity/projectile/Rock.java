@@ -56,7 +56,7 @@ public class Rock extends GMMHurtingProjectile implements ItemSupplier {
 	/** Consumer-supplied in-flight visual item (GMM registers no items). May be null until wired. */
 	public static Supplier<Item> itemSupplier;
 
-	public Rock(EntityType<Rock> entityType, Level level) {
+	public Rock(EntityType<? extends Rock> entityType, Level level) {
 		super(entityType, level);
 	}
 
@@ -140,7 +140,11 @@ public class Rock extends GMMHurtingProjectile implements ItemSupplier {
 	protected void onHitEntity(EntityHitResult result) {
 		super.onHitEntity(result);
 		Entity entity = result.getEntity();
-		entity.hurt(level().damageSources().thrown(this, this.getOwner()), 4F);
+		entity.hurt(level().damageSources().thrown(this, this.getOwner()), getDamage());
+	}
+
+	protected float getDamage() {
+		return 4F;
 	}
 
 	@Override

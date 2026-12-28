@@ -22,11 +22,13 @@ import mod.gottsch.forge.gmm.core.client.model.CanineModel;
 import mod.gottsch.forge.gmm.core.client.model.BombardierBeetleModel;
 import mod.gottsch.forge.gmm.core.client.model.CarrionCrawlerModel;
 import mod.gottsch.forge.gmm.core.client.model.FireBeetleModel;
+import mod.gottsch.forge.gmm.core.client.model.SlingStoneModel;
 import mod.gottsch.forge.gmm.core.client.model.StirgeModel;
 import mod.gottsch.forge.gmm.core.client.model.GiantBeetleModel;
 import mod.gottsch.forge.gmm.core.client.model.GiantCockroachModel;
 import mod.gottsch.forge.gmm.core.client.model.GiantCentipedeModel;
 import mod.gottsch.forge.gmm.core.client.model.HellhoundModel;
+import mod.gottsch.forge.gmm.core.client.model.KoboldModel;
 import mod.gottsch.forge.gmm.core.client.model.MageModel;
 import mod.gottsch.forge.gmm.core.client.model.MagicMissileModel;
 import mod.gottsch.forge.gmm.core.client.model.FireballModel;
@@ -38,6 +40,8 @@ import mod.gottsch.forge.gmm.core.client.renderer.entity.DireWolfRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.BombardierBeetleRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.CarrionCrawlerRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.FireBeetleRenderer;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.KoboldRenderer;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.SlingStoneRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.StirgeRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.GiantBeetleRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.GiantCockroachRenderer;
@@ -91,6 +95,8 @@ public class GMMTestClient {
         event.registerLayerDefinition(ParalysisModel.LAYER_LOCATION, ParalysisModel::createBodyLayer);
         event.registerLayerDefinition(DisintegrateModel.LAYER_LOCATION, DisintegrateModel::createBodyLayer);
         event.registerLayerDefinition(MephitModel.LAYER_LOCATION, MephitModel::createBodyLayer);
+        event.registerLayerDefinition(KoboldModel.LAYER_LOCATION, KoboldModel::createBodyLayer);
+        event.registerLayerDefinition(SlingStoneModel.LAYER_LOCATION, SlingStoneModel::createBodyLayer);
         event.registerLayerDefinition(BlinkDogModel.LAYER_LOCATION, BlinkDogModel::createBodyLayer);
     }
 
@@ -119,6 +125,8 @@ public class GMMTestClient {
         event.registerEntityRenderer(GMMTest.HARM.get(), HarmRenderer::new);
         event.registerEntityRenderer(GMMTest.PARALYSIS.get(), ParalysisRenderer::new);
         event.registerEntityRenderer(GMMTest.DISINTEGRATE.get(), DisintegrateRenderer::new);
+        event.registerEntityRenderer(GMMTest.KOBOLD.get(), KoboldRenderer::new);
+        event.registerEntityRenderer(GMMTest.SLING_STONE.get(), SlingStoneRenderer::new);
         event.registerEntityRenderer(GMMTest.BLINK_DOG.get(), BlinkDogRenderer::new);
     }
 }

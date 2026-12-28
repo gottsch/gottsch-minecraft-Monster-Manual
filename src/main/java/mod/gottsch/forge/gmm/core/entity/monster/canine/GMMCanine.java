@@ -24,6 +24,7 @@ import mod.gottsch.forge.gmm.core.entity.ai.goal.target.AllyAlertNearestAttackab
 import mod.gottsch.forge.gmm.core.entity.ai.goal.target.AllyAlertUtil;
 import mod.gottsch.forge.gmm.core.entity.ai.goal.target.SummonedOwnerTargetGoal;
 import mod.gottsch.forge.gmm.core.entity.monster.GMMMonster;
+import mod.gottsch.forge.gmm.core.util.PackTactics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -38,9 +39,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobType;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -48,7 +46,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 import javax.annotation.Nullable;
-import java.util.UUID;
 
 /**
  * Shared base for GMM's canine family: wolf-rigged quadrupeds that hunt in packs. The members are
@@ -78,7 +75,6 @@ import java.util.UUID;
  */
 public abstract class GMMCanine extends GMMMonster {
     private static final EntityDataAccessor<Boolean> DATA_BREATHING = SynchedEntityData.defineId(GMMCanine.class, EntityDataSerializers.BOOLEAN);
-    private static final UUID PACK_TACTICS_ID = UUID.fromString("3c9f6a52-1d7e-4b8a-a6f4-8e2b5d1c7a90");
 
     private static final double DEFAULT_PACK_TACTICS_MULTIPLIER = 1.25D;
     private static final double DEFAULT_PACK_TACTICS_RANGE = 3.0D;
@@ -176,34 +172,15 @@ public abstract class GMMCanine extends GMMMonster {
         if (!config.flag("packTactics", true)) {
             return false;
         }
-        double range = config.number("packTacticsRange", DEFAULT_PACK_TACTICS_RANGE);
-        return !this.level().getEntitiesOfClass(Mob.class, target.getBoundingBox().inflate(range),
-                mob -> mob.isAlive() && isPackMate(mob)).isEmpty();
+        return PackTactics.isFlanked(this, target, config.number("packTacticsRange", DEFAULT_PACK_TACTICS_RANGE), this::isPackMate);
     }
 
     @Override
     public boolean doHurtTarget(Entity target) {
         MobConfig config = MobConfigHelper.get(this);
-        AttributeInstance attack = this.getAttribute(Attributes.ATTACK_DAMAGE);
-        double multiplier = config.number("packTacticsMultiplier", DEFAULT_PACK_TACTICS_MULTIPLIER);
-        boolean flanked = attack != null && multiplier != 1.0D
-                && target instanceof LivingEntity living && hasPackTactics(living, config);
-
-        // the bonus rides on the attribute for exactly this one bite, so vanilla's damage maths
-        // (enchantments, knockback, difficulty) all see the boosted number
-        if (flanked) {
-            attack.removeModifier(PACK_TACTICS_ID);
-            attack.addTransientModifier(new AttributeModifier(PACK_TACTICS_ID, "Pack tactics",
-                    multiplier - 1.0D, AttributeModifier.Operation.MULTIPLY_TOTAL));
-        }
-        boolean hurt;
-        try {
-            hurt = super.doHurtTarget(target);
-        } finally {
-            if (flanked) {
-                attack.removeModifier(PACK_TACTICS_ID);
-            }
-        }
+        boolean flanked = target instanceof LivingEntity living && hasPackTactics(living, config);
+        double multiplier = flanked ? config.number("packTacticsMultiplier", DEFAULT_PACK_TACTICS_MULTIPLIER) : 1.0D;
+        boolean hurt = PackTactics.strike(this, multiplier, () -> super.doHurtTarget(target));
         if (hurt && target instanceof LivingEntity living) {
             onBite(living);
         }

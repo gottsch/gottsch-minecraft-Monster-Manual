@@ -31,6 +31,10 @@ public class GMMTags {
         // Orc weapon pool (consumer-populated)
         public static final TagKey<Item> ORC_WEAPONS = mod(GMM.MOD_ID, "orc/weapons");
 
+        // Kobold weapon pool: gmm ships wooden and stone pickaxes. Their damage is added to the kobold's
+        // own 1, so a sword here makes it hit far harder than a kobold should.
+        public static final TagKey<Item> KOBOLD_WEAPONS = mod(GMM.MOD_ID, "kobold/weapons");
+
         // Minotaur weapon pool. Unlike the Orc pools there is no fallback: an empty tag leaves the
         // Minotaur bare-fisted, which reads correctly for it. gmm ships heavy two-handers as the
         // default; consumers add to it additively.
@@ -197,6 +201,12 @@ public class GMMTags {
         // Who a mephit spares: never its target, and untouched by its breath and burst. Its summoner
         // always is. gmm ships it empty; put the mephits themselves in it, and the mages.
         public static final TagKey<EntityType<?>> MEPHIT_ALLIES = mod(GMM.MOD_ID, "mephit/allies");
+
+        // Who a kobold draws courage from: counted for its nerve, fetched when it is alone, spared by its
+        // stones and never its target. gmm ships it empty; put the kobold itself in it, and any mob it serves.
+        public static final TagKey<EntityType<?>> KOBOLD_ALLIES = mod(GMM.MOD_ID, "kobold/allies");
+        // Who comes along with a kobold that spawns in the wild. gmm ships none.
+        public static final TagKey<EntityType<?>> KOBOLD_COMPANIONS = mod(GMM.MOD_ID, "kobold/companions");
 
         // --- category tags -----------------------------------------------------------------------
         // Cross-cutting, not scoped to one mob -- a `gmm:category/*` tag every consumer of "who counts

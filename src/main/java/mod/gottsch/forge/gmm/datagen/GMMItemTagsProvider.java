@@ -113,6 +113,9 @@ public class GMMItemTagsProvider extends ItemTagsProvider {
 		// the orc rig and its animation were built around one. Consumers add their own additively.
 		tag(GMMTags.Items.ORC_WARLORD_WEAPONS).add(Items.IRON_AXE, Items.DIAMOND_AXE, Items.NETHERITE_AXE);
 
+		// Picks, as miners carry, and because a sword would double a kobold's damage.
+		tag(GMMTags.Items.KOBOLD_WEAPONS).add(Items.WOODEN_PICKAXE, Items.STONE_PICKAXE);
+
 		// Corrosion immunity (Acid Skeleton, Gelatinous Cube, ...): diamond gear resists it (netherite
 		// added too, since it's the higher tier — drop it if only diamond should be immune). Consumers
 		// add more.

@@ -26,11 +26,13 @@ import mod.gottsch.forge.gmm.core.entity.ai.goal.CastSpellGoal;
 import mod.gottsch.forge.gmm.core.entity.animal.BlinkDog;
 import mod.gottsch.forge.gmm.core.entity.monster.mage.BrownMage;
 import mod.gottsch.forge.gmm.core.entity.monster.mage.RedMage;
+import mod.gottsch.forge.gmm.core.entity.monster.Kobold;
 import mod.gottsch.forge.gmm.core.entity.monster.mage.BlackMage;
 import mod.gottsch.forge.gmm.core.entity.monster.mephit.MagmaMephit;
 import mod.gottsch.forge.gmm.core.entity.monster.mephit.SmokeMephit;
 import mod.gottsch.forge.gmm.core.entity.projectile.FireballSpell;
 import mod.gottsch.forge.gmm.core.entity.projectile.ScorchingRaySpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.SlingStone;
 import mod.gottsch.forge.gmm.core.entity.projectile.FirewallColumnSpell;
 import mod.gottsch.forge.gmm.core.entity.projectile.HarmSpell;
 import mod.gottsch.forge.gmm.core.entity.projectile.ParalysisSpell;
@@ -171,7 +173,15 @@ public class GMMTest {
             () -> EntityType.Builder.<DisintegrateSpell>of(DisintegrateSpell::new, MobCategory.MISC)
                     .sized(0.3F, 0.3F).clientTrackingRange(8).updateInterval(2).build("disintegrate"));
 
+    public static final RegistryObject<EntityType<Kobold>> KOBOLD = ENTITIES.register("kobold",
+            () -> EntityType.Builder.of(Kobold::new, MobCategory.MONSTER)
+                    .sized(Kobold.WIDTH, Kobold.HEIGHT).clientTrackingRange(10).build("kobold"));
+    public static final RegistryObject<EntityType<SlingStone>> SLING_STONE = ENTITIES.register("sling_stone",
+            () -> EntityType.Builder.<SlingStone>of(SlingStone::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F).clientTrackingRange(8).updateInterval(2).build("sling_stone"));
+
     private static final List<RegistryObject<Item>> EGGS = List.of(
+            ITEMS.register("kobold_egg", () -> new ForgeSpawnEggItem(KOBOLD, 0x8A3C26, 0xBA8A5C, new Item.Properties())),
             ITEMS.register("dire_wolf_egg", () -> new ForgeSpawnEggItem(DIRE_WOLF, 0x6B5F50, 0xE8A81E, new Item.Properties())),
             ITEMS.register("hellhound_egg", () -> new ForgeSpawnEggItem(HELLHOUND, 0x1A1416, 0xB32D0F, new Item.Properties())),
             ITEMS.register("winter_wolf_egg", () -> new ForgeSpawnEggItem(WINTER_WOLF, 0xE4EEFA, 0x96E6FF, new Item.Properties())),
@@ -203,6 +213,8 @@ public class GMMTest {
 
     /** The spells each mage knows. */
     private static void onCommonSetup(FMLCommonSetupEvent event) {
+        Kobold.stoneLauncher = (mob, target, x, y, z) -> SlingStone.sling(SLING_STONE.get(), mob, target, x, y, z);
+
         BrownMage.summonMobs = new WeightedCollection<>();
         BrownMage.summonMobs.add(1.0D, MUD_MEPHIT.get());
         BrownMage.spellCaster = new WeightedCollection<>();
@@ -247,6 +259,7 @@ public class GMMTest {
         event.put(BLACK_MAGE.get(), BlackMage.createAttributes().build());
         event.put(MAGMA_MEPHIT.get(), MagmaMephit.createAttributes().build());
         event.put(SMOKE_MEPHIT.get(), SmokeMephit.createAttributes().build());
+        event.put(KOBOLD.get(), Kobold.createAttributes().build());
         event.put(BLINK_DOG.get(), BlinkDog.createAttributes().build());
     }
 
@@ -268,6 +281,7 @@ public class GMMTest {
         placeOnGround(event, BLACK_MAGE.get());
         placeOnGround(event, MAGMA_MEPHIT.get());
         placeOnGround(event, SMOKE_MEPHIT.get());
+        placeOnGround(event, KOBOLD.get());
         event.register(BLINK_DOG.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 Animal::checkAnimalSpawnRules, SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
@@ -285,7 +299,7 @@ public class GMMTest {
 
     private static void onRegisterCommands(RegisterCommandsEvent event) {
         LiteralArgumentBuilder<CommandSourceStack> pack = Commands.literal("pack");
-        for (RegistryObject<? extends EntityType<? extends Mob>> type : List.of(DIRE_WOLF, HELLHOUND, WINTER_WOLF, GIANT_COCKROACH, STIRGE)) {
+        for (RegistryObject<? extends EntityType<? extends Mob>> type : List.of(DIRE_WOLF, HELLHOUND, WINTER_WOLF, GIANT_COCKROACH, STIRGE, KOBOLD)) {
             pack.then(Commands.literal(type.getId().getPath()).executes(context -> {
                 CommandSourceStack source = context.getSource();
                 Mob leader = spawnNaturally(source.getLevel(), type.get(), source.getPosition());

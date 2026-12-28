@@ -8,6 +8,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.2.0] - Unreleased
 
 ### Added
+- 🦎 **Kobold** (`Kobold`, 0.6 x 1.2, 8 HP, 1 damage plus its pick's 1-2, 0.28 speed) — brave with
+  allies, a coward without.
+  - **Nerve.** `isBrave()`, looked at every 10 ticks: at least `braveAllies` (2) living mobs in
+    `gmm:kobold/allies` within `braveRange` (10.0), or it has an owner. Brave, it melees.
+  - **Runs for help**: new `FetchPackGoal`, usable by any mob. Runs to the nearest reachable ally
+    outside `braveRange` and within `fetchRange` (24.0), skipping any the target is nearer to, then
+    alerts it. Off with `fetchPack` (flag, true).
+  - **Slings** when short of allies, or always if a slinger (`slingerProbability`, 0.33):
+    `ThrowProjectileGoal` at 10 blocks, launcher from the consumer in `Kobold.stoneLauncher`.
+  - `SlingStone`, a `Rock` with its own 3D model (`SlingStoneRenderer`), passes through allies. Keys
+    under its own id: `damage` (2), `speed` (0.8). `Rock` gains `getDamage()` and its constructor
+    takes `EntityType<? extends Rock>`.
+  - **Pack Tactics** now in `PackTactics`, shared with the canines, who behave as before. Kobold keys:
+    `packTactics`, `packTacticsMultiplier` (1.5), `packTacticsRange` (3.0).
+  - Tags: `gmm:kobold/weapons` (items; wooden and stone pickaxes), `gmm:kobold/allies` and
+    `gmm:kobold/companions` (entity types; empty, put the kobold in both). 2-4 companions.
+  - `KoboldModel` (64x64, layer `gmm:kobold#main`), three textures by `getVariant()`: rust, brown, green.
 - 🐺 **Canine family** — pack hunters from D&D, on one shared base, `GMMCanine`
   (`core.entity.monster.canine`). The Ember Hound is not one of them and is unchanged: it is a fire
   elemental in hound shape and keeps none of the family's breath, pack or howl.
