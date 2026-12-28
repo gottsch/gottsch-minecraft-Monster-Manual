@@ -220,7 +220,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Broken concentration:** a melee hit during the charge breaks the spell and starts the cooldown.
     Arrows and spells do not.
   - Mobs in `gmm:mage/allies` are never targeted and are spared by its spells.
-  - `gmm:mob_config` keys: `spellChargeTime` (80), `spellCooldown` (40), `interruptible` (flag, true).
+  - `gmm:mob_config` keys: `spellChargeTime` (65), `spellCooldown` (40), `interruptible` (flag, true).
   - **Summoning:** a mage with `getSummonMobs()` casts it first in a fight, then again `summonCooldown`
     (2400 ticks) after the creature is gone. One at a time, breakable like any spell, and unsummoned
     when the mage dies. Keys: `summon` (flag, true), `summonChargeTime` (40 ticks,

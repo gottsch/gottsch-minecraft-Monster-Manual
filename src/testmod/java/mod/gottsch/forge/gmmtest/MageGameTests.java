@@ -43,7 +43,7 @@ public class MageGameTests {
     private static final String FLOOR = "floor";
     private static final BlockPos MAGE = new BlockPos(3, 2, 6);
     private static final BlockPos TARGET = new BlockPos(9, 2, 6);
-    /** Half way through the Brown Mage's 80-tick charge. */
+    /** Half way through the Brown Mage's 65-tick charge. */
     private static final int MID_CHARGE = 40;
 
     @GameTest(template = FLOOR)

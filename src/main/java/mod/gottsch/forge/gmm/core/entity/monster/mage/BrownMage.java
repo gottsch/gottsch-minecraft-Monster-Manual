@@ -61,7 +61,7 @@ public class BrownMage extends Mage {
 
     @Override
     protected int getDefaultChargeTime() {
-        return 80;
+        return 65;
     }
 
     @Override
