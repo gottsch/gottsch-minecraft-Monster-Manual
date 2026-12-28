@@ -28,6 +28,8 @@
   "entity.gmmtest.magic_missile": "Magic Missile",
   "entity.gmmtest.kobold": "Kobold",
   "item.gmmtest.kobold_egg": "Kobold Spawn Egg",
+  "entity.gmmtest.bodak": "Bodak",
+  "item.gmmtest.bodak_egg": "Bodak Spawn Egg",
   "entity.gmmtest.orc": "Orc",
   "item.gmmtest.orc_egg": "Orc (thrower) Spawn Egg",
   "entity.gmmtest.sling_stone": "Sling Stone",
@@ -43,6 +45,9 @@
   "entity.gmmtest.scorching_ray": "Scorching Ray",
   "entity.gmmtest.firewall_column": "Firewall",
   "entity.gmmtest.harm": "Harm",
+  "entity.gmmtest.dark_star": "Dark Star",
+  "entity.gmmtest.enervation": "Enervation",
+  "entity.gmmtest.finger_of_death": "Finger of Death",
   "entity.gmmtest.paralysis": "Paralysis",
   "entity.gmmtest.disintegrate": "Disintegrate"
 }

@@ -68,6 +68,8 @@ import java.util.List;
  *     <li><b>Stands to cast</b> - it backs away between spells, never during one.</li>
  *     <li><b>Broken concentration</b> - a melee hit during the charge breaks the spell and starts the
  *     cooldown. Arrows and spells do not. The {@code interruptible} flag turns this off.</li>
+ *     <li><b>Held spells</b> - some spells go on for as long as it keeps its hand up
+ *     ({@link #channel}). The same blow breaks those.</li>
  *     <li><b>Allies</b> - its own creature, and mobs in the {@code gmm:mage/allies} tag, are never its targets, and its
  *     spells spare them.</li>
  * </ul>
@@ -109,6 +111,10 @@ public abstract class Mage extends GMMMonster implements ICastingMob {
     /** Set in registerGoals, which runs in Mob's constructor: an initializer here would wipe it. */
     @Nullable
     private CastSpellGoal castGoal;
+
+    /** Server: a spell already cast that lasts for as long as the hand stays up. */
+    @Nullable
+    private Entity channel;
 
     // client only: how far into the casting pose, 0 to 1
     private float castPose;
@@ -180,13 +186,40 @@ public abstract class Mage extends GMMMonster implements ICastingMob {
         // a blow from the attacker's own hand: an arrow or a spell is its own direct entity
         if (hurt && this.castGoal != null && this.level() instanceof ServerLevel serverLevel
                 && source.getEntity() instanceof LivingEntity && source.getEntity() == source.getDirectEntity()
-                && MobConfigHelper.get(this).flag("interruptible", true) && this.castGoal.interrupt()) {
+                && MobConfigHelper.get(this).flag("interruptible", true) && (this.castGoal.interrupt() || breakChannel())) {
             this.holdUntilTick = 0;     // broken: nothing is on its way, so run
             Vec3 tip = getCastingPoint();
             serverLevel.sendParticles(ParticleTypes.LARGE_SMOKE, tip.x, tip.y, tip.z, 8, 0.15D, 0.15D, 0.15D, 0.02D);
             this.playSound(SoundEvents.FIRE_EXTINGUISH, 0.6F, 1.4F);
         }
         return hurt;
+    }
+
+    // --- held spells ---------------------------------------------------------------------------------
+
+    /** Hold {@code spell}: stand with the hand up until it is gone, or a blow breaks it. */
+    public void channel(Entity spell) {
+        this.channel = spell;
+        setCasting(true);
+    }
+
+    @Override
+    public boolean isChanneling() {
+        return this.channel != null && !this.channel.isRemoved();
+    }
+
+    private boolean breakChannel() {
+        if (!isChanneling()) {
+            return false;
+        }
+        this.channel.discard();
+        endChannel();
+        return true;
+    }
+
+    private void endChannel() {
+        this.channel = null;
+        setCasting(false);
     }
 
     // --- summoning -----------------------------------------------------------------------------------
@@ -233,6 +266,9 @@ public abstract class Mage extends GMMMonster implements ICastingMob {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        if (this.channel != null && !isChanneling()) {
+            endChannel();
+        }
         // counted from when the creature is gone, so while there is one the wait keeps starting over
         if (this.tickCount % SUMMON_CHECK_TICKS == 0 && getSummonMobs() != null && !getSummoned().isEmpty()) {
             startSummonCooldown();
@@ -286,6 +322,7 @@ public abstract class Mage extends GMMMonster implements ICastingMob {
 
     @Override
     public void setCasting(boolean casting) {
+        casting |= isChanneling();      // the goal is done with a held spell long before the hand is
         if (isCasting() && !casting) {
             this.holdUntilTick = this.tickCount + FOLLOW_THROUGH;
         }

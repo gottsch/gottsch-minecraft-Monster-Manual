@@ -21,7 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Kobold:** A small, horned lizard-man with a pick, brave in a group and a coward alone. With two friends close by it rushes you, and hits harder when they gang up on you. On its own it runs to fetch others and brings them back, so catch the runner. If there are none, it keeps away and slings stones. About one in three is a slinger who always hangs back.
 - **Brown Mage:** A hooded apprentice, its face lost in shadow but for its glowing eyes. It keeps its distance and casts Magic Missile: three glowing darts that curve after you. Before each cast it turns side-on and points a glowing hand at you. It stands still to cast, so get behind cover, or land a melee hit while the hand is up to break the spell. It opens a fight by summoning a Mud Mephit.
 - **Red Mage:** A hooded mage with glowing orange eyes who knows only fire, and can't be burned by it. Scorching Ray is three quick, straight bolts: keep moving and they miss. Fireball bursts and sets you alight, but never breaks blocks, and a well-timed hit knocks it back. Firewall sweeps a row of flames at you: slip through its gap, run around it or get behind a wall or a tree, where the flames burst and go out. It summons a Magma Mephit.
-- **Black Mage:** The master: tougher, faster to cast, and armed with Harm, Paralysis and Disintegrate. Get close and it blinks away, but never while it is casting, so that's the time to hit it. It summons a Smoke Mephit.
+- **Black Mage:** The master, tougher and faster to cast. Get close and it blinks away, but never while it is casting, so that's the time to hit it. It summons a Smoke Mephit. Its spells:
+  - **Harm** hits harder than anyone else's and takes two hearts off your maximum health for 20 seconds, up to four hearts.
+  - **Dark Star** is a small, slow black sphere that swells open where you were standing, drags you in for three seconds, then collapses. Run at once, or get behind a wall.
+  - **Enervation** is a beam that drains whoever it touches and heals the mage. It sweeps after you as fast as you walk, so sprint sideways or run out of its reach. Cover or a melee hit breaks it.
+  - **Finger of Death** goes straight through armor, after a long charge with a tolling bell. Hit the mage, take cover or raise a shield, which is knocked out for five seconds. Protection enchantments and Resistance still help.
 - **Mud Mephit:** A small, slow, flying imp. It spits mud that slows you heavily without hurting you, claws at you while you are stuck, and splashes mud on anyone close when it dies. One summoned by a mage disappears when the mage dies.
 - **Magma Mephit:** The mephit that hurts. It breathes a short cone of fire and dies in a burst of flame.
 - **Smoke Mephit:** Its smoke blinds you for a few seconds, and it leaves a blinding cloud when it dies.
@@ -30,6 +34,9 @@ The three canines spawn in packs, howl to call the rest of the pack, and bite ha
 
 ### New Animals
 - **Blink Dog:** A tawny hound with a faint blue glow that hunts zombies, skeletons and spiders by vanishing and reappearing behind them. It leaves you alone unless you hit it. Win one over with meat, or by killing monsters near it, and it will follow, sit and fight for you like a tame wolf.
+
+### New Effects
+- **Death Ward:** Cancels one Finger of Death or one of the Bodak's Death Gazes, then is used up. Brew the potion from an Awkward Potion and a golden apple. It lasts 8 minutes.
 
 ### Changes
 - Rocks thrown by Orcs can now be a tumbling 3D stone instead of a flat picture, in mods that turn it on.
@@ -40,6 +47,7 @@ The three canines spawn in packs, howl to call the rest of the pack, and bite ha
 - Harm, Paralysis and Disintegrate leave a trail in their own color: red, violet and green.
 - Harm, Paralysis and Disintegrate no longer hit their caster's allies or other spells in flight.
 - Fire Resistance now protects you from Firewall.
+- Monsters that spawn in groups now bring their companions on hills and steps too. Before, the leader often came alone.
 
 ## [1.1.2] - 2026-12-17
 

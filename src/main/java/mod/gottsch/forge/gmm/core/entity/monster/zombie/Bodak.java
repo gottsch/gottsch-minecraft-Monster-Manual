@@ -1,5 +1,6 @@
 package mod.gottsch.forge.gmm.core.entity.monster.zombie;
 
+import mod.gottsch.forge.gmm.core.effect.GMMMobEffects;
 import mod.gottsch.forge.gmm.core.config.MobConfigHelper;
 import mod.gottsch.forge.gmm.core.damagesource.GMMDamageTypes;
 import mod.gottsch.forge.gmm.core.entity.ai.goal.CastSpellGoal;
@@ -404,7 +405,7 @@ public class Bodak extends GMMMonster {
     }
 
     /**
-     * Applies the fully-charged Death Gaze. The near-lethal branch bypasses normal damage/armor
+     * Applies the fully-charged Death Gaze, unless a Death Ward takes it. The near-lethal branch bypasses normal damage/armor
      * entirely by design -- 5e's version is a saving throw, not an attack roll, so it was never
      * subject to AC in the first place: the default (non-kill) case requests exactly enough damage to
      * reach 1 HP, which armor/resistance can only reduce further (landing above 1, never below); the
@@ -413,6 +414,9 @@ public class Bodak extends GMMMonster {
      * servers that want the literal 5e "reduced to 0 hit points" behavior back.
      */
     private void fireDeathGaze(Player target) {
+        if (GMMMobEffects.spendDeathWard(target)) {
+            return;     // it still has to recover, as from any gaze
+        }
         DamageSource source = GMMDamageTypes.source(this.level(), GMMDamageTypes.DEATH_GAZE);
         if (this.random.nextDouble() < nearLethalChance()) {
             if (nearLethalAllowKill()) {

@@ -21,6 +21,7 @@ import mod.gottsch.forge.gmm.core.capability.GMMCapabilities;
 import mod.gottsch.forge.gmm.core.config.GMMRegistries;
 import mod.gottsch.forge.gmm.core.effect.GMMMobEffects;
 import mod.gottsch.forge.gmm.core.particle.GMMParticles;
+import mod.gottsch.forge.gmm.core.potion.GMMPotions;
 import mod.gottsch.forge.gmm.core.sound.GMMSounds;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
@@ -41,7 +42,8 @@ import org.apache.logging.log4j.Logger;
  * ({@link GMMRegistries#MOB_CONFIG} -- gmm defines the registry + codec but ships no entries;
  * consumers supply the JSON) and default {@link GMMSounds} SoundEvents (a registered SoundEvent is
  * required to be playable; the matching {@code .ogg} assets ship in gmm, and mob classes use them as
- * an overridable default). Neither adds mobs, items, or other world content.
+ * an overridable default). The one thing a player can hold is {@link GMMPotions}: potions in vanilla's
+ * own bottles, the counter to spells that ship here. Neither of the others adds mobs, items, or other world content.
  *
  * @author by Mark Gottschling on 4/11/2025
  */
@@ -59,6 +61,7 @@ public class GMM {
         GMMSounds.register(modEventBus);
         GMMParticles.register(modEventBus);
         GMMMobEffects.register(modEventBus);
+        GMMPotions.register(modEventBus);
         GMMCapabilities.register(modEventBus);
     }
 }

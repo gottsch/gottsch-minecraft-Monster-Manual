@@ -36,10 +36,13 @@ import mod.gottsch.forge.gmm.core.entity.projectile.Rock;
 import mod.gottsch.forge.gmm.core.entity.projectile.ScorchingRaySpell;
 import mod.gottsch.forge.gmm.core.entity.projectile.SlingStone;
 import mod.gottsch.forge.gmm.core.entity.projectile.FirewallColumnSpell;
+import mod.gottsch.forge.gmm.core.entity.monster.zombie.Bodak;
 import mod.gottsch.forge.gmm.core.entity.projectile.HarmSpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.DarkStarSpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.EnervationSpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.FingerOfDeathSpell;
 import mod.gottsch.forge.gmm.core.entity.projectile.ParalysisSpell;
 import mod.gottsch.forge.gmm.core.entity.projectile.DisintegrateSpell;
-import mod.gottsch.forge.gmm.core.entity.projectile.GMMHurtingProjectile;
 import mod.gottsch.forge.gmm.core.entity.monster.mephit.MudMephit;
 import mod.gottsch.forge.gmm.core.entity.monster.vermin.BombardierBeetle;
 import mod.gottsch.forge.gmm.core.entity.monster.vermin.CarrionCrawler;
@@ -168,6 +171,15 @@ public class GMMTest {
     public static final RegistryObject<EntityType<HarmSpell>> HARM = ENTITIES.register("harm",
             () -> EntityType.Builder.<HarmSpell>of(HarmSpell::new, MobCategory.MISC)
                     .sized(0.3F, 0.3F).clientTrackingRange(8).updateInterval(2).build("harm"));
+    public static final RegistryObject<EntityType<DarkStarSpell>> DARK_STAR = ENTITIES.register("dark_star",
+            () -> EntityType.Builder.<DarkStarSpell>of(DarkStarSpell::new, MobCategory.MISC)
+                    .sized(0.3F, 0.3F).clientTrackingRange(8).updateInterval(2).build("dark_star"));
+    public static final RegistryObject<EntityType<EnervationSpell>> ENERVATION = ENTITIES.register("enervation",
+            () -> EntityType.Builder.<EnervationSpell>of(EnervationSpell::new, MobCategory.MISC).noSave()
+                    .sized(0.2F, 0.2F).clientTrackingRange(8).updateInterval(2).build("enervation"));
+    public static final RegistryObject<EntityType<FingerOfDeathSpell>> FINGER_OF_DEATH = ENTITIES.register("finger_of_death",
+            () -> EntityType.Builder.<FingerOfDeathSpell>of(FingerOfDeathSpell::new, MobCategory.MISC)
+                    .sized(0.4F, 0.4F).clientTrackingRange(8).updateInterval(2).build("finger_of_death"));
     public static final RegistryObject<EntityType<ParalysisSpell>> PARALYSIS = ENTITIES.register("paralysis",
             () -> EntityType.Builder.<ParalysisSpell>of(ParalysisSpell::new, MobCategory.MISC)
                     .sized(0.3F, 0.3F).clientTrackingRange(8).updateInterval(2).build("paralysis"));
@@ -182,6 +194,11 @@ public class GMMTest {
             () -> EntityType.Builder.<SlingStone>of(SlingStone::new, MobCategory.MISC)
                     .sized(0.25F, 0.25F).clientTrackingRange(8).updateInterval(2).build("sling_stone"));
 
+    /** To try a Death Ward on. It casts no Withering Gaze here. */
+    public static final RegistryObject<EntityType<Bodak>> BODAK = ENTITIES.register("bodak",
+            () -> EntityType.Builder.of(Bodak::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.95F).clientTrackingRange(12).build("bodak"));
+
     /** Always a thrower here, by its mob config, to show the rock. */
     public static final RegistryObject<EntityType<Orc>> ORC = ENTITIES.register("orc",
             () -> EntityType.Builder.of(Orc::new, MobCategory.MONSTER)
@@ -192,6 +209,7 @@ public class GMMTest {
 
     private static final List<RegistryObject<Item>> EGGS = List.of(
             ITEMS.register("kobold_egg", () -> new ForgeSpawnEggItem(KOBOLD, 0x8A3C26, 0xBA8A5C, new Item.Properties())),
+            ITEMS.register("bodak_egg", () -> new ForgeSpawnEggItem(BODAK, 0x8C8A86, 0x2A2A2E, new Item.Properties())),
             ITEMS.register("orc_egg", () -> new ForgeSpawnEggItem(ORC, 0x6B8E4E, 0x3F5C2C, new Item.Properties())),
             ITEMS.register("dire_wolf_egg", () -> new ForgeSpawnEggItem(DIRE_WOLF, 0x6B5F50, 0xE8A81E, new Item.Properties())),
             ITEMS.register("hellhound_egg", () -> new ForgeSpawnEggItem(HELLHOUND, 0x1A1416, 0xB32D0F, new Item.Properties())),
@@ -250,13 +268,7 @@ public class GMMTest {
 
         BlackMage.summonMobs = new WeightedCollection<>();
         BlackMage.summonMobs.add(1.0D, SMOKE_MEPHIT.get());
-        BlackMage.spellCaster = new WeightedCollection<>();
-        BlackMage.spellCaster.add(3, CastSpellGoal.telegraphed(HarmSpell.COLOR, (caster, target, x, y, z) ->
-                GMMHurtingProjectile.launch(new HarmSpell(HARM.get(), caster.level()), caster, target)));
-        BlackMage.spellCaster.add(2, CastSpellGoal.telegraphed(ParalysisSpell.COLOR, (caster, target, x, y, z) ->
-                GMMHurtingProjectile.launch(new ParalysisSpell(PARALYSIS.get(), caster.level()), caster, target)));
-        BlackMage.spellCaster.add(1, CastSpellGoal.telegraphed(DisintegrateSpell.COLOR, (caster, target, x, y, z) ->
-                GMMHurtingProjectile.launch(new DisintegrateSpell(DISINTEGRATE.get(), caster.level()), caster, target)));
+        BlackMage.spellCaster = BlackMage.createSpells(HARM.get(), DARK_STAR.get(), ENERVATION.get(), FINGER_OF_DEATH.get());
     }
 
     private static void onAttributes(EntityAttributeCreationEvent event) {
@@ -277,6 +289,7 @@ public class GMMTest {
         event.put(MAGMA_MEPHIT.get(), MagmaMephit.createAttributes().build());
         event.put(SMOKE_MEPHIT.get(), SmokeMephit.createAttributes().build());
         event.put(KOBOLD.get(), Kobold.createAttributes().build());
+        event.put(BODAK.get(), Bodak.createAttributes().build());
         event.put(ORC.get(), Orc.createAttributes().build());
         event.put(BLINK_DOG.get(), BlinkDog.createAttributes().build());
     }
@@ -300,6 +313,7 @@ public class GMMTest {
         placeOnGround(event, MAGMA_MEPHIT.get());
         placeOnGround(event, SMOKE_MEPHIT.get());
         placeOnGround(event, KOBOLD.get());
+        placeOnGround(event, BODAK.get());
         placeOnGround(event, ORC.get());
         event.register(BLINK_DOG.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 Animal::checkAnimalSpawnRules, SpawnPlacementRegisterEvent.Operation.REPLACE);

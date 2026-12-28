@@ -44,6 +44,8 @@ import java.util.function.BooleanSupplier;
  */
 public class CastSpellGoal extends Goal {
     private static final int DEFAULT_CHARGE_TIME = 80;
+    /** Draws from the pool in search of a spell that can be cast now, before giving up until next tick. */
+    private static final int MAX_DRAWS = 20;
 
     /**
      * Creates and launches a spell projectile from the given spawn point toward the target.
@@ -57,6 +59,20 @@ public class CastSpellGoal extends Goal {
         /** RGB of this spell's charge-up motes, or -1 to use the goal's own telegraph particle. */
         default int chargeColor() {
             return -1;
+        }
+
+        /** Asked as a charge is about to begin. False passes this spell over for another in the pool. */
+        default boolean canCast(Mob caster, LivingEntity target) {
+            return true;
+        }
+
+        /** Ticks this spell takes to charge; {@code usual} is the goal's own. */
+        default int chargeTime(Mob caster, int usual) {
+            return usual;
+        }
+
+        /** Called on each tick of the charge, from 1 to {@code total}, for a spell with a warning of its own. */
+        default void charging(Mob caster, LivingEntity target, int tick, int total) {
         }
     }
 
@@ -84,6 +100,8 @@ public class CastSpellGoal extends Goal {
     private final int cooldownTime;
     private final ParticleOptions particle;
     private int chargeTimeCount;
+    /** Ticks the spell being charged takes. */
+    private int chargeTimeNeeded;
     /** The spell being charged, chosen as the charge begins so the telegraph can show which it is. */
     @Nullable
     private SpellLauncher charging;
@@ -148,6 +166,11 @@ public class CastSpellGoal extends Goal {
         if (this.mob.getTarget() == null) {
             return false;
         }
+        if (this.mob instanceof ICastingMob caster && caster.isChanneling()) {
+            // the cooldown runs from the end of a spell that is held
+            this.cooldownUntilTime = this.mob.level().getGameTime() + this.cooldownTime;
+            return false;
+        }
         if (this.cooldownTime > 0 && this.mob.level().getGameTime() < this.cooldownUntilTime) {
             return false;
         }
@@ -198,13 +221,18 @@ public class CastSpellGoal extends Goal {
         if (target != null) {
             if (target.distanceToSqr(this.mob) < 4096.0D && this.mob.hasLineOfSight(target)) {
                 if (this.charging == null) {
-                    this.charging = this.first != null && this.firstReady.getAsBoolean() ? this.first : this.spells.next();
+                    this.charging = this.first != null && this.firstReady.getAsBoolean() ? this.first : choose(target);
+                    if (this.charging == null) {
+                        return;
+                    }
+                    this.chargeTimeNeeded = this.charging.chargeTime(this.mob, this.chargeTime);
                     if (this.mob instanceof ICastingMob caster) {
                         caster.setCastColor(this.charging.chargeColor());
                         caster.setCasting(true);
                     }
                 }
                 ++this.chargeTimeCount;
+                this.charging.charging(this.mob, target, this.chargeTimeCount, this.chargeTimeNeeded);
 
                 // charge-up telegraph: a few motes around the caster every few ticks, same idiom as
                 // EnthrallGoal, generalized here so every CastSpellGoal-driven spell gets a cast tell
@@ -224,7 +252,7 @@ public class CastSpellGoal extends Goal {
                     }
                 }
 
-                if (this.chargeTimeCount >= chargeTime) {
+                if (this.chargeTimeCount >= this.chargeTimeNeeded) {
                     Vec3 view = this.mob.getViewVector(1.0F);
                     double x = this.mob.getX() + view.x * 2.0D;
                     double y = this.mob.getY(0.5D);
@@ -242,6 +270,18 @@ public class CastSpellGoal extends Goal {
                 endCharge();
             }
         }
+    }
+
+    /** A spell from the pool that can be cast now, or null if none was drawn. */
+    @Nullable
+    private SpellLauncher choose(LivingEntity target) {
+        for (int i = 0; i < MAX_DRAWS; i++) {
+            SpellLauncher spell = this.spells.next();
+            if (spell.canCast(this.mob, target)) {
+                return spell;
+            }
+        }
+        return null;
     }
 
     protected double getAttackReachSqr(LivingEntity entity) {

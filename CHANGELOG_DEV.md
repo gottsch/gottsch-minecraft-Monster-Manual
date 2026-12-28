@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Tags: `gmm:kobold/weapons` (items; wooden and stone pickaxes), `gmm:kobold/allies` and
     `gmm:kobold/companions` (entity types; empty, put the kobold in both). 2-4 companions.
   - `KoboldModel` (64x64, layer `gmm:kobold#main`), three textures by `getVariant()`: rust, brown, green.
+- **Companions find room on uneven ground.** `CompanionSpawner` tried only the leader's exact height, so
+  packs on slopes often came alone. It now looks up to 3 blocks above and below, only where the leader
+  can see, and never places a companion partly inside a block. Applies to every mob with companions.
 - 🐺 **Canine family** — pack hunters from D&D, on one shared base, `GMMCanine`
   (`core.entity.monster.canine`). The Ember Hound is not one of them and is unchanged: it is a fire
   elemental in hound shape and keeps none of the family's breath, pack or howl.
@@ -232,12 +235,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 🔥 **Red Mage** and ⚫ **Black Mage** (`core.entity.monster.mage`), on the shared mage rig.
   - **Red Mage** — 26 HP, 3 damage, charge 70, cooldown 40. Meant to know Scorching Ray (3), Fireball (2) and
     Firewall (1) and to summon a Magma Mephit. Register the entity type `fireImmune()`.
-  - **Black Mage** — 40 HP, 4 damage, charge 60, cooldown 30. Meant to know Harm (3), Paralysis (2) and
-    Disintegrate (1) and to summon a Smoke Mephit. New `BlinkAwayGoal`: crowded, it teleports clear, never while
+  - **Black Mage** — 40 HP, 4 damage, charge 60, cooldown 30. Knows its own Harm (3), Dark Star (2),
+    Enervation (2) and Finger of Death (1), and is meant to summon a Smoke Mephit. New `BlinkAwayGoal`: crowded, it teleports clear, never while
     a spell is charging. Keys: `blink` (flag, true), `blinkRange` (8), `blinkTrigger` (4), `blinkCooldown` (160).
   - **Consumer contract:** as the Brown Mage's, with `RedMage`/`BlackMage` `spellCaster` and `summonMobs`,
     `RedMageRenderer` and `BlackMageRenderer`. Launch Harm, Paralysis and Disintegrate with
     `GMMHurtingProjectile.launch(spell, caster, target)`; each now has a `COLOR` for `CastSpellGoal.telegraphed`.
+- ⚫ **The Black Mage's spells.** `BlackMage.createSpells(harm, darkStar, enervation, fingerOfDeath)` makes
+  the pool for `BlackMage.spellCaster` from your entity types. None needs an item.
+  - **Harm, master's version** — `HarmSpell.empower(...)`, cast with `BlackMage.castHarm`. Keys under the mage's
+    id: `harmDamage` (8), `harmWither` (2 levels of `gmm:withered`), `harmMaxWither` (4), `harmWitherTicks` (400).
+    Other casters' Harm is unchanged.
+  - `DarkStarSpell` (0.6 x 0.6) — keys `damage` (10), `edgeDamage` (0.5), `blastRadius` (3), `pullRadius` (6),
+    `pull` (0.07), `pullTicks` (60), `speed` (0.3). Cannot be hit; goes out with its caster.
+    `DarkStarModel`, `DarkStarRenderer`.
+  - `EnervationSpell` (0.2 x 0.2, register it `noSave()`) — keys `damage` (2, per pulse), `interval` (10 ticks of
+    unbroken contact), `duration` (80), `heal` (0.5 of the damage), `range` (14), `trackSpeed` (0.22). It chases
+    its target as fast as a walk (a sprint is 0.28) and drains whoever it touches. `EnervationRenderer`, no model layer.
+  - `FingerOfDeathSpell` (0.4 x 0.4) — keys `damage` (14), `chargeTime` (100), `speed` (1.6), `lifetime` (30). In
+    `bypasses_armor`, so vanilla shields miss it; the shield block is the spell's own. Damage does not scale
+    with difficulty: 1.5x on Hard would kill from full health. Never begun with a Dark Star near the target.
+    `FingerOfDeathModel`, `FingerOfDeathRenderer`.
+  - New effect `gmm:death_ward`, spent by a Finger of Death or a Bodak's Death Gaze (not its aura). Any attack
+    of death magic can heed it: call `GMMMobEffects.spendDeathWard(victim)` first.
+  - New potion `gmm:death_ward` (`GMMPotions`): 8 minutes, Awkward Potion + golden apple, with splash, lingering
+    and tipped arrow. Consumers register nothing; add it to loot with `minecraft:set_potion`.
+  - New damage types `gmm:dark_star_spell`, `gmm:enervation_spell`, `gmm:finger_of_death_spell`.
+  - Tests: `BlackMageGameTests`.
+- `CastSpellGoal.SpellLauncher` gains `canCast`, `chargeTime` and `charging` (all optional), and
+  `ICastingMob` gains `isChanneling`. `Mage.channel(entity)` holds a spell until it ends or a blow breaks it.
+- `GMMMobEffects.wither(...)`, the Wight's stacking max-health drain, now shared.
 - 🔥 **Fire spells**, on a new base `StraightSpell` (constant speed, synched heading). All have a static
   `cast(type, caster, target)`, a `COLOR`, and fire damage. None needs an item.
   - `FireballSpell` — keys `damage` (8), `edgeDamage` (0.4), `radius` (2.5), `fireSeconds` (4), `speed` (0.45),

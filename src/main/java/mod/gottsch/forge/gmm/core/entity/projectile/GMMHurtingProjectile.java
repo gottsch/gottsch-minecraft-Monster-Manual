@@ -194,6 +194,15 @@ public abstract class GMMHurtingProjectile extends Projectile {
 		return entity instanceof GMMHurtingProjectile || entity == owner || owner != null && owner.isAlliedTo(entity);
 	}
 
+	/** No wall between {@code center} and the middle of {@code victim}, or its eyes. */
+	protected boolean reaches(Vec3 center, LivingEntity victim) {
+		return clear(center, victim.getBoundingBox().getCenter()) || clear(center, victim.getEyePosition());
+	}
+
+	private boolean clear(Vec3 from, Vec3 to) {
+		return this.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS;
+	}
+
 	protected boolean shouldBurn() {
 		return true;
 	}

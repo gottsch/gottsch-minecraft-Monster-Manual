@@ -17,6 +17,14 @@
  */
 package mod.gottsch.forge.gmm.core.entity.monster.mage;
 
+import mod.gottsch.forge.gmm.core.config.MobConfig;
+import mod.gottsch.forge.gmm.core.config.MobConfigHelper;
+import mod.gottsch.forge.gmm.core.entity.projectile.DarkStarSpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.EnervationSpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.FingerOfDeathSpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.GMMHurtingProjectile;
+import mod.gottsch.forge.gmm.core.entity.projectile.HarmSpell;
+import net.minecraft.world.entity.LivingEntity;
 import mod.gottsch.forge.gmm.core.entity.ai.goal.BlinkAwayGoal;
 import mod.gottsch.forge.gmm.core.entity.ai.goal.CastSpellGoal;
 import mod.gottsch.forge.gmm.core.entity.monster.mephit.SmokeMephit;
@@ -29,8 +37,14 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
 
 /**
- * The master, third of the mage family. It is meant to cast Harm (weight 3), Paralysis (2) and
- * Disintegrate (1), and to summon a Smoke Mephit.
+ * The master, third of the mage family. It casts its own, stronger Harm (weight 3), Dark Star (2),
+ * Enervation (2) and Finger of Death (1), and is meant to summon a Smoke Mephit. {@link #createSpells}
+ * makes the whole pool from the consumer's types.
+ *
+ * <p>Its Harm takes maximum health too. {@code gmm:mob_config} keys, under the mage's own id:
+ * {@code harmDamage} (8), {@code harmWither} (2 levels of {@code gmm:withered} a hit, a heart each),
+ * {@code harmMaxWither} (4 levels) and {@code harmWitherTicks} (400). The other spells have keys of
+ * their own.
  *
  * <p>Corner it and it blinks away (D&amp;D's Misty Step; see {@link BlinkAwayGoal}), but never while a
  * spell is charging: that is still the time to hit it. {@code gmm:mob_config}: {@code blink} (flag,
@@ -50,6 +64,25 @@ public class BlackMage extends Mage {
 
     /** Consumer-supplied creatures it summons, meant to be a SmokeMephit. Set with {@link #spellCaster}. */
     public static WeightedCollection<Double, EntityType<? extends Mob>> summonMobs;
+
+    /** Everything it knows, at the usual weights, for {@link #spellCaster}. */
+    public static WeightedCollection<Integer, CastSpellGoal.SpellLauncher> createSpells(EntityType<HarmSpell> harm,
+            EntityType<DarkStarSpell> darkStar, EntityType<EnervationSpell> enervation, EntityType<FingerOfDeathSpell> fingerOfDeath) {
+        WeightedCollection<Integer, CastSpellGoal.SpellLauncher> spells = new WeightedCollection<>();
+        spells.add(3, CastSpellGoal.telegraphed(HarmSpell.COLOR, (caster, target, x, y, z) -> castHarm(harm, caster, target)));
+        spells.add(2, DarkStarSpell.launcher(darkStar));
+        spells.add(2, EnervationSpell.launcher(enervation));
+        spells.add(1, FingerOfDeathSpell.launcher(fingerOfDeath));
+        return spells;
+    }
+
+    /** The master's Harm. The strength is the caster's: other mobs may share the projectile's type. */
+    public static void castHarm(EntityType<HarmSpell> type, LivingEntity caster, LivingEntity target) {
+        MobConfig config = MobConfigHelper.get(caster);
+        GMMHurtingProjectile.launch(new HarmSpell(type, caster.level()).empower((float) config.number("harmDamage", 8.0D),
+                (int) config.number("harmWither", 2), (int) config.number("harmMaxWither", 4),
+                (int) config.number("harmWitherTicks", 400)), caster, target);
+    }
 
     public BlackMage(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);

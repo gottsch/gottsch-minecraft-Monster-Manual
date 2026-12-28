@@ -20,6 +20,11 @@ public interface ICastingMob {
     default void setCastColor(int rgb) {
     }
 
+    /** True while it holds a spell already cast, such as a beam. It begins no other until it lets go. */
+    default boolean isChanneling() {
+        return false;
+    }
+
     /** Where the spell gathers (a staff's tip, a raised hand), or null for around the body. */
     @Nullable
     default Vec3 getCastingPoint() {

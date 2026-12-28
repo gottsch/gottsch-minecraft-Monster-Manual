@@ -30,7 +30,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.phys.AABB;
@@ -121,7 +120,7 @@ public class FireballSpell extends StraightSpell {
                 entity -> entity.isAlive() && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(entity) && !spares(entity))) {
             // a direct hit always does it all; for the rest, to the nearest part of them
             double distance = victim == struck ? 0.0D : Math.sqrt(victim.getBoundingBox().distanceToSqr(center));
-            if (distance > radius || victim != struck && !reaches(level, center, victim)) {
+            if (distance > radius || victim != struck && !reaches(center, victim)) {
                 continue;
             }
             if (victim.hurt(source, (float) (damage * (1.0D - (1.0D - edge) * distance / radius))) && fireSeconds > 0) {
@@ -136,14 +135,6 @@ public class FireballSpell extends StraightSpell {
             lightFires(level, BlockPos.containing(center));
         }
         this.discard();
-    }
-
-    private boolean reaches(ServerLevel level, Vec3 center, LivingEntity victim) {
-        return clear(level, center, victim.getBoundingBox().getCenter()) || clear(level, center, victim.getEyePosition());
-    }
-
-    private boolean clear(ServerLevel level, Vec3 from, Vec3 to) {
-        return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS;
     }
 
     private void lightFires(ServerLevel level, BlockPos center) {

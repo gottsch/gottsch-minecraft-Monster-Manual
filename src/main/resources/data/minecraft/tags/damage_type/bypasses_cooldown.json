@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "gmm:magic_missile_spell",
-    "gmm:scorching_ray_spell"
+    "gmm:scorching_ray_spell",
+    "gmm:enervation_spell"
   ]
 }

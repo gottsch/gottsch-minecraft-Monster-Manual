@@ -45,6 +45,10 @@ public class GMMDamageTypes {
     // the Red Mage's: both, like firewall_spell, are in minecraft:is_fire, and the ray in bypasses_cooldown too
     public static final ResourceKey<DamageType> FIREBALL_SPELL = register("fireball_spell");
     public static final ResourceKey<DamageType> SCORCHING_RAY_SPELL = register("scorching_ray_spell");
+    // the Black Mage's. Enervation is in bypasses_cooldown and no_impact; Finger of Death is in bypasses_armor
+    public static final ResourceKey<DamageType> DARK_STAR_SPELL = register("dark_star_spell");
+    public static final ResourceKey<DamageType> ENERVATION_SPELL = register("enervation_spell");
+    public static final ResourceKey<DamageType> FINGER_OF_DEATH_SPELL = register("finger_of_death_spell");
     // Bodak's Death Gaze (see core.entity.monster.zombie.Bodak) -- not a spell projectile, but shares
     // this same data-driven damage-type mechanism.
     public static final ResourceKey<DamageType> DEATH_GAZE = register("death_gaze");
