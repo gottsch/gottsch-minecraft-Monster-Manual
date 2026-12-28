@@ -32,6 +32,7 @@
   "death.attack.gmm.mud_breath": "%1$s was buried in %2$s's mud",
   "death.attack.gmm.acid_spray": "%1$s was dissolved by %2$s's acid",
   "death.attack.gmm.fire_flare": "%1$s was caught in %2$s's flare",
+  "death.attack.gmm.wail": "%1$s could not outlast %2$s's wail",
   "death.attack.gmm.smoke_breath": "%1$s choked on %2$s's smoke",
   "death.attack.gmm.fireball_spell": "%1$s was blown to cinders by %2$s's fireball",
   "death.attack.gmm.ray_of_frost_spell": "%1$s was frozen stiff by %2$s",

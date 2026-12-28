@@ -1,6 +1,7 @@
 package mod.gottsch.forge.gmm.core.tag;
 
 import mod.gottsch.forge.gmm.core.GMM;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
@@ -204,6 +205,10 @@ public class GMMTags {
         // always is. gmm ships it empty; put the mephits themselves in it, and the mages.
         public static final TagKey<EntityType<?>> MEPHIT_ALLIES = mod(GMM.MOD_ID, "mephit/allies");
 
+        // Spared by a banshee's wail and never her target. gmm ships it empty; put the banshee itself in it,
+        // and whatever haunts the same halls.
+        public static final TagKey<EntityType<?>> BANSHEE_ALLIES = mod(GMM.MOD_ID, "banshee/allies");
+
         // Who a kobold draws courage from: counted for its nerve, fetched when it is alone, spared by its
         // stones and never its target. gmm ships it empty; put the kobold itself in it, and any mob it serves.
         public static final TagKey<EntityType<?>> KOBOLD_ALLIES = mod(GMM.MOD_ID, "kobold/allies");
@@ -223,6 +228,16 @@ public class GMMTags {
 
         public static TagKey<EntityType<?>> mod(String domain, String path) {
             return TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation(domain, path));
+        }
+    }
+
+    /** Block tags. */
+    public static class Blocks {
+        // The lights a banshee's wail breaks. gmm ships torches and soul torches; lanterns survive it.
+        public static final TagKey<Block> BANSHEE_BREAKABLE_LIGHTS = mod(GMM.MOD_ID, "banshee/breakable_lights");
+
+        public static TagKey<Block> mod(String domain, String path) {
+            return TagKey.create(Registries.BLOCK, new ResourceLocation(domain, path));
         }
     }
 

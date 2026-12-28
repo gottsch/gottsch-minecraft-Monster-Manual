@@ -17,6 +17,8 @@
  */
 package mod.gottsch.forge.gmm.core.entity.monster;
 
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
@@ -60,6 +62,31 @@ public interface IBreathingMob {
     /** How much faster than flame the particle is thrown, for one that falls or drags. Looks only. */
     default double getBreathParticleSpeed() {
         return 1.0D;
+    }
+
+    /** False for a breath the mob draws for itself. It then hurts the moment its front arrives. */
+    default boolean hasBreathParticles() {
+        return true;
+    }
+
+    /** How fast the front of the breath crosses the cone, in blocks a tick. */
+    default double getBreathFrontSpeed() {
+        return 0.5D;
+    }
+
+    /**
+     * The aim is fixed and the breath begins; called just before {@link #setBreathing}.
+     *
+     * @param aim      unit vector down the middle of the cone
+     * @param range    cone length, in blocks
+     * @param angle    half-angle of the cone, in degrees
+     * @param crossing ticks the front takes to reach the end
+     */
+    default void onBreathBegin(Vec3 aim, double range, double angle, int crossing) {
+    }
+
+    /** Every tick of the breath, server side: its front has moved from {@code from} to {@code to} blocks from the mouth. */
+    default void onBreathAdvance(ServerLevel level, Vec3 mouth, Vec3 aim, double from, double to, double cosAngle) {
     }
 
     /** Played once as the breath starts. */

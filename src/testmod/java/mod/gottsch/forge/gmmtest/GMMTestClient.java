@@ -17,7 +17,11 @@
  */
 package mod.gottsch.forge.gmmtest;
 
+import mod.gottsch.forge.gmm.core.client.renderer.entity.FleshGolemRenderer;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.BansheeRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.ShadowRenderer;
+import mod.gottsch.forge.gmm.core.client.model.FleshGolemModel;
+import mod.gottsch.forge.gmm.core.client.model.BansheeModel;
 import mod.gottsch.forge.gmm.core.client.model.ShadowModel;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.WitheringGazeRenderer;
 import mod.gottsch.forge.gmm.core.client.model.WitheringGazeModel;
@@ -129,6 +133,8 @@ public class GMMTestClient {
         event.registerLayerDefinition(DisintegrateModel.LAYER_LOCATION, DisintegrateModel::createBodyLayer);
         event.registerLayerDefinition(MephitModel.LAYER_LOCATION, MephitModel::createBodyLayer);
         event.registerLayerDefinition(ShadowModel.LAYER_LOCATION, ShadowModel::createBodyLayer);
+        event.registerLayerDefinition(BansheeModel.LAYER_LOCATION, BansheeModel::createBodyLayer);
+        event.registerLayerDefinition(FleshGolemModel.LAYER_LOCATION, FleshGolemModel::createBodyLayer);
         event.registerLayerDefinition(KoboldModel.LAYER_LOCATION, KoboldModel::createBodyLayer);
         event.registerLayerDefinition(SlingStoneModel.LAYER_LOCATION, SlingStoneModel::createBodyLayer);
         event.registerLayerDefinition(BodakModel.LAYER_LOCATION, BodakModel::createBodyLayer);
@@ -174,6 +180,8 @@ public class GMMTestClient {
         event.registerEntityRenderer(GMMTest.PARALYSIS.get(), ParalysisRenderer::new);
         event.registerEntityRenderer(GMMTest.DISINTEGRATE.get(), DisintegrateRenderer::new);
         event.registerEntityRenderer(GMMTest.SHADOW.get(), ShadowRenderer::new);
+        event.registerEntityRenderer(GMMTest.BANSHEE.get(), BansheeRenderer::new);
+        event.registerEntityRenderer(GMMTest.FLESH_GOLEM.get(), FleshGolemRenderer::new);
         event.registerEntityRenderer(GMMTest.KOBOLD.get(), KoboldRenderer::new);
         event.registerEntityRenderer(GMMTest.SLING_STONE.get(), SlingStoneRenderer::new);
         event.registerEntityRenderer(GMMTest.BODAK.get(), BodakRenderer::new);

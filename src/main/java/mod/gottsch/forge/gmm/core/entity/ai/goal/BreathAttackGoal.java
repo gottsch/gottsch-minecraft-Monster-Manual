@@ -91,8 +91,8 @@ public class BreathAttackGoal<T extends Mob & IBreathingMob> extends Goal {
     private static final double PARTICLE_SCATTER = 0.6D;
     private static final double PARTICLE_CARRY = 22.0D;
 
-    /** How fast the front of the breath crosses the cone, in blocks a tick. A short breath goes faster, to get there. */
-    private static final double FRONT_SPEED = 0.5D;
+    /** Keeps a silly {@link IBreathingMob#getBreathFrontSpeed} from stalling. A short breath goes faster, to get there. */
+    private static final double MIN_FRONT_SPEED = 0.05D;
     /** Ticks between the particles reaching someone and it hurting them, so it is seen before it is felt. */
     private static final int HURT_DELAY = 4;
 
@@ -174,8 +174,8 @@ public class BreathAttackGoal<T extends Mob & IBreathingMob> extends Goal {
         this.cosAngle = Math.cos(Math.toRadians(Mth.clamp(config.number("breathAngle", this.defaults.angle()), 0.0D, 90.0D)));
         this.duration = Math.max(1, (int) config.number("breathDuration", this.defaults.duration()));
         this.damage = (float) config.number("breathDamage", this.defaults.damage());
-        this.crossing = Math.max(1, Math.min(Mth.ceil(this.range / FRONT_SPEED), this.duration / 2));
-        this.hurtDelay = Math.min(HURT_DELAY, this.duration - this.crossing);
+        this.crossing = Math.max(1, Math.min(Mth.ceil(this.range / Math.max(MIN_FRONT_SPEED, this.mob.getBreathFrontSpeed())), this.duration / 2));
+        this.hurtDelay = this.mob.hasBreathParticles() ? Math.min(HURT_DELAY, this.duration - this.crossing) : 0;
         this.elapsed = 0;
         this.begun = false;
         this.caught.clear();
@@ -195,6 +195,7 @@ public class BreathAttackGoal<T extends Mob & IBreathingMob> extends Goal {
                 : new Vec3(target.getX(), target.getY(0.5D), target.getZ()).subtract(eye);
         this.aim = toTarget.lengthSqr() < 1.0E-6D ? this.mob.getLookAngle() : toTarget.normalize();
 
+        this.mob.onBreathBegin(this.aim, this.range, Math.toDegrees(Math.acos(this.cosAngle)), this.crossing);
         this.mob.setBreathing(true);
         this.mob.level().playSound(null, this.mob.getX(), this.mob.getEyeY(), this.mob.getZ(),
                 this.mob.getBreathSound(), SoundSource.HOSTILE, 1.0F, 0.8F + this.mob.getRandom().nextFloat() * 0.4F);
@@ -228,7 +229,10 @@ public class BreathAttackGoal<T extends Mob & IBreathingMob> extends Goal {
             return;
         }
         Vec3 mouth = mouth();
-        spawnParticles(level, mouth);
+        if (this.mob.hasBreathParticles()) {
+            spawnParticles(level, mouth);
+        }
+        this.mob.onBreathAdvance(level, mouth, this.aim, frontAt(this.elapsed - 1), frontAt(this.elapsed), this.cosAngle);
         catchVictims(level, mouth);
     }
 

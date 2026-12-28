@@ -17,6 +17,8 @@
  */
 package mod.gottsch.forge.gmmtest;
 
+import mod.gottsch.forge.gmm.core.entity.monster.construct.FleshGolem;
+import mod.gottsch.forge.gmm.core.entity.monster.Banshee;
 import mod.gottsch.forge.gmm.core.entity.monster.Shadow;
 import mod.gottsch.forge.gmm.core.entity.projectile.GMMHurtingProjectile;
 import mod.gottsch.forge.gmm.core.entity.projectile.FireSpoutSpell;
@@ -212,6 +214,12 @@ public class GMMTest {
     public static final RegistryObject<EntityType<Shadow>> SHADOW = ENTITIES.register("shadow",
             () -> EntityType.Builder.of(Shadow::new, MobCategory.MONSTER)
                     .sized(0.75F, 1.95F).clientTrackingRange(10).build("shadow"));
+    public static final RegistryObject<EntityType<Banshee>> BANSHEE = ENTITIES.register("banshee",
+            () -> EntityType.Builder.of(Banshee::new, MobCategory.MONSTER)
+                    .sized(Banshee.WIDTH, Banshee.HEIGHT).clientTrackingRange(10).build("banshee"));
+    public static final RegistryObject<EntityType<FleshGolem>> FLESH_GOLEM = ENTITIES.register("flesh_golem",
+            () -> EntityType.Builder.of(FleshGolem::new, MobCategory.MONSTER)
+                    .sized(FleshGolem.WIDTH, FleshGolem.HEIGHT).clientTrackingRange(10).build("flesh_golem"));
 
     /** To try a Death Ward on. */
     public static final RegistryObject<EntityType<Bodak>> BODAK = ENTITIES.register("bodak",
@@ -266,6 +274,8 @@ public class GMMTest {
             ITEMS.register("daemon_egg", () -> new ForgeSpawnEggItem(DAEMON, 0x5A1410, 0xFF8A1E, new Item.Properties())),
             ITEMS.register("kobold_egg", () -> new ForgeSpawnEggItem(KOBOLD, WHITE, WHITE, new Item.Properties())),
             ITEMS.register("shadow_egg", () -> new ForgeSpawnEggItem(SHADOW, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("banshee_egg", () -> new ForgeSpawnEggItem(BANSHEE, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("flesh_golem_egg", () -> new ForgeSpawnEggItem(FLESH_GOLEM, WHITE, WHITE, new Item.Properties())),
             ITEMS.register("bodak_egg", () -> new ForgeSpawnEggItem(BODAK, 0x8C8A86, 0x2A2A2E, new Item.Properties())),
             ITEMS.register("orc_egg", () -> new ForgeSpawnEggItem(ORC, 0x6B8E4E, 0x3F5C2C, new Item.Properties())),
             ITEMS.register("dire_wolf_egg", () -> new ForgeSpawnEggItem(DIRE_WOLF, WHITE, WHITE, new Item.Properties())),
@@ -360,6 +370,8 @@ public class GMMTest {
         event.put(SMOKE_MEPHIT.get(), SmokeMephit.createAttributes().build());
         event.put(KOBOLD.get(), Kobold.createAttributes().build());
         event.put(SHADOW.get(), Shadow.createAttributes().build());
+        event.put(BANSHEE.get(), Banshee.createAttributes().build());
+        event.put(FLESH_GOLEM.get(), FleshGolem.createAttributes().build());
         event.put(BODAK.get(), Bodak.createAttributes().build());
         event.put(BEHOLDER.get(), Beholder.prepareAttributes().build());
         event.put(DEATH_TYRANT.get(), DeathTyrant.prepareAttributes().build());
@@ -391,6 +403,8 @@ public class GMMTest {
         placeOnGround(event, SMOKE_MEPHIT.get());
         placeOnGround(event, KOBOLD.get());
         placeOnGround(event, SHADOW.get());
+        placeOnGround(event, BANSHEE.get());
+        placeOnGround(event, FLESH_GOLEM.get());
         placeOnGround(event, BODAK.get());
         placeOnGround(event, ORC.get());
         event.register(BLINK_DOG.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,

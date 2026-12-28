@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - Unreleased
+
+### New Monsters
+- **Banshee:** A pale, hovering spirit that attacks your light as well as you. She draws breath, then screams: rings of sound cross the room, widening as they go, hurting whoever they reach and breaking every torch around her. Step aside, get behind a wall or raise a shield. Lanterns survive.
+- **Flesh Golem:** A slow, heavy-handed brute sewn together from the dead. Lightning heals it. Fire hurts it, but may drive it berserk: faster, stronger, and after whatever is nearest, its friends included. Some stand guard over tombs, slumped and still, until you come close or touch a chest.
+
 ## [1.2.0] - Unreleased
 
 ### New Monsters

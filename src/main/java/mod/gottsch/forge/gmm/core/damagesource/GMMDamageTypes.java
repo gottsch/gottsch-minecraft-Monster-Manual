@@ -71,6 +71,8 @@ public class GMMDamageTypes {
     public static final ResourceKey<DamageType> MUD_BREATH = register("mud_breath");
     // the Smoke Mephit's, as harmless
     public static final ResourceKey<DamageType> SMOKE_BREATH = register("smoke_breath");
+    // the Banshee's: a blow of sound, so armor and shields stop it
+    public static final ResourceKey<DamageType> WAIL = register("wail");
     // the Bombardier Beetle's
     public static final ResourceKey<DamageType> ACID_SPRAY = register("acid_spray");
     // the Fire Beetle's flare, in minecraft:is_fire; it only burns unless mob_config gives it damage

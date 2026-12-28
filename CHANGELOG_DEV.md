@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - Unreleased
+
+### Added
+- 👻 **Banshee** (`Banshee`, 0.6 x 1.95, 30 HP, claw 3, undead) — a wail that hurts and puts out torches.
+  - `BreathAttackGoal` cone (8 blocks, 35 degrees either side, 40 ticks, 6 damage, recharge 0.33 every 60)
+    after `wailWindup` (30 ticks, at most 55). `wailSpeed` (0.4 blocks a tick) is the first ring's speed.
+    New damage type `gmm:wail`: armor and shields stop it.
+  - Breaks `gmm:banshee/breakable_lights` (block tag; torches and soul torches) all round her, as far off as
+    the first ring has got, in line of sight. Needs `mobGriefing`; off with `breakLights` (flag, true). They drop as items.
+  - `BansheeRenderer` draws the rings, the first of them exactly where the wail has got to.
+  - Tag `gmm:banshee/allies` (entity types; empty): spared by the wail. Put the banshee itself in it.
+  - `BansheeModel` (64x64, layer `gmm:banshee#main`). The long hair is flat sheets, one face each.
+- 🧟 **Flesh Golem** (`FleshGolem`, 0.9 x 1.95, 44 HP, 9 damage) — hostile to players by default.
+  - `minecraft:is_lightning` damage heals it by that amount. Each `minecraft:is_fire` hurt has
+    `berserkChance` (0.34) to drive it berserk for `berserkDuration` (200 ticks): `berserkSpeed` (0.35)
+    faster, `berserkDamage` (0.25) harder, always after the nearest living thing in `berserkRange` (12).
+  - **Guardian mode:** `FleshGolem#guard(BlockPos)`, `Guardian:1b` in the NBT, or the `guardian` flag (false) for
+    all of a type. Dormant at its post until an intruder it can see is within `wakeRange` (4), a player opens or
+    breaks a container within `chestRange` (8; `GuardianEvents`), or it is hurt. Then it walks back and goes
+    dormant again. `guardRadius` (8). Never despawns. Ignores Creative players and its owner.
+  - Flags: `berserk` (true), `attacksPlayers` (true), `attacksMonsters` (false).
+  - `FleshGolemModel` (64x64, layer `gmm:flesh_golem#main`); its eyes glow while berserk.
+- `HoveringMonster` — the mephits' flight, now a base class shared with the Banshee. Mephits unchanged.
+- `IBreathingMob` — `hasBreathParticles`, `getBreathFrontSpeed`, `onBreathBegin` and `onBreathAdvance`, for a
+  breath the mob draws itself or that does something along the way. The defaults change nothing.
+- Egg pictures for both: `gmm:item/egg/banshee` and `gmm:item/egg/flesh_golem`.
+
 ## [1.2.0] - Unreleased
 
 ### Added

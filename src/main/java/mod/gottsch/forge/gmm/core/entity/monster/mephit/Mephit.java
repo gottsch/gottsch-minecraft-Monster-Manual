@@ -19,19 +19,16 @@ package mod.gottsch.forge.gmm.core.entity.monster.mephit;
 
 import mod.gottsch.forge.gmm.core.entity.ai.goal.BreathAttackGoal;
 import mod.gottsch.forge.gmm.core.entity.ai.goal.target.SummonedOwnerTargetGoal;
-import mod.gottsch.forge.gmm.core.entity.monster.GMMMonster;
+import mod.gottsch.forge.gmm.core.entity.monster.HoveringMonster;
 import mod.gottsch.forge.gmm.core.entity.monster.IBreathingMob;
 import mod.gottsch.forge.gmm.core.entity.ownership.OwnershipType;
 import mod.gottsch.forge.gmm.core.tag.GMMTags;
-import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -40,12 +37,7 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.SpawnGroupData;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
@@ -53,15 +45,9 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
-import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -78,7 +64,7 @@ import java.util.List;
  *
  * @author Mark Gottschling on 12/26/2026
  */
-public abstract class Mephit extends GMMMonster implements IBreathingMob {
+public abstract class Mephit extends HoveringMonster implements IBreathingMob {
     public static final float WIDTH = 0.5F;
     public static final float HEIGHT = 0.9F;
 
@@ -86,7 +72,6 @@ public abstract class Mephit extends GMMMonster implements IBreathingMob {
 
     protected Mephit(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);
-        this.moveControl = new FlyingMoveControl(this, 20, true);
         this.xpReward = 4;
     }
 
@@ -114,46 +99,6 @@ public abstract class Mephit extends GMMMonster implements IBreathingMob {
         this.targetSelector.addGoal(2, new HurtByTargetGoal(this));
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, true,
                 entity -> this.playerNotOwner.test(entity)));
-    }
-
-    @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType,
-                                        @Nullable SpawnGroupData groupData, @Nullable CompoundTag tag) {
-        groupData = super.finalizeSpawn(level, difficulty, spawnType, groupData, tag);
-        // the move control reads flying speed in the air; mob_config only knows movement speed
-        this.getAttribute(Attributes.FLYING_SPEED).setBaseValue(this.getAttributeBaseValue(Attributes.MOVEMENT_SPEED));
-        return groupData;
-    }
-
-    // --- flight --------------------------------------------------------------------------------------
-
-    @Override
-    protected PathNavigation createNavigation(Level level) {
-        FlyingPathNavigation navigation = new FlyingPathNavigation(this, level);
-        navigation.setCanOpenDoors(false);
-        navigation.setCanFloat(true);
-        navigation.setCanPassDoors(true);
-        return navigation;
-    }
-
-    /** As the Allay: in the air it is driven by its own speed, not by vanilla's crawl for grounded mobs. */
-    @Override
-    public void travel(Vec3 input) {
-        if (this.isControlledByLocalInstance()) {
-            boolean fluid = this.isInWater() || this.isInLava();
-            this.moveRelative(fluid ? 0.02F : this.getSpeed(), input);
-            this.move(MoverType.SELF, this.getDeltaMovement());
-            this.setDeltaMovement(this.getDeltaMovement().scale(this.isInLava() ? 0.5D : fluid ? 0.8D : 0.91D));
-        }
-        this.calculateEntityAnimation(false);
-    }
-
-    @Override
-    protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos) {
-    }
-
-    @Override
-    protected void playStepSound(BlockPos pos, BlockState state) {
     }
 
     @Override
