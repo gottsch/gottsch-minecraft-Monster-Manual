@@ -19,6 +19,7 @@ package mod.gottsch.forge.gmmtest;
 
 import mod.gottsch.forge.gmm.core.entity.monster.Kobold;
 import mod.gottsch.forge.gmm.core.entity.monster.canine.DireWolf;
+import mod.gottsch.forge.gmm.core.entity.projectile.Rock;
 import mod.gottsch.forge.gmm.core.entity.projectile.SlingStone;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -143,6 +144,17 @@ public class KoboldGameTests {
             helper.assertTrue(friend.getHealth() == friend.getMaxHealth(), "it hit a friend");
             helper.assertTrue(golem.getHealth() < golem.getMaxHealth(), "it has not reached the golem");
         });
+    }
+
+    /** The test mod's orcs are all throwers; their rock is drawn with the kobold's stone. */
+    @GameTest(template = FLOOR, timeoutTicks = 200)
+    public static void orcThrowsItsRock(GameTestHelper helper) {
+        fence(helper);
+        IronGolem golem = golem(helper, 2, 6);
+        Mob orc = GMMTest.spawnNaturally(helper.getLevel(), GMMTest.ORC.get(), helper.absoluteVec(new Vec3(10.5D, 2.0D, 6.5D)));
+        orc.setTarget(golem);
+        helper.succeedWhen(() -> helper.assertTrue(golem.getLastDamageSource() != null
+                && golem.getLastDamageSource().getDirectEntity() instanceof Rock, "no rock has landed"));
     }
 
     @GameTest(template = FLOOR)

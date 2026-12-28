@@ -17,48 +17,17 @@
  */
 package mod.gottsch.forge.gmm.core.client.renderer.entity;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
-import mod.gottsch.forge.gmm.core.GMM;
-import mod.gottsch.forge.gmm.core.client.model.SlingStoneModel;
-import mod.gottsch.forge.gmm.core.entity.projectile.SlingStone;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
 
 /**
- * Draws a slung stone as a tumbling 3D pebble. Lit by the world, unlike a spell.
+ * Draws a slung stone: the {@link RockRenderer}'s stone, at pebble size.
  *
  * @author Mark Gottschling on 12/27/2026
  */
-public class SlingStoneRenderer extends EntityRenderer<SlingStone> {
-    private static final ResourceLocation TEXTURE = new ResourceLocation(GMM.MOD_ID, "textures/entity/sling_stone.png");
-
-    private final SlingStoneModel model;
+public class SlingStoneRenderer extends RockRenderer {
+    private static final float SCALE = 0.7F;
 
     public SlingStoneRenderer(EntityRendererProvider.Context context) {
-        super(context);
-        this.model = new SlingStoneModel(context.bakeLayer(SlingStoneModel.LAYER_LOCATION));
-    }
-
-    @Override
-    public void render(SlingStone stone, float yaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
-        float age = stone.tickCount + partialTick;
-        poseStack.pushPose();
-        poseStack.translate(0.0F, stone.getBbHeight() / 2.0F, 0.0F);
-        poseStack.mulPose(Axis.YP.rotationDegrees(age * 21.0F));
-        poseStack.mulPose(Axis.XP.rotationDegrees(age * 34.0F));
-        this.model.renderToBuffer(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), packedLight,
-                OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
-        poseStack.popPose();
-        super.render(stone, yaw, partialTick, poseStack, buffer, packedLight);
-    }
-
-    @Override
-    public ResourceLocation getTextureLocation(SlingStone stone) {
-        return TEXTURE;
+        super(context, SCALE);
     }
 }

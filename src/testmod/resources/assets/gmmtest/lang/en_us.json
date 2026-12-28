@@ -28,6 +28,8 @@
   "entity.gmmtest.magic_missile": "Magic Missile",
   "entity.gmmtest.kobold": "Kobold",
   "item.gmmtest.kobold_egg": "Kobold Spawn Egg",
+  "entity.gmmtest.orc": "Orc",
+  "item.gmmtest.orc_egg": "Orc (thrower) Spawn Egg",
   "entity.gmmtest.sling_stone": "Sling Stone",
   "entity.gmmtest.red_mage": "Red Mage",
   "item.gmmtest.red_mage_egg": "Red Mage Spawn Egg",

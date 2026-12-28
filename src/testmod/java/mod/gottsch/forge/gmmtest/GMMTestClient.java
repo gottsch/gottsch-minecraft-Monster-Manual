@@ -55,11 +55,14 @@ import mod.gottsch.forge.gmm.core.client.renderer.entity.BlackMageRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.MagmaMephitRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.SmokeMephitRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.FireballRenderer;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.RockRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.ScorchingRayRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.FirewallColumnRenderer;
 import mod.gottsch.forge.gmm.core.client.model.HarmModel;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.HarmRenderer;
+import mod.gottsch.forge.gmm.core.client.model.OrcModel;
 import mod.gottsch.forge.gmm.core.client.model.ParalysisModel;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.OrcRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.ParalysisRenderer;
 import mod.gottsch.forge.gmm.core.client.model.DisintegrateModel;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.DisintegrateRenderer;
@@ -97,6 +100,7 @@ public class GMMTestClient {
         event.registerLayerDefinition(MephitModel.LAYER_LOCATION, MephitModel::createBodyLayer);
         event.registerLayerDefinition(KoboldModel.LAYER_LOCATION, KoboldModel::createBodyLayer);
         event.registerLayerDefinition(SlingStoneModel.LAYER_LOCATION, SlingStoneModel::createBodyLayer);
+        event.registerLayerDefinition(OrcModel.LAYER_LOCATION, OrcModel::createBodyLayer);
         event.registerLayerDefinition(BlinkDogModel.LAYER_LOCATION, BlinkDogModel::createBodyLayer);
     }
 
@@ -127,6 +131,8 @@ public class GMMTestClient {
         event.registerEntityRenderer(GMMTest.DISINTEGRATE.get(), DisintegrateRenderer::new);
         event.registerEntityRenderer(GMMTest.KOBOLD.get(), KoboldRenderer::new);
         event.registerEntityRenderer(GMMTest.SLING_STONE.get(), SlingStoneRenderer::new);
+        event.registerEntityRenderer(GMMTest.ORC.get(), OrcRenderer::new);
+        event.registerEntityRenderer(GMMTest.ROCK.get(), RockRenderer::new);
         event.registerEntityRenderer(GMMTest.BLINK_DOG.get(), BlinkDogRenderer::new);
     }
 }

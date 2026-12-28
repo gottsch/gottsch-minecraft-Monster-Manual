@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `SlingStone`, a `Rock` with its own 3D model (`SlingStoneRenderer`), passes through allies. Keys
     under its own id: `damage` (2), `speed` (0.8). `Rock` gains `getDamage()` and its constructor
     takes `EntityType<? extends Rock>`.
+  - New `RockRenderer` draws any `Rock` as the same tumbling 3D stone (scale 1.35, or pass your own);
+    `SlingStoneRenderer` is that at 0.7. To replace an Orc's flat rock icon, register `RockRenderer`
+    for your rock type along with `SlingStoneModel`'s layer. `Rock.itemSupplier` is then unused.
   - **Pack Tactics** now in `PackTactics`, shared with the canines, who behave as before. Kobold keys:
     `packTactics`, `packTacticsMultiplier` (1.5), `packTacticsRange` (3.0).
   - Tags: `gmm:kobold/weapons` (items; wooden and stone pickaxes), `gmm:kobold/allies` and

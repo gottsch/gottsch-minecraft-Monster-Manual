@@ -27,10 +27,12 @@ import mod.gottsch.forge.gmm.core.entity.animal.BlinkDog;
 import mod.gottsch.forge.gmm.core.entity.monster.mage.BrownMage;
 import mod.gottsch.forge.gmm.core.entity.monster.mage.RedMage;
 import mod.gottsch.forge.gmm.core.entity.monster.Kobold;
+import mod.gottsch.forge.gmm.core.entity.monster.Orc;
 import mod.gottsch.forge.gmm.core.entity.monster.mage.BlackMage;
 import mod.gottsch.forge.gmm.core.entity.monster.mephit.MagmaMephit;
 import mod.gottsch.forge.gmm.core.entity.monster.mephit.SmokeMephit;
 import mod.gottsch.forge.gmm.core.entity.projectile.FireballSpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.Rock;
 import mod.gottsch.forge.gmm.core.entity.projectile.ScorchingRaySpell;
 import mod.gottsch.forge.gmm.core.entity.projectile.SlingStone;
 import mod.gottsch.forge.gmm.core.entity.projectile.FirewallColumnSpell;
@@ -180,8 +182,17 @@ public class GMMTest {
             () -> EntityType.Builder.<SlingStone>of(SlingStone::new, MobCategory.MISC)
                     .sized(0.25F, 0.25F).clientTrackingRange(8).updateInterval(2).build("sling_stone"));
 
+    /** Always a thrower here, by its mob config, to show the rock. */
+    public static final RegistryObject<EntityType<Orc>> ORC = ENTITIES.register("orc",
+            () -> EntityType.Builder.of(Orc::new, MobCategory.MONSTER)
+                    .sized(0.9F, 1.99F).clientTrackingRange(12).build("orc"));
+    public static final RegistryObject<EntityType<Rock>> ROCK = ENTITIES.register("rock",
+            () -> EntityType.Builder.<Rock>of(Rock::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F).clientTrackingRange(12).build("rock"));
+
     private static final List<RegistryObject<Item>> EGGS = List.of(
             ITEMS.register("kobold_egg", () -> new ForgeSpawnEggItem(KOBOLD, 0x8A3C26, 0xBA8A5C, new Item.Properties())),
+            ITEMS.register("orc_egg", () -> new ForgeSpawnEggItem(ORC, 0x6B8E4E, 0x3F5C2C, new Item.Properties())),
             ITEMS.register("dire_wolf_egg", () -> new ForgeSpawnEggItem(DIRE_WOLF, 0x6B5F50, 0xE8A81E, new Item.Properties())),
             ITEMS.register("hellhound_egg", () -> new ForgeSpawnEggItem(HELLHOUND, 0x1A1416, 0xB32D0F, new Item.Properties())),
             ITEMS.register("winter_wolf_egg", () -> new ForgeSpawnEggItem(WINTER_WOLF, 0xE4EEFA, 0x96E6FF, new Item.Properties())),
@@ -214,6 +225,12 @@ public class GMMTest {
     /** The spells each mage knows. */
     private static void onCommonSetup(FMLCommonSetupEvent event) {
         Kobold.stoneLauncher = (mob, target, x, y, z) -> SlingStone.sling(SLING_STONE.get(), mob, target, x, y, z);
+        Orc.projectileLauncher = (mob, target, x, y, z) -> {
+            Rock rock = new Rock(ROCK.get(), mob.level());
+            rock.setPos(x, y, z);
+            rock.lobTo(mob, target.getX(), target.getY(0.5D), target.getZ(), 0.8D);
+            mob.level().addFreshEntity(rock);
+        };
 
         BrownMage.summonMobs = new WeightedCollection<>();
         BrownMage.summonMobs.add(1.0D, MUD_MEPHIT.get());
@@ -260,6 +277,7 @@ public class GMMTest {
         event.put(MAGMA_MEPHIT.get(), MagmaMephit.createAttributes().build());
         event.put(SMOKE_MEPHIT.get(), SmokeMephit.createAttributes().build());
         event.put(KOBOLD.get(), Kobold.createAttributes().build());
+        event.put(ORC.get(), Orc.createAttributes().build());
         event.put(BLINK_DOG.get(), BlinkDog.createAttributes().build());
     }
 
@@ -282,6 +300,7 @@ public class GMMTest {
         placeOnGround(event, MAGMA_MEPHIT.get());
         placeOnGround(event, SMOKE_MEPHIT.get());
         placeOnGround(event, KOBOLD.get());
+        placeOnGround(event, ORC.get());
         event.register(BLINK_DOG.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 Animal::checkAnimalSpawnRules, SpawnPlacementRegisterEvent.Operation.REPLACE);
     }

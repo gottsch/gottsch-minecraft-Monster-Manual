@@ -31,6 +31,9 @@ The three canines spawn in packs, howl to call the rest of the pack, and bite ha
 ### New Animals
 - **Blink Dog:** A tawny hound with a faint blue glow that hunts zombies, skeletons and spiders by vanishing and reappearing behind them. It leaves you alone unless you hit it. Win one over with meat, or by killing monsters near it, and it will follow, sit and fight for you like a tame wolf.
 
+### Changes
+- Rocks thrown by Orcs can now be a tumbling 3D stone instead of a flat picture, in mods that turn it on.
+
 ### Fixed
 - Thralls, such as those of the Beholder and the Wight, still follow, guard and obey their master after you leave the area or the world and come back. Before, they forgot how.
 - Disintegrate no longer breaks blocks when the `mobGriefing` game rule is off. This includes the Beholder's.
