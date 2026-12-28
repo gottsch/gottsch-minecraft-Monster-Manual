@@ -37,6 +37,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.monster.Husk;
@@ -264,6 +265,48 @@ public class BlackMageGameTests {
                 helper.succeed();
             }
         });
+    }
+
+    /** Holding the beam, it begins no other spell: that would leave its hand glowing in the wrong color. */
+    @GameTest(template = FLOOR, timeoutTicks = 200)
+    public static void handKeepsItsColorWhileHoldingEnervation(GameTestHelper helper) {
+        int otherColor = 0x00FF00;
+        boolean[] beganAnother = {false};
+        BlackMage mage = mageKnowing(helper, new CastSpellGoal.SpellLauncher() {
+            @Override
+            public void cast(Mob caster, LivingEntity target, double x, double y, double z) {
+                EnervationSpell.cast(GMMTest.ENERVATION.get(), caster, target);
+            }
+
+            @Override
+            public boolean canCast(Mob caster, LivingEntity target) {
+                beganAnother[0] |= caster instanceof BlackMage black && black.isChanneling();
+                return true;
+            }
+
+            @Override
+            public int chargeColor() {
+                return beganAnother[0] ? otherColor : EnervationSpell.COLOR;
+            }
+
+            /** Goals are asked whether to go on only every other tick: an odd charge leaves a tick over after the cast. */
+            @Override
+            public int chargeTime(Mob caster, int usual) {
+                return 21;
+            }
+        });
+        IronGolem golem = golem(helper, TARGET);
+        // not at once: on its first tick a mob's goals are always asked, which would upset the count
+        helper.runAfterDelay(5, () -> mage.setTarget(golem));
+        int[] held = {0};
+        helper.onEachTick(() -> {
+            if (mage.isChanneling()) {
+                held[0]++;
+                helper.assertTrue(!beganAnother[0], "it began another spell while holding the beam");
+                helper.assertTrue(mage.getCastColor() == EnervationSpell.COLOR, "its hand glows " + Integer.toHexString(mage.getCastColor()));
+            }
+        });
+        helper.succeedWhen(() -> helper.assertTrue(held[0] >= 40, "it held the beam for only " + held[0]));
     }
 
     // --- Finger of Death -----------------------------------------------------------------------------

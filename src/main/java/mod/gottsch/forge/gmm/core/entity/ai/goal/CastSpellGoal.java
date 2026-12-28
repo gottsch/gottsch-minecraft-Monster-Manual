@@ -221,6 +221,9 @@ public class CastSpellGoal extends Goal {
         if (target != null) {
             if (target.distanceToSqr(this.mob) < 4096.0D && this.mob.hasLineOfSight(target)) {
                 if (this.charging == null) {
+                    if (isResting()) {
+                        return;
+                    }
                     this.charging = this.first != null && this.firstReady.getAsBoolean() ? this.first : choose(target);
                     if (this.charging == null) {
                         return;
@@ -270,6 +273,15 @@ public class CastSpellGoal extends Goal {
                 endCharge();
             }
         }
+    }
+
+    /**
+     * Holding a spell already cast, or cooling down from the last. The goal can tick once more after a cast
+     * before {@link #canUse} is asked again, and must not begin another charge then.
+     */
+    private boolean isResting() {
+        return this.mob instanceof ICastingMob caster && caster.isChanneling()
+                || this.cooldownTime > 0 && this.mob.level().getGameTime() < this.cooldownUntilTime;
     }
 
     /** A spell from the pool that can be cast now, or null if none was drawn. */

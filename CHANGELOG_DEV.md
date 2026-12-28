@@ -246,7 +246,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Harm, master's version** — `HarmSpell.empower(...)`, cast with `BlackMage.castHarm`. Keys under the mage's
     id: `harmDamage` (8), `harmWither` (2 levels of `gmm:withered`), `harmMaxWither` (4), `harmWitherTicks` (400).
     Other casters' Harm is unchanged.
-  - `DarkStarSpell` (0.6 x 0.6) — keys `damage` (10), `edgeDamage` (0.5), `blastRadius` (3), `pullRadius` (6),
+  - `DarkStarSpell` (0.3 x 0.3) — keys `damage` (10), `edgeDamage` (0.5), `blastRadius` (3), `pullRadius` (6),
     `pull` (0.07), `pullTicks` (60), `speed` (0.3). Cannot be hit; goes out with its caster.
     `DarkStarModel`, `DarkStarRenderer`.
   - `EnervationSpell` (0.2 x 0.2, register it `noSave()`) — keys `damage` (2, per pulse), `interval` (10 ticks of
