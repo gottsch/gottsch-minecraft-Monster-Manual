@@ -21,7 +21,7 @@ import mod.gottsch.forge.gmm.core.config.MobConfig;
 import mod.gottsch.forge.gmm.core.config.MobConfigHelper;
 import mod.gottsch.forge.gmm.core.damagesource.GMMDamageTypes;
 import mod.gottsch.forge.gmm.core.entity.ai.goal.CastSpellGoal;
-import mod.gottsch.forge.gmm.core.entity.monster.mage.Mage;
+import mod.gottsch.forge.gmm.core.entity.monster.ICastingMob;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -46,8 +46,8 @@ import org.joml.Vector3f;
  * sideways and it falls behind, or run out of its reach. A brush with it does nothing: it hurts after
  * each {@code interval} of unbroken contact.
  *
- * <p>It lasts until its time is up, a wall comes between it and its target, or the caster stops: a
- * {@link Mage} has to stand and hold it, and a melee hit breaks it. A raised shield turns each pulse,
+ * <p>It lasts until its time is up, a wall comes between it and its target, or the caster stops: an
+ * {@link ICastingMob} has to hold it, casting nothing else, and a melee hit breaks it. A raised shield turns each pulse,
  * and then there is nothing to heal with.
  *
  * <p>The entity stays at the caster's hand; its renderer draws the beam from there to {@link #getEnd}.
@@ -99,8 +99,8 @@ public class EnervationSpell extends GMMHurtingProjectile {
         beam.aim = target.getBoundingBox().getCenter();
         beam.entityData.set(DATA_END, beam.aim.subtract(beam.position()).toVector3f());
         caster.level().addFreshEntity(beam);
-        if (caster instanceof Mage mage) {
-            mage.channel(beam);
+        if (caster instanceof ICastingMob holder) {
+            holder.channel(beam);
         }
         beam.playSound(SoundEvents.BEACON_ACTIVATE, 0.8F, 1.7F);
         return beam;

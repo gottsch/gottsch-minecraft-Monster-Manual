@@ -17,6 +17,7 @@
  */
 package mod.gottsch.forge.gmm.core.entity.projectile;
 
+import mod.gottsch.forge.gmm.core.entity.ai.goal.CastSpellGoal;
 import mod.gottsch.forge.gmm.core.entity.monster.ICastingMob;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -105,6 +106,11 @@ public abstract class GMMHurtingProjectile extends Projectile {
 		Vec3 aim = target.getBoundingBox().getCenter().subtract(from);
 		spell.init(caster, from.x, from.y, from.z, aim.x, aim.y, aim.z);
 		caster.level().addFreshEntity(spell);
+	}
+
+	/** For a caster's pool: {@link #launch} a new spell of {@code type}, its charge glowing in {@code color}. */
+	public static <T extends GMMHurtingProjectile> CastSpellGoal.SpellLauncher launcher(EntityType<T> type, int color) {
+		return CastSpellGoal.telegraphed(color, (caster, target, x, y, z) -> launch(type.create(caster.level()), caster, target));
 	}
 
 	protected static Vec3 launchPoint(LivingEntity caster) {

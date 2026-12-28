@@ -20,7 +20,7 @@ package mod.gottsch.forge.gmm.core.entity.projectile;
 import mod.gottsch.forge.gmm.core.util.EquipmentUtil;
 import net.minecraft.Util;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -39,6 +39,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.function.Supplier;
@@ -51,6 +52,11 @@ import java.util.function.Supplier;
  * @author Mark Gottschling on 7/2/2026
  */
 public class DisarmSpell extends GMMHurtingProjectile implements ItemSupplier {
+	/** The color of the charge for this spell: gold. */
+	public static final int COLOR = 0xFFD24A;
+
+	private static final ParticleOptions TRAIL = new DustParticleOptions(Vec3.fromRGB24(COLOR).toVector3f(), 0.8F);
+
 	private static final EntityDataAccessor<ItemStack> DATA_ITEM_STACK = SynchedEntityData.defineId(DisarmSpell.class, EntityDataSerializers.ITEM_STACK);
 
 	/** Consumer-supplied in-flight visual item (GMM registers no items). May be null until wired. */
@@ -128,10 +134,14 @@ public class DisarmSpell extends GMMHurtingProjectile implements ItemSupplier {
 		return this.getEntityData().get(DATA_ITEM_STACK);
 	}
 
-	// TODO something else than smoke
+	@Override
+	protected boolean canHitEntity(Entity entity) {
+		return super.canHitEntity(entity) && !spares(entity);
+	}
+
 	@Override
 	protected ParticleOptions getTrailParticle() {
-		return ParticleTypes.SPLASH;
+		return TRAIL;
 	}
 
 	@Override

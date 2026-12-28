@@ -223,7 +223,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `gmm:mob_config` keys: `spellChargeTime` (80), `spellCooldown` (40), `interruptible` (flag, true).
   - **Summoning:** a mage with `getSummonMobs()` casts it first in a fight, then again `summonCooldown`
     (2400 ticks) after the creature is gone. One at a time, breakable like any spell, and unsummoned
-    when the mage dies. Keys: `summon` (flag, true), `summonCooldown`; `summonLifespan` (3600) on the
+    when the mage dies. Keys: `summon` (flag, true), `summonChargeTime` (40 ticks,
+    whatever the mage's own charge), `summonCooldown`; `summonLifespan` (3600) on the
     creature. `delaySummon(ticks)` holds it off.
   - Rig `MageModel` (64x128, layer `gmm:mage#main`, empty-handed), one texture per mage, and
     `MageRenderer(context, texture, eyesTexture)`; the eyes are full-bright. A cowl with a clear front over a black face, and a robe of
@@ -265,6 +266,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `CastSpellGoal.SpellLauncher` gains `canCast`, `chargeTime` and `charging` (all optional), and
   `ICastingMob` gains `isChanneling`. `Mage.channel(entity)` holds a spell until it ends or a blow breaks it.
 - `GMMMobEffects.wither(...)`, the Wight's stacking max-health drain, now shared.
+- 👁️ **New spell lists for the older casters.** Each has a static `createSpells(...)` that makes the pool
+  from your entity types, every spell with its own charge color. The spells fly from the caster's eyes.
+  - `Beholder.spellCaster`: Paralysis 2, Enervation 2, Disintegrate 1, Disarm 1.
+  - `DeathTyrant.spells`: Harm 2, Paralysis 1, Finger of Death 1.
+  - `Gazer.spellCaster`: Ray of Frost 3, Paralysis 1.
+  - `Spectator.spells`: Harm 3, Paralysis 1.
+  - `Shadowlord.spells`: Enervation 2, Harm 1.
+  - **Daemon:** `Daemon.fireballLauncher = Daemon.createFireball(type)` throws a Fireball at a target out
+    of its fire spouts' reach. Keys: `fireballChargeTime` (50), `fireballCooldownTime` (80).
+  - Nothing changes for a mod until it sets these.
+- **Every caster can take a weighted pool.** `DeathTyrant`, `Spectator`, `Shadowlord`, `Bodak` and
+  `OrcShaman` gain a static `spells`, which wins over their single `spellCaster`. That still works.
+- **Any `ICastingMob` can hold a beam.** New default method `ICastingMob.channel(entity)`, with the
+  helpers `HeldSpell` (a melee hit breaks it) and `HoldSpellGoal` (stand and face the target).
+  `Beholderkin` and `Shadowlord` now implement `ICastingMob`; eye tyrants go on floating meanwhile.
+- ❄️ **Ray of Frost** (`RayOfFrostSpell`): straight ice shard. Keys: `damage` (3), `slowTicks` (40),
+  `slowLevel` (2), `speed` (0.8), `lifetime` (40). Damage type `gmm:ray_of_frost_spell`.
+- **3D models for Disarm, Withering Gaze** and Ray of Frost: register `DisarmRenderer`,
+  `WitheringGazeRenderer`, `RayOfFrostRenderer` and their models' layers.
+  `itemSupplier` is then unused. Suggested size 0.3.
+- `GMMHurtingProjectile.launcher(type, color)`: a pool entry for any bolt that needs no more than launching.
+- Disarm spares its caster's allies and other spells, and trails gold dust.
 - 🔥 **Fire spells**, on a new base `StraightSpell` (constant speed, synched heading). All have a static
   `cast(type, caster, target)`, a `COLOR`, and fire damage. None needs an item.
   - `FireballSpell` — keys `damage` (8), `edgeDamage` (0.4), `radius` (2.5), `fireSeconds` (4), `speed` (0.45),

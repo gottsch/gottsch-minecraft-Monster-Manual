@@ -1,5 +1,6 @@
 package mod.gottsch.forge.gmm.core.entity.monster.zombie;
 
+import mod.gottsch.forge.gottschcore.random.WeightedCollection;
 import mod.gottsch.forge.gmm.core.effect.GMMMobEffects;
 import mod.gottsch.forge.gmm.core.config.MobConfigHelper;
 import mod.gottsch.forge.gmm.core.damagesource.GMMDamageTypes;
@@ -147,6 +148,9 @@ public class Bodak extends GMMMonster {
      */
     public static CastSpellGoal.SpellLauncher spellCaster;
 
+    /** Consumer-supplied weighted pool of spells. When set, {@link #spellCaster} is ignored. */
+    public static WeightedCollection<Integer, CastSpellGoal.SpellLauncher> spells;
+
     private static final EntityDataAccessor<Float> DATA_GAZE_CHARGE =
             SynchedEntityData.defineId(Bodak.class, EntityDataSerializers.FLOAT);
 
@@ -173,7 +177,8 @@ public class Bodak extends GMMMonster {
         this.goalSelector.addGoal(2, new RestrictSunGoal(this));
         this.goalSelector.addGoal(3, new FleeSunGoal(this, 1.0D));
         this.goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.0D, false));
-        if (spellCaster != null) {
+        WeightedCollection<Integer, CastSpellGoal.SpellLauncher> pool = CastSpellGoal.pool(spells, spellCaster);
+        if (pool != null) {
             int chargeTime = (int) MobConfigHelper.get(this).number("spellChargeTime", DEFAULT_SPELL_CHARGE_TIME);
             double minRange = MobConfigHelper.get(this).number("spellMinRange", DEFAULT_SPELL_MIN_RANGE);
             int cooldownTime = (int) MobConfigHelper.get(this).number("spellCooldownTime", DEFAULT_SPELL_COOLDOWN_TIME);
@@ -181,7 +186,7 @@ public class Bodak extends GMMMonster {
             // Death Gaze already has its own dedicated smoke telegraph, and layering a second one (even
             // matched to the same palette) on top of it read as redundant rather than reinforcing it.
             this.goalSelector.addGoal(4, new CastSpellGoal(this, chargeTime, minRange * minRange,
-                    cooldownTime, null, spellCaster));
+                    cooldownTime, null, pool));
         }
         this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 1.0D));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));

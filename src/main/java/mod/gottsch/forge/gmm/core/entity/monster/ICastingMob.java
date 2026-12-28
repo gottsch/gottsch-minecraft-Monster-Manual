@@ -1,5 +1,6 @@
 package mod.gottsch.forge.gmm.core.entity.monster;
 
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -23,6 +24,10 @@ public interface ICastingMob {
     /** True while it holds a spell already cast, such as a beam. It begins no other until it lets go. */
     default boolean isChanneling() {
         return false;
+    }
+
+    /** Called with a spell just cast that lasts for as long as this mob holds it. See {@link HeldSpell}. */
+    default void channel(Entity spell) {
     }
 
     /** Where the spell gathers (a staff's tip, a raised hand), or null for around the body. */

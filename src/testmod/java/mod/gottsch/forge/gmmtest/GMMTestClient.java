@@ -17,6 +17,24 @@
  */
 package mod.gottsch.forge.gmmtest;
 
+import mod.gottsch.forge.gmm.core.client.renderer.entity.WitheringGazeRenderer;
+import mod.gottsch.forge.gmm.core.client.model.WitheringGazeModel;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.DisarmRenderer;
+import mod.gottsch.forge.gmm.core.client.model.DisarmModel;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.RayOfFrostRenderer;
+import mod.gottsch.forge.gmm.core.client.model.RayOfFrostModel;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.DaemonRenderer;
+import mod.gottsch.forge.gmm.core.client.model.DaemonModel;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.ShadowlordRenderer;
+import mod.gottsch.forge.gmm.core.client.model.ShadowlordModel;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.SpectatorRenderer;
+import mod.gottsch.forge.gmm.core.client.model.SpectatorModel;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.GazerRenderer;
+import mod.gottsch.forge.gmm.core.client.model.GazerModel;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.DeathTyrantRenderer;
+import mod.gottsch.forge.gmm.core.client.model.DeathTyrantModel;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.BeholderRenderer;
+import mod.gottsch.forge.gmm.core.client.model.BeholderModel;
 import mod.gottsch.forge.gmm.core.client.model.BlinkDogModel;
 import mod.gottsch.forge.gmm.core.client.model.CanineModel;
 import mod.gottsch.forge.gmm.core.client.model.BombardierBeetleModel;
@@ -73,6 +91,7 @@ import mod.gottsch.forge.gmm.core.client.renderer.entity.OrcRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.ParalysisRenderer;
 import mod.gottsch.forge.gmm.core.client.model.DisintegrateModel;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.DisintegrateRenderer;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -110,6 +129,15 @@ public class GMMTestClient {
         event.registerLayerDefinition(KoboldModel.LAYER_LOCATION, KoboldModel::createBodyLayer);
         event.registerLayerDefinition(SlingStoneModel.LAYER_LOCATION, SlingStoneModel::createBodyLayer);
         event.registerLayerDefinition(BodakModel.LAYER_LOCATION, BodakModel::createBodyLayer);
+        event.registerLayerDefinition(BeholderModel.LAYER_LOCATION, BeholderModel::createBodyLayer);
+        event.registerLayerDefinition(DeathTyrantModel.LAYER_LOCATION, DeathTyrantModel::createBodyLayer);
+        event.registerLayerDefinition(GazerModel.LAYER_LOCATION, GazerModel::createBodyLayer);
+        event.registerLayerDefinition(SpectatorModel.LAYER_LOCATION, SpectatorModel::createBodyLayer);
+        event.registerLayerDefinition(ShadowlordModel.LAYER_LOCATION, ShadowlordModel::createBodyLayer);
+        event.registerLayerDefinition(DaemonModel.LAYER_LOCATION, DaemonModel::createBodyLayer);
+        event.registerLayerDefinition(RayOfFrostModel.LAYER_LOCATION, RayOfFrostModel::createBodyLayer);
+        event.registerLayerDefinition(DisarmModel.LAYER_LOCATION, DisarmModel::createBodyLayer);
+        event.registerLayerDefinition(WitheringGazeModel.LAYER_LOCATION, WitheringGazeModel::createBodyLayer);
         event.registerLayerDefinition(OrcModel.LAYER_LOCATION, OrcModel::createBodyLayer);
         event.registerLayerDefinition(BlinkDogModel.LAYER_LOCATION, BlinkDogModel::createBodyLayer);
     }
@@ -145,6 +173,16 @@ public class GMMTestClient {
         event.registerEntityRenderer(GMMTest.KOBOLD.get(), KoboldRenderer::new);
         event.registerEntityRenderer(GMMTest.SLING_STONE.get(), SlingStoneRenderer::new);
         event.registerEntityRenderer(GMMTest.BODAK.get(), BodakRenderer::new);
+        event.registerEntityRenderer(GMMTest.BEHOLDER.get(), BeholderRenderer::new);
+        event.registerEntityRenderer(GMMTest.DEATH_TYRANT.get(), DeathTyrantRenderer::new);
+        event.registerEntityRenderer(GMMTest.GAZER.get(), GazerRenderer::new);
+        event.registerEntityRenderer(GMMTest.SPECTATOR.get(), SpectatorRenderer::new);
+        event.registerEntityRenderer(GMMTest.SHADOWLORD.get(), ShadowlordRenderer::new);
+        event.registerEntityRenderer(GMMTest.DAEMON.get(), DaemonRenderer::new);
+        event.registerEntityRenderer(GMMTest.RAY_OF_FROST.get(), RayOfFrostRenderer::new);
+        event.registerEntityRenderer(GMMTest.DISARM.get(), DisarmRenderer::new);
+        event.registerEntityRenderer(GMMTest.WITHERING_GAZE.get(), WitheringGazeRenderer::new);
+        event.registerEntityRenderer(GMMTest.FIRE_SPOUT.get(), context -> new ThrownItemRenderer<>(context, 1.5F, true));
         event.registerEntityRenderer(GMMTest.ORC.get(), OrcRenderer::new);
         event.registerEntityRenderer(GMMTest.ROCK.get(), RockRenderer::new);
         event.registerEntityRenderer(GMMTest.BLINK_DOG.get(), BlinkDogRenderer::new);

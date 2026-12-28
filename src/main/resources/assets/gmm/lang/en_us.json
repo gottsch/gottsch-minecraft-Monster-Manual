@@ -34,6 +34,7 @@
   "death.attack.gmm.fire_flare": "%1$s was caught in %2$s's flare",
   "death.attack.gmm.smoke_breath": "%1$s choked on %2$s's smoke",
   "death.attack.gmm.fireball_spell": "%1$s was blown to cinders by %2$s's fireball",
+  "death.attack.gmm.ray_of_frost_spell": "%1$s was frozen stiff by %2$s",
   "death.attack.gmm.scorching_ray_spell": "%1$s was scorched through by %2$s's rays",
   "death.attack.gmm.dark_star_spell": "%1$s was crushed in %2$s's dark star",
   "death.attack.gmm.enervation_spell": "%1$s had the life drained out of them by %2$s",

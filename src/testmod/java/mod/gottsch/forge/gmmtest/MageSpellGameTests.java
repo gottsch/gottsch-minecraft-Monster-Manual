@@ -327,6 +327,21 @@ public class MageSpellGameTests {
         helper.assertEntityPresent(GMMTest.DISINTEGRATE.get());
     }
 
+    /** The creature comes first, and sooner than any other spell would. */
+    @GameTest(template = FLOOR, timeoutTicks = 100)
+    public static void summoningIsQuick(GameTestHelper helper) {
+        BrownMage mage = helper.spawn(GMMTest.BROWN_MAGE.get(), new BlockPos(2, 2, 6));
+        IronGolem golem = helper.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new BlockPos(9, 2, 6));
+        golem.setNoAi(true);
+        mage.setTarget(golem);
+        int[] charged = {0};
+        helper.onEachTick(() -> charged[0] += mage.isCasting() && mage.getSummoned().isEmpty() ? 1 : 0);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(mage.getSummoned().size() == 1, "nothing came");
+            helper.assertTrue(charged[0] >= 35 && charged[0] <= 45, "it took " + charged[0]);
+        });
+    }
+
     /** Crowded, it stays put for as long as a spell is charging, then gets clear in one jump. */
     @GameTest(template = FLOOR, timeoutTicks = 300)
     public static void crowdedBlackMageBlinksButNotMidSpell(GameTestHelper helper) {

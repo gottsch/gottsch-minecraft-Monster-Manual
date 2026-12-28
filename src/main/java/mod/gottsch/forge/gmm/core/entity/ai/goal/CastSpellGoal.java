@@ -91,6 +91,13 @@ public class CastSpellGoal extends Goal {
         };
     }
 
+    /** {@code spells} if there are any, or else a pool of only {@code single}, or null for neither. */
+    @Nullable
+    public static WeightedCollection<Integer, SpellLauncher> pool(@Nullable WeightedCollection<Integer, SpellLauncher> spells,
+                                                                 @Nullable SpellLauncher single) {
+        return spells != null || single == null ? spells : new WeightedCollection<Integer, SpellLauncher>().add(1, single);
+    }
+
     private final Mob mob;
     private final WeightedCollection<Integer, SpellLauncher> spells;
     private final int chargeTime;

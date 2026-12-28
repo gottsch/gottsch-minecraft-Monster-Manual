@@ -49,6 +49,7 @@ public class GMMDamageTypes {
     public static final ResourceKey<DamageType> DARK_STAR_SPELL = register("dark_star_spell");
     public static final ResourceKey<DamageType> ENERVATION_SPELL = register("enervation_spell");
     public static final ResourceKey<DamageType> FINGER_OF_DEATH_SPELL = register("finger_of_death_spell");
+    public static final ResourceKey<DamageType> RAY_OF_FROST_SPELL = register("ray_of_frost_spell");
     // Bodak's Death Gaze (see core.entity.monster.zombie.Bodak) -- not a spell projectile, but shares
     // this same data-driven damage-type mechanism.
     public static final ResourceKey<DamageType> DEATH_GAZE = register("death_gaze");

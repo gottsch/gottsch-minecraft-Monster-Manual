@@ -39,6 +39,14 @@ The three canines spawn in packs, howl to call the rest of the pack, and bite ha
 - **Death Ward:** Cancels one Finger of Death or one of the Bodak's Death Gazes, then is used up. Brew the potion from an Awkward Potion and a golden apple. It lasts 8 minutes.
 
 ### Changes
+- These monsters have new spells, in mods that turn them on. The motes around them show which is coming:
+  - **Beholder:** Paralysis, Disintegrate, Disarm and now the draining Enervation beam. It no longer casts Harm.
+  - **Death Tyrant:** Harm, Paralysis and Finger of Death. Keep a shield or a Death Ward ready.
+  - **Gazer:** Paralysis, and the new Ray of Frost, a shard of ice that slows you for two seconds.
+  - **Spectator:** mostly Harm, sometimes Paralysis.
+  - **Shadowlord:** Harm and the Enervation beam. It stands still to hold the beam, and a melee hit breaks it.
+  - **Daemon:** throws a Fireball when you are too far off for its fire spouts.
+- Disarm and Withering Gaze can now be 3D models instead of flat pictures, in mods that turn them on.
 - Rocks thrown by Orcs can now be a tumbling 3D stone instead of a flat picture, in mods that turn it on.
 
 ### Fixed

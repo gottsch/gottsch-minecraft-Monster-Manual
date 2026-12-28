@@ -79,8 +79,8 @@ import java.util.List;
  *
  * <p>The spells themselves are the consumer's, since GMM registers no entity types: see
  * {@link #getSpells()}. {@code gmm:mob_config} keys: {@code spellChargeTime}, {@code spellCooldown}
- * (ticks, defaults per mage), {@code interruptible} (flag, true), {@code summon} (flag, true) and
- * {@code summonCooldown} (2400 ticks).
+ * (ticks, defaults per mage), {@code interruptible} (flag, true), {@code summon} (flag, true),
+ * {@code summonChargeTime} (40 ticks) and {@code summonCooldown} (2400 ticks).
  *
  * @author Mark Gottschling on 12/26/2026
  */
@@ -97,6 +97,8 @@ public abstract class Mage extends GMMMonster implements ICastingMob {
     /** Ticks the arm stays out after a cast, so a volley leaves a hand that is still pointing. */
     private static final int FOLLOW_THROUGH = 22;
 
+    /** Quicker than its other spells, so that the creature is there to cover for those. */
+    private static final int DEFAULT_SUMMON_CHARGE = 40;
     private static final int DEFAULT_SUMMON_COOLDOWN = 2400;
     private static final int DEFAULT_SUMMON_LIFESPAN = 3600;
     private static final String TAG_SUMMON_COOLDOWN = "SummonCooldown";
@@ -164,8 +166,8 @@ public abstract class Mage extends GMMMonster implements ICastingMob {
                     (int) config.number("spellCooldown", getDefaultCooldown()), ParticleTypes.WITCH, spells);
             WeightedCollection<Double, EntityType<? extends Mob>> creatures = getSummonMobs();
             if (creatures != null && config.flag("summon", true)) {
-                this.castGoal.castFirst(CastSpellGoal.telegraphed(getSummonColor(),
-                        (caster, target, x, y, z) -> summon(creatures.next(), target)),
+                this.castGoal.castFirst(summoning(creatures,
+                        (int) config.number("summonChargeTime", DEFAULT_SUMMON_CHARGE)),
                         () -> this.tickCount >= this.summonReadyTick && getSummoned().isEmpty());
             }
             this.goalSelector.addGoal(4, this.castGoal);
@@ -198,6 +200,7 @@ public abstract class Mage extends GMMMonster implements ICastingMob {
     // --- held spells ---------------------------------------------------------------------------------
 
     /** Hold {@code spell}: stand with the hand up until it is gone, or a blow breaks it. */
+    @Override
     public void channel(Entity spell) {
         this.channel = spell;
         setCasting(true);
@@ -223,6 +226,25 @@ public abstract class Mage extends GMMMonster implements ICastingMob {
     }
 
     // --- summoning -----------------------------------------------------------------------------------
+
+    private CastSpellGoal.SpellLauncher summoning(WeightedCollection<Double, EntityType<? extends Mob>> creatures, int chargeTime) {
+        return new CastSpellGoal.SpellLauncher() {
+            @Override
+            public void cast(Mob caster, LivingEntity target, double x, double y, double z) {
+                summon(creatures.next(), target);
+            }
+
+            @Override
+            public int chargeColor() {
+                return getSummonColor();
+            }
+
+            @Override
+            public int chargeTime(Mob caster, int usual) {
+                return chargeTime;
+            }
+        };
+    }
 
     private void summon(EntityType<? extends Mob> type, LivingEntity target) {
         Mob creature = this.level() instanceof ServerLevel level ? type.create(level) : null;

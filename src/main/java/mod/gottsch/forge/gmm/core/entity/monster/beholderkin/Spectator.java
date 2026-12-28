@@ -1,5 +1,9 @@
 package mod.gottsch.forge.gmm.core.entity.monster.beholderkin;
 
+import mod.gottsch.forge.gottschcore.random.WeightedCollection;
+import mod.gottsch.forge.gmm.core.entity.projectile.GMMHurtingProjectile;
+import mod.gottsch.forge.gmm.core.entity.projectile.ParalysisSpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.HarmSpell;
 import mod.gottsch.forge.gmm.core.config.MobConfig;
 import mod.gottsch.forge.gmm.core.config.MobConfigHelper;
 import mod.gottsch.forge.gmm.core.entity.ai.goal.CastSpellGoal;
@@ -32,10 +36,22 @@ import mod.gottsch.forge.gmm.core.sound.GMMSounds;
  */
 public class Spectator extends Beholderkin {
 
-	/** Consumer-supplied single spell launcher (Paralysis); GMM owns no concrete spell. */
+	/** Consumer-supplied single spell, for one that knows only one. See {@link #spells}. */
 	public static CastSpellGoal.SpellLauncher spellCaster;
 
+	/** Consumer-supplied weighted pool of spells. When set, {@link #spellCaster} is ignored. */
+	public static WeightedCollection<Integer, CastSpellGoal.SpellLauncher> spells;
+
 	public static Supplier<SoundEvent> ambientSound = () -> GMMSounds.SPECTATOR_AMBIENT.get();
+
+	/** Its eye rays, at the usual weights, for {@link #spells}. */
+	public static WeightedCollection<Integer, CastSpellGoal.SpellLauncher> createSpells(EntityType<HarmSpell> harm,
+			EntityType<ParalysisSpell> paralysis) {
+		WeightedCollection<Integer, CastSpellGoal.SpellLauncher> spells = new WeightedCollection<>();
+		spells.add(3, GMMHurtingProjectile.launcher(harm, HarmSpell.COLOR));
+		spells.add(1, GMMHurtingProjectile.launcher(paralysis, ParalysisSpell.COLOR));
+		return spells;
+	}
 
 	public Spectator(EntityType<? extends FlyingMob> entityType, Level level) {
 		super(entityType, level);
@@ -50,8 +66,9 @@ public class Spectator extends Beholderkin {
 		this.goalSelector.addGoal(1, new Spectator.SpectatorChargeAttackGoal(this, 2D));
 		this.goalSelector.addGoal(5, new BeholderkinRandomFloatAroundGoal(this, (int) config.number("maxFloatHeight", 3)));
 		this.goalSelector.addGoal(7, new BeholderkinLookGoal(this));
-		if (spellCaster != null) {
-			this.goalSelector.addGoal(6, new CastSpellGoal(this, (int) config.number("spellChargeTime", 80), spellCaster));
+		WeightedCollection<Integer, CastSpellGoal.SpellLauncher> pool = CastSpellGoal.pool(spells, spellCaster);
+		if (pool != null) {
+			this.goalSelector.addGoal(6, new CastSpellGoal(this, (int) config.number("spellChargeTime", 80), pool));
 		}
 		// TODO in future if player can summon, then it should follow the player
 		//this.goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0D, 10.0F, 2.0F, false));

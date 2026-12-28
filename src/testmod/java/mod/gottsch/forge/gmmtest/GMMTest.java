@@ -17,6 +17,17 @@
  */
 package mod.gottsch.forge.gmmtest;
 
+import mod.gottsch.forge.gmm.core.entity.projectile.GMMHurtingProjectile;
+import mod.gottsch.forge.gmm.core.entity.projectile.FireSpoutSpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.WitheringGazeSpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.DisarmSpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.RayOfFrostSpell;
+import mod.gottsch.forge.gmm.core.entity.monster.Daemon;
+import mod.gottsch.forge.gmm.core.entity.monster.Shadowlord;
+import mod.gottsch.forge.gmm.core.entity.monster.beholderkin.Spectator;
+import mod.gottsch.forge.gmm.core.entity.monster.beholderkin.Gazer;
+import mod.gottsch.forge.gmm.core.entity.monster.beholderkin.DeathTyrant;
+import mod.gottsch.forge.gmm.core.entity.monster.beholderkin.Beholder;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import mod.gottsch.forge.gmm.core.entity.monster.canine.DireWolf;
@@ -194,7 +205,7 @@ public class GMMTest {
             () -> EntityType.Builder.<SlingStone>of(SlingStone::new, MobCategory.MISC)
                     .sized(0.25F, 0.25F).clientTrackingRange(8).updateInterval(2).build("sling_stone"));
 
-    /** To try a Death Ward on. It casts no Withering Gaze here. */
+    /** To try a Death Ward on. */
     public static final RegistryObject<EntityType<Bodak>> BODAK = ENTITIES.register("bodak",
             () -> EntityType.Builder.of(Bodak::new, MobCategory.MONSTER)
                     .sized(0.6F, 1.95F).clientTrackingRange(12).build("bodak"));
@@ -207,7 +218,44 @@ public class GMMTest {
             () -> EntityType.Builder.<Rock>of(Rock::new, MobCategory.MISC)
                     .sized(0.5F, 0.5F).clientTrackingRange(12).build("rock"));
 
+    public static final RegistryObject<EntityType<Beholder>> BEHOLDER = ENTITIES.register("beholder",
+            () -> EntityType.Builder.of(Beholder::new, MobCategory.MONSTER).fireImmune()
+                    .sized(2.25F, 3.5F).clientTrackingRange(12).build("beholder"));
+    public static final RegistryObject<EntityType<DeathTyrant>> DEATH_TYRANT = ENTITIES.register("death_tyrant",
+            () -> EntityType.Builder.of(DeathTyrant::new, MobCategory.MONSTER).fireImmune()
+                    .sized(2.25F, 3.5F).clientTrackingRange(12).build("death_tyrant"));
+    public static final RegistryObject<EntityType<Gazer>> GAZER = ENTITIES.register("gazer",
+            () -> EntityType.Builder.of(Gazer::new, MobCategory.MONSTER).fireImmune()
+                    .sized(1.125F, 1.25F).clientTrackingRange(12).build("gazer"));
+    public static final RegistryObject<EntityType<Spectator>> SPECTATOR = ENTITIES.register("spectator",
+            () -> EntityType.Builder.of(Spectator::new, MobCategory.MONSTER)
+                    .sized(0.84375F, 1.21875F).clientTrackingRange(12).build("spectator"));
+    public static final RegistryObject<EntityType<Shadowlord>> SHADOWLORD = ENTITIES.register("shadowlord",
+            () -> EntityType.Builder.of(Shadowlord::new, MobCategory.MONSTER)
+                    .sized(1.25F, 2.8125F).clientTrackingRange(12).build("shadowlord"));
+    public static final RegistryObject<EntityType<Daemon>> DAEMON = ENTITIES.register("daemon",
+            () -> EntityType.Builder.of(Daemon::new, MobCategory.MONSTER).fireImmune()
+                    .sized(1.0F, 3.0F).clientTrackingRange(12).build("daemon"));
+    public static final RegistryObject<EntityType<RayOfFrostSpell>> RAY_OF_FROST = ENTITIES.register("ray_of_frost",
+            () -> EntityType.Builder.<RayOfFrostSpell>of(RayOfFrostSpell::new, MobCategory.MISC)
+                    .sized(0.3F, 0.3F).clientTrackingRange(8).updateInterval(2).build("ray_of_frost"));
+    public static final RegistryObject<EntityType<DisarmSpell>> DISARM = ENTITIES.register("disarm",
+            () -> EntityType.Builder.<DisarmSpell>of(DisarmSpell::new, MobCategory.MISC)
+                    .sized(0.3F, 0.3F).clientTrackingRange(8).updateInterval(2).build("disarm"));
+    public static final RegistryObject<EntityType<WitheringGazeSpell>> WITHERING_GAZE = ENTITIES.register("withering_gaze",
+            () -> EntityType.Builder.<WitheringGazeSpell>of(WitheringGazeSpell::new, MobCategory.MISC)
+                    .sized(0.3F, 0.3F).clientTrackingRange(8).updateInterval(2).build("withering_gaze"));
+    public static final RegistryObject<EntityType<FireSpoutSpell>> FIRE_SPOUT = ENTITIES.register("fire_spout",
+            () -> EntityType.Builder.<FireSpoutSpell>of(FireSpoutSpell::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F).clientTrackingRange(8).updateInterval(2).build("fire_spout"));
+
     private static final List<RegistryObject<Item>> EGGS = List.of(
+            ITEMS.register("beholder_egg", () -> new ForgeSpawnEggItem(BEHOLDER, 0x7A2E3A, 0xE8C84A, new Item.Properties())),
+            ITEMS.register("death_tyrant_egg", () -> new ForgeSpawnEggItem(DEATH_TYRANT, 0xC8C0A8, 0xC01830, new Item.Properties())),
+            ITEMS.register("gazer_egg", () -> new ForgeSpawnEggItem(GAZER, 0x3E6A8A, 0x9FE8FF, new Item.Properties())),
+            ITEMS.register("spectator_egg", () -> new ForgeSpawnEggItem(SPECTATOR, 0x8A5A3A, 0xE0D060, new Item.Properties())),
+            ITEMS.register("shadowlord_egg", () -> new ForgeSpawnEggItem(SHADOWLORD, 0x101014, 0xE06CFF, new Item.Properties())),
+            ITEMS.register("daemon_egg", () -> new ForgeSpawnEggItem(DAEMON, 0x5A1410, 0xFF8A1E, new Item.Properties())),
             ITEMS.register("kobold_egg", () -> new ForgeSpawnEggItem(KOBOLD, 0x8A3C26, 0xBA8A5C, new Item.Properties())),
             ITEMS.register("bodak_egg", () -> new ForgeSpawnEggItem(BODAK, 0x8C8A86, 0x2A2A2E, new Item.Properties())),
             ITEMS.register("orc_egg", () -> new ForgeSpawnEggItem(ORC, 0x6B8E4E, 0x3F5C2C, new Item.Properties())),
@@ -269,6 +317,19 @@ public class GMMTest {
         BlackMage.summonMobs = new WeightedCollection<>();
         BlackMage.summonMobs.add(1.0D, SMOKE_MEPHIT.get());
         BlackMage.spellCaster = BlackMage.createSpells(HARM.get(), DARK_STAR.get(), ENERVATION.get(), FINGER_OF_DEATH.get());
+
+        Beholder.spellCaster = Beholder.createSpells(PARALYSIS.get(), ENERVATION.get(), DISINTEGRATE.get(), DISARM.get());
+        DeathTyrant.spells = DeathTyrant.createSpells(HARM.get(), PARALYSIS.get(), FINGER_OF_DEATH.get());
+        Gazer.spellCaster = Gazer.createSpells(RAY_OF_FROST.get(), PARALYSIS.get());
+        Spectator.spells = Spectator.createSpells(HARM.get(), PARALYSIS.get());
+        Shadowlord.spells = Shadowlord.createSpells(ENERVATION.get(), HARM.get());
+        Daemon.fireballLauncher = Daemon.createFireball(FIREBALL.get());
+        Daemon.fireSpoutLauncher = (daemon, x, y, z, x2, y2, z2) -> {
+            FireSpoutSpell spout = new FireSpoutSpell(FIRE_SPOUT.get(), daemon.level());
+            spout.init(daemon, x, y, z, x2 - x, y2 - y, z2 - z);
+            daemon.level().addFreshEntity(spout);
+        };
+        Bodak.spellCaster = GMMHurtingProjectile.launcher(WITHERING_GAZE.get(), -1);
     }
 
     private static void onAttributes(EntityAttributeCreationEvent event) {
@@ -290,6 +351,12 @@ public class GMMTest {
         event.put(SMOKE_MEPHIT.get(), SmokeMephit.createAttributes().build());
         event.put(KOBOLD.get(), Kobold.createAttributes().build());
         event.put(BODAK.get(), Bodak.createAttributes().build());
+        event.put(BEHOLDER.get(), Beholder.prepareAttributes().build());
+        event.put(DEATH_TYRANT.get(), DeathTyrant.prepareAttributes().build());
+        event.put(GAZER.get(), Gazer.prepareAttributes().build());
+        event.put(SPECTATOR.get(), Spectator.prepareAttributes().build());
+        event.put(SHADOWLORD.get(), Shadowlord.createAttributes().build());
+        event.put(DAEMON.get(), Daemon.createAttributes().build());
         event.put(ORC.get(), Orc.createAttributes().build());
         event.put(BLINK_DOG.get(), BlinkDog.createAttributes().build());
     }
