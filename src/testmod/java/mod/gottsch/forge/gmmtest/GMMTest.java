@@ -17,6 +17,7 @@
  */
 package mod.gottsch.forge.gmmtest;
 
+import mod.gottsch.forge.gmm.core.entity.monster.Shadow;
 import mod.gottsch.forge.gmm.core.entity.projectile.GMMHurtingProjectile;
 import mod.gottsch.forge.gmm.core.entity.projectile.FireSpoutSpell;
 import mod.gottsch.forge.gmm.core.entity.projectile.WitheringGazeSpell;
@@ -205,6 +206,13 @@ public class GMMTest {
             () -> EntityType.Builder.<SlingStone>of(SlingStone::new, MobCategory.MISC)
                     .sized(0.25F, 0.25F).clientTrackingRange(8).updateInterval(2).build("sling_stone"));
 
+    /** For an egg with a picture of its own: the egg colours would tint it. */
+    private static final int WHITE = 0xFFFFFF;
+
+    public static final RegistryObject<EntityType<Shadow>> SHADOW = ENTITIES.register("shadow",
+            () -> EntityType.Builder.of(Shadow::new, MobCategory.MONSTER)
+                    .sized(0.75F, 1.95F).clientTrackingRange(10).build("shadow"));
+
     /** To try a Death Ward on. */
     public static final RegistryObject<EntityType<Bodak>> BODAK = ENTITIES.register("bodak",
             () -> EntityType.Builder.of(Bodak::new, MobCategory.MONSTER)
@@ -254,28 +262,29 @@ public class GMMTest {
             ITEMS.register("death_tyrant_egg", () -> new ForgeSpawnEggItem(DEATH_TYRANT, 0xC8C0A8, 0xC01830, new Item.Properties())),
             ITEMS.register("gazer_egg", () -> new ForgeSpawnEggItem(GAZER, 0x3E6A8A, 0x9FE8FF, new Item.Properties())),
             ITEMS.register("spectator_egg", () -> new ForgeSpawnEggItem(SPECTATOR, 0x8A5A3A, 0xE0D060, new Item.Properties())),
-            ITEMS.register("shadowlord_egg", () -> new ForgeSpawnEggItem(SHADOWLORD, 0x101014, 0xE06CFF, new Item.Properties())),
+            ITEMS.register("shadowlord_egg", () -> new ForgeSpawnEggItem(SHADOWLORD, WHITE, WHITE, new Item.Properties())),
             ITEMS.register("daemon_egg", () -> new ForgeSpawnEggItem(DAEMON, 0x5A1410, 0xFF8A1E, new Item.Properties())),
-            ITEMS.register("kobold_egg", () -> new ForgeSpawnEggItem(KOBOLD, 0x8A3C26, 0xBA8A5C, new Item.Properties())),
+            ITEMS.register("kobold_egg", () -> new ForgeSpawnEggItem(KOBOLD, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("shadow_egg", () -> new ForgeSpawnEggItem(SHADOW, WHITE, WHITE, new Item.Properties())),
             ITEMS.register("bodak_egg", () -> new ForgeSpawnEggItem(BODAK, 0x8C8A86, 0x2A2A2E, new Item.Properties())),
             ITEMS.register("orc_egg", () -> new ForgeSpawnEggItem(ORC, 0x6B8E4E, 0x3F5C2C, new Item.Properties())),
-            ITEMS.register("dire_wolf_egg", () -> new ForgeSpawnEggItem(DIRE_WOLF, 0x6B5F50, 0xE8A81E, new Item.Properties())),
-            ITEMS.register("hellhound_egg", () -> new ForgeSpawnEggItem(HELLHOUND, 0x1A1416, 0xB32D0F, new Item.Properties())),
-            ITEMS.register("winter_wolf_egg", () -> new ForgeSpawnEggItem(WINTER_WOLF, 0xE4EEFA, 0x96E6FF, new Item.Properties())),
-            ITEMS.register("giant_centipede_egg", () -> new ForgeSpawnEggItem(GIANT_CENTIPEDE, 0x70261A, 0xD69E38, new Item.Properties())),
-            ITEMS.register("giant_cockroach_egg", () -> new ForgeSpawnEggItem(GIANT_COCKROACH, 0x7A3E1C, 0xC48E4E, new Item.Properties())),
-            ITEMS.register("giant_beetle_egg", () -> new ForgeSpawnEggItem(GIANT_BEETLE, 0x223A3A, 0x4A7C70, new Item.Properties())),
-            ITEMS.register("fire_beetle_egg", () -> new ForgeSpawnEggItem(FIRE_BEETLE, 0x5C2C1C, 0xFFC23A, new Item.Properties())),
-            ITEMS.register("bombardier_beetle_egg", () -> new ForgeSpawnEggItem(BOMBARDIER_BEETLE, 0xB64E20, 0x243458, new Item.Properties())),
-            ITEMS.register("stirge_egg", () -> new ForgeSpawnEggItem(STIRGE, 0x6A4A3C, 0xA81E1E, new Item.Properties())),
-            ITEMS.register("carrion_crawler_egg", () -> new ForgeSpawnEggItem(CARRION_CRAWLER, 0xE8D4A4, 0x1A181C, new Item.Properties())),
-            ITEMS.register("mud_mephit_egg", () -> new ForgeSpawnEggItem(MUD_MEPHIT, 0x70523A, 0xFFD65A, new Item.Properties())),
-            ITEMS.register("brown_mage_egg", () -> new ForgeSpawnEggItem(BROWN_MAGE, 0x704E30, MagicMissileSpell.COLOR, new Item.Properties())),
-            ITEMS.register("red_mage_egg", () -> new ForgeSpawnEggItem(RED_MAGE, 0x8E1E1A, 0xFF9628, new Item.Properties())),
-            ITEMS.register("black_mage_egg", () -> new ForgeSpawnEggItem(BLACK_MAGE, 0x24242C, 0xC478FF, new Item.Properties())),
-            ITEMS.register("magma_mephit_egg", () -> new ForgeSpawnEggItem(MAGMA_MEPHIT, 0x422621, 0xDE5C1C, new Item.Properties())),
-            ITEMS.register("smoke_mephit_egg", () -> new ForgeSpawnEggItem(SMOKE_MEPHIT, 0x5C5C62, 0xB4B4BC, new Item.Properties())),
-            ITEMS.register("blink_dog_egg", () -> new ForgeSpawnEggItem(BLINK_DOG, 0xC0945B, BlinkDog.COLOR, new Item.Properties())));
+            ITEMS.register("dire_wolf_egg", () -> new ForgeSpawnEggItem(DIRE_WOLF, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("hellhound_egg", () -> new ForgeSpawnEggItem(HELLHOUND, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("winter_wolf_egg", () -> new ForgeSpawnEggItem(WINTER_WOLF, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("giant_centipede_egg", () -> new ForgeSpawnEggItem(GIANT_CENTIPEDE, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("giant_cockroach_egg", () -> new ForgeSpawnEggItem(GIANT_COCKROACH, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("giant_beetle_egg", () -> new ForgeSpawnEggItem(GIANT_BEETLE, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("fire_beetle_egg", () -> new ForgeSpawnEggItem(FIRE_BEETLE, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("bombardier_beetle_egg", () -> new ForgeSpawnEggItem(BOMBARDIER_BEETLE, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("stirge_egg", () -> new ForgeSpawnEggItem(STIRGE, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("carrion_crawler_egg", () -> new ForgeSpawnEggItem(CARRION_CRAWLER, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("mud_mephit_egg", () -> new ForgeSpawnEggItem(MUD_MEPHIT, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("brown_mage_egg", () -> new ForgeSpawnEggItem(BROWN_MAGE, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("red_mage_egg", () -> new ForgeSpawnEggItem(RED_MAGE, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("black_mage_egg", () -> new ForgeSpawnEggItem(BLACK_MAGE, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("magma_mephit_egg", () -> new ForgeSpawnEggItem(MAGMA_MEPHIT, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("smoke_mephit_egg", () -> new ForgeSpawnEggItem(SMOKE_MEPHIT, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("blink_dog_egg", () -> new ForgeSpawnEggItem(BLINK_DOG, WHITE, WHITE, new Item.Properties())));
 
     public GMMTest() {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
@@ -350,6 +359,7 @@ public class GMMTest {
         event.put(MAGMA_MEPHIT.get(), MagmaMephit.createAttributes().build());
         event.put(SMOKE_MEPHIT.get(), SmokeMephit.createAttributes().build());
         event.put(KOBOLD.get(), Kobold.createAttributes().build());
+        event.put(SHADOW.get(), Shadow.createAttributes().build());
         event.put(BODAK.get(), Bodak.createAttributes().build());
         event.put(BEHOLDER.get(), Beholder.prepareAttributes().build());
         event.put(DEATH_TYRANT.get(), DeathTyrant.prepareAttributes().build());
@@ -380,6 +390,7 @@ public class GMMTest {
         placeOnGround(event, MAGMA_MEPHIT.get());
         placeOnGround(event, SMOKE_MEPHIT.get());
         placeOnGround(event, KOBOLD.get());
+        placeOnGround(event, SHADOW.get());
         placeOnGround(event, BODAK.get());
         placeOnGround(event, ORC.get());
         event.register(BLINK_DOG.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,

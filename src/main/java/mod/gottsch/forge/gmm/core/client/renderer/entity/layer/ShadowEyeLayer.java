@@ -32,8 +32,11 @@ public class ShadowEyeLayer<T extends Shadow, M extends ShadowModel<T>> extends 
 		return EYES;
 	}
 
-	public void render(PoseStack p_116983_, MultiBufferSource p_116984_, int p_116985_, T p_116986_, float p_116987_, float p_116988_, float p_116989_, float p_116990_, float p_116991_, float p_116992_) {
-		VertexConsumer vertexconsumer = p_116984_.getBuffer(this.renderType());
-		this.getParentModel().renderToBuffer(p_116983_, vertexconsumer, 15728640, OverlayTexture.NO_OVERLAY, 1F, 1F, 1F, 1.0F);
+	@Override
+	public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight, T entity, float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
+		// eyes are added to what is behind them, so they fade by colour
+		float fade = entity.getFade(partialTick);
+		VertexConsumer consumer = buffer.getBuffer(this.renderType());
+		this.getParentModel().renderToBuffer(poseStack, consumer, 15728640, OverlayTexture.NO_OVERLAY, fade, fade, fade, 1.0F);
 	}
 }

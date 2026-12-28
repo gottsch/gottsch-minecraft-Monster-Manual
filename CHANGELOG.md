@@ -35,6 +35,9 @@ The three canines spawn in packs, howl to call the rest of the pack, and bite ha
 ### New Animals
 - **Blink Dog:** A tawny hound with a faint blue glow that hunts zombies, skeletons and spiders by vanishing and reappearing behind them. It leaves you alone unless you hit it. Win one over with meat, or by killing monsters near it, and it will follow, sit and fight for you like a tame wolf.
 
+### Reworked Monsters
+- **Shadow:** Now a flat, see-through black shape with claws, harder to make out the darker it is. Some have legs and some float, and both ripple like cloth as they move. It braves bright light just long enough to strike, then has to flee it, and in deep darkness you can't see it at all. It shows itself with a whisper just before it strikes, then slips away and comes back from another side. Leave it nowhere to run and it stands and fights, and a torch in your hand keeps it off your front. Gold still hurts it most, and a golden helmet still stops its blindness.
+
 ### New Effects
 - **Death Ward:** Cancels one Finger of Death or one of the Bodak's Death Gazes, then is used up. Brew the potion from an Awkward Potion and a golden apple. It lasts 8 minutes.
 

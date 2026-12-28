@@ -17,6 +17,8 @@
  */
 package mod.gottsch.forge.gmmtest;
 
+import mod.gottsch.forge.gmm.core.client.renderer.entity.ShadowRenderer;
+import mod.gottsch.forge.gmm.core.client.model.ShadowModel;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.WitheringGazeRenderer;
 import mod.gottsch.forge.gmm.core.client.model.WitheringGazeModel;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.DisarmRenderer;
@@ -126,6 +128,7 @@ public class GMMTestClient {
         event.registerLayerDefinition(ParalysisModel.LAYER_LOCATION, ParalysisModel::createBodyLayer);
         event.registerLayerDefinition(DisintegrateModel.LAYER_LOCATION, DisintegrateModel::createBodyLayer);
         event.registerLayerDefinition(MephitModel.LAYER_LOCATION, MephitModel::createBodyLayer);
+        event.registerLayerDefinition(ShadowModel.LAYER_LOCATION, ShadowModel::createBodyLayer);
         event.registerLayerDefinition(KoboldModel.LAYER_LOCATION, KoboldModel::createBodyLayer);
         event.registerLayerDefinition(SlingStoneModel.LAYER_LOCATION, SlingStoneModel::createBodyLayer);
         event.registerLayerDefinition(BodakModel.LAYER_LOCATION, BodakModel::createBodyLayer);
@@ -170,6 +173,7 @@ public class GMMTestClient {
         event.registerEntityRenderer(GMMTest.FINGER_OF_DEATH.get(), FingerOfDeathRenderer::new);
         event.registerEntityRenderer(GMMTest.PARALYSIS.get(), ParalysisRenderer::new);
         event.registerEntityRenderer(GMMTest.DISINTEGRATE.get(), DisintegrateRenderer::new);
+        event.registerEntityRenderer(GMMTest.SHADOW.get(), ShadowRenderer::new);
         event.registerEntityRenderer(GMMTest.KOBOLD.get(), KoboldRenderer::new);
         event.registerEntityRenderer(GMMTest.SLING_STONE.get(), SlingStoneRenderer::new);
         event.registerEntityRenderer(GMMTest.BODAK.get(), BodakRenderer::new);

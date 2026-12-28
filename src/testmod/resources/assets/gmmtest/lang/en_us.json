@@ -26,6 +26,8 @@
   "entity.gmmtest.blink_dog": "Blink Dog",
   "item.gmmtest.blink_dog_egg": "Blink Dog Spawn Egg",
   "entity.gmmtest.magic_missile": "Magic Missile",
+  "entity.gmmtest.shadow": "Shadow",
+  "item.gmmtest.shadow_egg": "Shadow Spawn Egg",
   "entity.gmmtest.kobold": "Kobold",
   "item.gmmtest.kobold_egg": "Kobold Spawn Egg",
   "entity.gmmtest.bodak": "Bodak",

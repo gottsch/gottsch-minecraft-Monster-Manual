@@ -83,7 +83,9 @@ public class GMMTags {
         // held lights a carrion crawler takes for food. gmm ships the cockroach's list.
         public static final TagKey<Item> CARRION_CRAWLER_LURES = mod(GMM.MOD_ID, "carrion_crawler/lures");
 
-        // Shadow spawn weapon pool (consumer-populated)
+        // Held lights that show a shadow up close and keep it off its holder's front. gmm ships the cockroach's list.
+        public static final TagKey<Item> SHADOW_REPELLENTS = mod(GMM.MOD_ID, "shadow/repellents");
+        // What a shadow may drop (consumer-populated); it no longer carries one
         public static final TagKey<Item> SHADOW_WEAPONS = mod(GMM.MOD_ID, "shadow/weapons");
         // Shadow-bane weapons: bypass the Shadow's metal resistance and deal bonus damage.
         // BANE = +2 (gold-tier bane), MINOR_BANE = +1. Gold swords are handled intrinsically.

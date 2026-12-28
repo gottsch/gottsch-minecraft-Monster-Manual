@@ -8,6 +8,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.2.0] - Unreleased
 
 ### Added
+- 🌑 **Shadow rework** — a flat model, and behaviour that turns on light (blocks and sky together).
+  - `fleeLight` (8) and up: runs for the dark at `fleeSpeed` (1.5), but on the hunt only after `lightNerve` (80)
+    ticks of it, which it gets back at the same pace in the dark. `vanishLight` (2) and down: not drawn at
+    all. With its nerve gone it leaves a target in `fleeLight` alone. After a blow given or taken it goes off to another side.
+  - Shows itself `revealRange` (3) blocks away, then waits `strikeDelay` (10 ticks) before it can hit.
+  - Item tag `gmm:shadow/repellents` (ships the cockroach's list): within `lightRange` (5) such a held light
+    shows it, and keeps it off its holder's front.
+  - Nowhere to run, from the light or from a target within 6 blocks: cornered, and fights for `corneredTicks`
+    (100), whatever the light. Being struck in a dim dead end counts. Its reach is half a block longer.
+  - **Changed for consumers:** it carries no weapon. Base attack damage 2 -> 7, about what it did with an iron
+    sword. `gmm:shadow/weapons` is now what it may drop when killed by a player (`weaponDropChance`, 0.75).
+    `ShadowModel` is no longer a `HumanoidModel`, and `Shadow.ShadowFleeGoal` is gone. Registration is the same.
+  - Unchanged: metal resistance, gold and the bane tags, blindness and the golden helmet, weakness, sunlight.
+  - Two looks by UUID (`Shadow#hasLegs`): on legs, or floating. It leans into its way and the legs or hem ripple.
+  - `getPickRadius` 0.35: a blow aimed at its arms lands. The hitbox itself is up to the consumer, as before.
+  - See-through: 45% solid at `vanishLight`, 80% at `fleeLight`; the eyes stay bright. `ShadowRenderTypes` draws
+    it in two passes so that overlapping parts do not come out darker.
+- 🥚 **Spawn egg pictures** — item models `gmm:item/egg/<mob>` with the mob's face on the egg, for the 1.2.0 mobs,
+  the Shadow and the Shadowlord. To use one, give the egg's item model that parent and set both of the
+  `ForgeSpawnEggItem` colours to `0xFFFFFF`, or they tint the picture. Nothing changes for eggs that do not.
+- `SeekDarknessGoal` — sends a mob to a reachable darker spot, on the far side of its target if it has one.
+  It looks through everywhere it can walk to within 15 steps, so it works in one-block tunnels too.
 - 🦎 **Kobold** (`Kobold`, 0.6 x 1.2, 8 HP, 1 damage plus its pick's 1-2, 0.28 speed) — brave with
   allies, a coward without.
   - **Nerve.** `isBrave()`, looked at every 10 ticks: at least `braveAllies` (2) living mobs in
