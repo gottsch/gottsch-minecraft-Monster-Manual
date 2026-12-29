@@ -6,6 +6,7 @@ import mod.gottsch.forge.gmm.core.config.MobConfig;
 import mod.gottsch.forge.gmm.core.config.MobConfigHelper;
 import mod.gottsch.forge.gmm.core.entity.ai.goal.target.SummonedOwnerTargetGoal;
 
+import mod.gottsch.forge.gmm.core.entity.ownership.OwnershipType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -80,7 +81,7 @@ public class Daemon extends GMMMonster {
 
 	public Daemon(EntityType<? extends Monster> entityType, Level level) {
 		super(entityType, level);
-		this.xpReward = 10;
+		this.xpReward = 50;
 	}
 
 	protected void registerGoals() {
@@ -144,6 +145,12 @@ public class Daemon extends GMMMonster {
 		// summon lifespan is handled generically via Ownership.tickLifespan (customServerAiStep) for
 		// SUMMONED daemons; a naturally-spawned daemon is OwnershipType.NONE and never expires.
 		super.aiStep();
+	}
+
+	/** Whoever summons one can go on summoning them. */
+	@Override
+	public boolean shouldDropExperience() {
+		return this.getOwnershipType() != OwnershipType.SUMMONED && super.shouldDropExperience();
 	}
 
 	@Override

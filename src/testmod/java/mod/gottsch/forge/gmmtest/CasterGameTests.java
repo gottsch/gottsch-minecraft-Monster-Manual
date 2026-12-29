@@ -20,11 +20,16 @@ package mod.gottsch.forge.gmmtest;
 import mod.gottsch.forge.gmm.core.entity.ai.goal.CastSpellGoal;
 import mod.gottsch.forge.gmm.core.entity.monster.Daemon;
 import mod.gottsch.forge.gmm.core.entity.monster.ICastingMob;
+import mod.gottsch.forge.gmm.core.entity.monster.Minotaur;
 import mod.gottsch.forge.gmm.core.entity.monster.Shadowlord;
 import mod.gottsch.forge.gmm.core.entity.monster.beholderkin.Beholder;
 import mod.gottsch.forge.gmm.core.entity.monster.beholderkin.DeathTyrant;
 import mod.gottsch.forge.gmm.core.entity.monster.beholderkin.Gazer;
 import mod.gottsch.forge.gmm.core.entity.monster.beholderkin.Spectator;
+import mod.gottsch.forge.gmm.core.entity.monster.skeleton.SkeletonChampion;
+import mod.gottsch.forge.gmm.core.entity.monster.zombie.Wight;
+import mod.gottsch.forge.gmm.core.entity.ownership.Ownership;
+import mod.gottsch.forge.gmm.core.entity.ownership.OwnershipType;
 import mod.gottsch.forge.gmm.core.entity.projectile.EnervationSpell;
 import mod.gottsch.forge.gmm.core.entity.projectile.GMMHurtingProjectile;
 import mod.gottsch.forge.gmm.core.entity.projectile.RayOfFrostSpell;
@@ -45,6 +50,7 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -60,6 +66,37 @@ public class CasterGameTests {
     private static final BlockPos TARGET = new BlockPos(9, 2, 6);
 
     /** Every spell in each list turns up, each with a color of its own. */
+    /** Health and XP by weight of boss. The last four are not registered here, so they borrow a type. */
+    @GameTest(template = FLOOR)
+    public static void bossesAreWorthTheirWeight(GameTestHelper helper) {
+        worth(helper, GMMTest.SHADOWLORD.get().create(helper.getLevel()), 80.0F, 40);
+        worth(helper, GMMTest.BEHOLDER.get().create(helper.getLevel()), 50.0F, 35);
+        worth(helper, GMMTest.DEATH_TYRANT.get().create(helper.getLevel()), 50.0F, 40);
+        worth(helper, GMMTest.DAEMON.get().create(helper.getLevel()), 80.0F, 50);
+        worth(helper, GMMTest.BODAK.get().create(helper.getLevel()), 53.0F, 15);
+        for (Mob mob : List.of(new Wight(EntityType.ZOMBIE, helper.getLevel()), new Minotaur(EntityType.ZOMBIE, helper.getLevel()),
+                new SkeletonChampion(EntityType.SKELETON, helper.getLevel()))) {
+            helper.assertTrue(mob.getExperienceReward() == 15, mob.getClass().getSimpleName() + " gives " + mob.getExperienceReward());
+        }
+        helper.assertTrue(GMMTest.SHADOWLORD.get().create(helper.getLevel()).requiresCustomPersistence(), "the Shadowlord despawns");
+        helper.succeed();
+    }
+
+    /** A Daemon met in the wild gives XP, a summoned one none. */
+    @GameTest(template = FLOOR)
+    public static void summonedDaemonGivesNoExperience(GameTestHelper helper) {
+        Daemon wild = GMMTest.DAEMON.get().create(helper.getLevel());
+        Daemon summoned = GMMTest.DAEMON.get().create(helper.getLevel());
+        Ownership.stampOwnership(summoned, helper.spawnWithNoFreeWill(GMMTest.BEHOLDER.get(), new BlockPos(5, 3, 5)), OwnershipType.SUMMONED, 1200);
+        helper.assertTrue(wild.shouldDropExperience() && !summoned.shouldDropExperience(), "wrong one pays");
+        helper.succeed();
+    }
+
+    private static void worth(GameTestHelper helper, Mob mob, float health, int xp) {
+        helper.assertTrue(mob.getMaxHealth() == health && mob.getExperienceReward() == xp,
+                mob.getClass().getSimpleName() + " has " + mob.getMaxHealth() + " health and gives " + mob.getExperienceReward());
+    }
+
     @GameTest(template = FLOOR)
     public static void everyListHoldsItsSpells(GameTestHelper helper) {
         holds(helper, "Beholder", Beholder.spellCaster, 4);

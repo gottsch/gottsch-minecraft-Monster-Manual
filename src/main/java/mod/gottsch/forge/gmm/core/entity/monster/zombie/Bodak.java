@@ -163,6 +163,7 @@ public class Bodak extends GMMMonster {
 
     public Bodak(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);
+        this.xpReward = 15;
     }
 
     @Override

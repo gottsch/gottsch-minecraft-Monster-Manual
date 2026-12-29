@@ -73,7 +73,7 @@ public class Beholder extends Beholderkin {
 	public Beholder(EntityType<? extends FlyingMob> entityType, Level level) {
 		super(entityType, level);
 		this.moveControl = new BeholderkinMoveControl(this);
-		this.xpReward = 20;
+		this.xpReward = 35;
 	}
 
 	@Override
@@ -118,7 +118,7 @@ public class Beholder extends Beholderkin {
 				.add(Attributes.ATTACK_KNOCKBACK, 1.5D)
 				.add(Attributes.ARMOR, 3.0D)
 				.add(Attributes.ARMOR_TOUGHNESS, 3.0D)
-				.add(Attributes.MAX_HEALTH, 36.0)
+				.add(Attributes.MAX_HEALTH, 50.0)
 				.add(Attributes.FOLLOW_RANGE, 100.0)
 				.add(Attributes.MOVEMENT_SPEED, 0.20F);
 	}

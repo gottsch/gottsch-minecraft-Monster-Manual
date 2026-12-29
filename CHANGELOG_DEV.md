@@ -492,6 +492,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   its headless tests (stats, packs, howl, both breaths; the centipede's body, climb and bite). `/gmmtest pack <wolf>` spawns one as a natural
   spawn, since eggs and `/summon` bring no companions.
 
+### Changed
+- Boss health and XP, set in code: Shadowlord 80 HP, 40 XP; Beholder 50 HP, 35 XP; Death Tyrant 50 HP, 40 XP; Daemon 50 XP; Minotaur,
+  Skeleton Champion, Bodak and Wight 15 XP. Mobs already in a world keep the health they were saved with.
+- `Daemon#shouldDropExperience`: a SUMMONED one gives none, like the mephits.
+- The Shadowlord's `despawn` flag now defaults to false. A consumer that spawns him naturally should set it to true in his `mob_config`,
+  or they pile up.
+
 ### Fixed
 - Thralls lost their four Thrall goals when their chunk or world was reloaded, and enthralling them again did
   not help, because `Ownership.enthrall` went by the saved ownership type. It now adds whichever goals the mob
