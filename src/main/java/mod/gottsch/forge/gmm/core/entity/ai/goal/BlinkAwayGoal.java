@@ -40,10 +40,12 @@ public class BlinkAwayGoal extends Goal {
     private static final double MIN_GAIN = 3.0D;
     /** With nowhere to land it looks again this many ticks later. */
     private static final int NO_SPOT_DELAY = 20;
+    private static final int DEFAULT_COOLDOWN = 160;
 
     private final PathfinderMob mob;
     private final int rgb;
     private final BooleanSupplier ready;
+    private final int defaultCooldown;
     private int nextBlinkTick;
 
     /**
@@ -51,6 +53,12 @@ public class BlinkAwayGoal extends Goal {
      * @param ready asked first; false holds the blink back
      */
     public BlinkAwayGoal(PathfinderMob mob, int rgb, BooleanSupplier ready) {
+        this(mob, rgb, ready, DEFAULT_COOLDOWN);
+    }
+
+    /** @param defaultCooldown the wait when {@code blinkCooldown} is not set */
+    public BlinkAwayGoal(PathfinderMob mob, int rgb, BooleanSupplier ready, int defaultCooldown) {
+        this.defaultCooldown = defaultCooldown;
         this.mob = mob;
         this.rgb = rgb;
         this.ready = ready;
@@ -80,6 +88,6 @@ public class BlinkAwayGoal extends Goal {
         Vec3 spot = target == null ? null
                 : BlinkUtil.findSpotAwayFrom(this.mob, target.position(), MIN_GAIN, config.number("blinkRange", 8.0D));
         boolean blinked = spot != null && BlinkUtil.blink(this.mob, spot, this.rgb);
-        this.nextBlinkTick = this.mob.tickCount + (blinked ? (int) config.number("blinkCooldown", 160) : NO_SPOT_DELAY);
+        this.nextBlinkTick = this.mob.tickCount + (blinked ? (int) config.number("blinkCooldown", this.defaultCooldown) : NO_SPOT_DELAY);
     }
 }

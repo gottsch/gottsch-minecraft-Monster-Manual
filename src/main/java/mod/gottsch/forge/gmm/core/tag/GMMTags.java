@@ -209,6 +209,10 @@ public class GMMTags {
         // and whatever haunts the same halls.
         public static final TagKey<EntityType<?>> BANSHEE_ALLIES = mod(GMM.MOD_ID, "banshee/allies");
 
+        // Who a lich counts as a friend: never its target, and spared by its spells. What it raised always is, and its
+        // phylactery. gmm ships it empty; put the lich itself in it, and the dead it raises.
+        public static final TagKey<EntityType<?>> LICH_ALLIES = mod(GMM.MOD_ID, "lich/allies");
+
         // Walks through a web spider's web, and is passed by its spit. gmm ships the vanilla spiders; add your own.
         public static final TagKey<EntityType<?>> WEB_IMMUNE = mod(GMM.MOD_ID, "web_immune");
 

@@ -168,7 +168,7 @@ public abstract class Mage extends GMMMonster implements ICastingMob {
             if (creatures != null && config.flag("summon", true)) {
                 this.castGoal.castFirst(summoning(creatures,
                         (int) config.number("summonChargeTime", DEFAULT_SUMMON_CHARGE)),
-                        () -> this.tickCount >= this.summonReadyTick && getSummoned().isEmpty());
+                        () -> this.tickCount >= this.summonReadyTick && wantsSummon());
             }
             this.goalSelector.addGoal(4, this.castGoal);
         }
@@ -188,13 +188,23 @@ public abstract class Mage extends GMMMonster implements ICastingMob {
         // a blow from the attacker's own hand: an arrow or a spell is its own direct entity
         if (hurt && this.castGoal != null && this.level() instanceof ServerLevel serverLevel
                 && source.getEntity() instanceof LivingEntity && source.getEntity() == source.getDirectEntity()
-                && MobConfigHelper.get(this).flag("interruptible", true) && (this.castGoal.interrupt() || breakChannel())) {
+                && MobConfigHelper.get(this).flag("interruptible", isInterruptibleByDefault()) && breakSpell()) {
             this.holdUntilTick = 0;     // broken: nothing is on its way, so run
             Vec3 tip = getCastingPoint();
             serverLevel.sendParticles(ParticleTypes.LARGE_SMOKE, tip.x, tip.y, tip.z, 8, 0.15D, 0.15D, 0.15D, 0.02D);
             this.playSound(SoundEvents.FIRE_EXTINGUISH, 0.6F, 1.4F);
         }
         return hurt;
+    }
+
+    /** Whether a blow breaks its spell when {@code gmm:mob_config} does not say. */
+    protected boolean isInterruptibleByDefault() {
+        return true;
+    }
+
+    /** Lose whatever it is charging or holding. False if that was nothing. */
+    protected boolean breakSpell() {
+        return this.castGoal != null && this.castGoal.interrupt() || breakChannel();
     }
 
     // --- held spells ---------------------------------------------------------------------------------
@@ -246,7 +256,8 @@ public abstract class Mage extends GMMMonster implements ICastingMob {
         };
     }
 
-    private void summon(EntityType<? extends Mob> type, LivingEntity target) {
+    /** Bring {@code type} here and start the wait for the next. */
+    protected void summon(EntityType<? extends Mob> type, LivingEntity target) {
         Mob creature = this.level() instanceof ServerLevel level ? type.create(level) : null;
         if (creature == null) {
             return;
@@ -280,6 +291,20 @@ public abstract class Mage extends GMMMonster implements ICastingMob {
                 && Ownership.of(entity).getOwnershipType() == OwnershipType.SUMMONED;
     }
 
+    /** Asked once the wait is over. */
+    protected boolean wantsSummon() {
+        return getSummoned().isEmpty();
+    }
+
+    /** Whether the wait for the next only runs while there is nothing it summoned left. */
+    protected boolean summonWaitsForLoss() {
+        return true;
+    }
+
+    protected int getDefaultSummonCooldown() {
+        return DEFAULT_SUMMON_COOLDOWN;
+    }
+
     /** Hold off summoning for at least this many ticks from now. */
     public void delaySummon(int ticks) {
         this.summonReadyTick = Math.max(this.summonReadyTick, this.tickCount + ticks);
@@ -292,13 +317,13 @@ public abstract class Mage extends GMMMonster implements ICastingMob {
             endChannel();
         }
         // counted from when the creature is gone, so while there is one the wait keeps starting over
-        if (this.tickCount % SUMMON_CHECK_TICKS == 0 && getSummonMobs() != null && !getSummoned().isEmpty()) {
+        if (summonWaitsForLoss() && this.tickCount % SUMMON_CHECK_TICKS == 0 && getSummonMobs() != null && !getSummoned().isEmpty()) {
             startSummonCooldown();
         }
     }
 
-    private void startSummonCooldown() {
-        delaySummon((int) MobConfigHelper.get(this).number("summonCooldown", DEFAULT_SUMMON_COOLDOWN));
+    protected void startSummonCooldown() {
+        delaySummon((int) MobConfigHelper.get(this).number("summonCooldown", getDefaultSummonCooldown()));
     }
 
     /** The wait is saved, or leaving and coming back would skip it. */
@@ -324,8 +349,13 @@ public abstract class Mage extends GMMMonster implements ICastingMob {
 
     // --- allies --------------------------------------------------------------------------------------
 
+    /** Whoever it counts as a friend, besides what it has summoned. */
+    protected boolean isKin(Entity entity) {
+        return entity.getType().is(GMMTags.EntityTypes.MAGE_ALLIES);
+    }
+
     private boolean isMageAlly(Entity entity) {
-        return entity.getType().is(GMMTags.EntityTypes.MAGE_ALLIES) || isOwnSummon(entity);
+        return isKin(entity) || isOwnSummon(entity);
     }
 
     @Override

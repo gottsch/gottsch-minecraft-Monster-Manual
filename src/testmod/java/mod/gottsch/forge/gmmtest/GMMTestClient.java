@@ -18,6 +18,15 @@
 package mod.gottsch.forge.gmmtest;
 
 import mod.gottsch.forge.gmm.core.client.renderer.entity.FleshGolemRenderer;
+import mod.gottsch.forge.gmm.core.client.model.MummyModel;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.MummyRenderer;
+import mod.gottsch.forge.gmm.core.client.model.MummyLordModel;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.MummyLordRenderer;
+import mod.gottsch.forge.gmm.core.client.model.LichModel;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.LichRenderer;
+import mod.gottsch.forge.gmm.core.client.model.PhylacteryModel;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.PhylacteryRenderer;
+import mod.gottsch.forge.gmm.core.client.renderer.entity.GraspingWrapRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.BansheeRenderer;
 import mod.gottsch.forge.gmm.core.client.renderer.entity.HeadlessRenderer;
 import mod.gottsch.forge.gmm.core.client.model.HeadlessModel;
@@ -156,6 +165,11 @@ public class GMMTestClient {
         event.registerLayerDefinition(SkullfireModel.LAYER_LOCATION, SkullfireModel::createBodyLayer);
         event.registerLayerDefinition(CocoonModel.LAYER_LOCATION, CocoonModel::createBodyLayer);
         event.registerLayerDefinition(WebSnareModel.LAYER_LOCATION, WebSnareModel::createBodyLayer);
+        event.registerLayerDefinition(MummyModel.LAYER_LOCATION, MummyModel::createBodyLayer);
+        event.registerLayerDefinition(MummyTwoModel.LAYER_LOCATION, MummyTwoModel::createBodyLayer);
+        event.registerLayerDefinition(MummyLordModel.LAYER_LOCATION, MummyLordModel::createBodyLayer);
+        event.registerLayerDefinition(LichModel.LAYER_LOCATION, LichModel::createBodyLayer);
+        event.registerLayerDefinition(PhylacteryModel.LAYER_LOCATION, PhylacteryModel::createBodyLayer);
         event.registerLayerDefinition(BansheeModel.LAYER_LOCATION, BansheeModel::createBodyLayer);
         event.registerLayerDefinition(FleshGolemModel.LAYER_LOCATION, FleshGolemModel::createBodyLayer);
         event.registerLayerDefinition(KoboldModel.LAYER_LOCATION, KoboldModel::createBodyLayer);
@@ -212,6 +226,12 @@ public class GMMTestClient {
         event.registerEntityRenderer(GMMTest.COCOON.get(), CocoonRenderer::new);
         event.registerEntityRenderer(GMMTest.WEB_GLOB.get(), WebGlobRenderer::new);
         event.registerEntityRenderer(GMMTest.WEB_SNARE.get(), WebSnareRenderer::new);
+        event.registerEntityRenderer(GMMTest.MUMMY.get(), MummyRenderer::new);
+        event.registerEntityRenderer(GMMTest.MUMMY_TWO.get(), MummyTwoRenderer::new);
+        event.registerEntityRenderer(GMMTest.MUMMY_LORD.get(), MummyLordRenderer::new);
+        event.registerEntityRenderer(GMMTest.LICH.get(), LichRenderer::new);
+        event.registerEntityRenderer(GMMTest.PHYLACTERY.get(), PhylacteryRenderer::new);
+        event.registerEntityRenderer(GMMTest.GRASPING_WRAP.get(), GraspingWrapRenderer::new);
         event.registerEntityRenderer(GMMTest.BANSHEE.get(), BansheeRenderer::new);
         event.registerEntityRenderer(GMMTest.FLESH_GOLEM.get(), FleshGolemRenderer::new);
         event.registerEntityRenderer(GMMTest.KOBOLD.get(), KoboldRenderer::new);

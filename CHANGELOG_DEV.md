@@ -8,6 +8,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.3.0] - Unreleased
 
 ### Added
+- 🧻 **Mummy** (`Mummy`, 0.7 x 1.95, 34 HP, 5 damage, undead) — its blows stop its victim healing.
+  - New effect `gmm:mummy_rot`, set by `GMMMobEffects.rot(target, levels, maxLevels, ticks, source)`: each level takes half of all
+    healing (`GMMMobEffects.healingLeft`, applied by `MummyRotEvents` on `LivingHealEvent`). Any mob's curse can use it.
+    `rotLevel` (1), `rotMaxLevel` (1), `rotTicks` (300).
+  - `minecraft:is_fire` damage counts `fireDamage` (1.5) times and sets it alight for `burnTime` (8 s). Alight, its blows burn
+    for `burningTouchTime` (3 s; flag `burningTouch`). Mummies never fight each other unless one is a thrall.
+  - `MummyModel` (64x64, layer `gmm:mummy#main`). Its texture is `mummy_wrapped.png`; the old `mummy.png` is still unused.
+- 👑 **Mummy Lord** (`MummyLord extends Mummy`, 0.9 x 2.9, 100 HP, 8 damage) — a boss that raises mummies.
+  - Set `MummyLord.spells`, usually `MummyLord.createSpells(graspingWrap, harm)`, and `MummyLord.servantType`. Without spells he raises nothing.
+    `spellChargeTime` (35), `spellCooldown` (80).
+  - Raising (flag `raise`): `raiseCount` (2), `maxServants` (4), `raiseChargeTime` (45), `raiseCooldown` (500), `servantLifespan` (-1).
+  - `GraspingWrapSpell` (`StraightSpell`; size it 0.4 x 0.4): `damage` (4), `speed` (0.9), `lifetime` (14), `pull` (0.2). Cast from 4 blocks
+    to as far as it reaches. New damage type `gmm:grasping_wrap`: armor and shields stop it. Drawn by `GraspingWrapRenderer`.
+  - Rot to two levels; `fireDamage` (1.25). Never despawns unless the `despawn` flag (false) is set. No boss bar.
+  - `MummyLordModel` (256x128, layer `gmm:mummy_lord#main`), drawn at 0.69 by `MummyLordRenderer`.
+- ☠️ **Lich** (`Lich extends Mage`, 0.9 x 2.9, 120 HP, undead) and **Phylactery** (`Phylactery`, 0.55 x 0.8, 24 HP).
+  - Set `Lich.spells`, usually `Lich.createSpells(...)`, `Lich.summonMobs` and `Lich.phylacteryType`. With no phylactery type it is mortal.
+  - 20 ticks after it appears it takes the nearest phylactery within 32 blocks that belongs to no lich, or else hides one within
+    `phylacteryRange` (16), out of sight if it can. `Lich#bindTo` binds one by hand. Structures can place both. Flag `phylactery` (true).
+  - `die` leaves it alive as an untouchable heap for `reformTime` (300 ticks), then it stands up by the phylactery at `reformHealth`
+    (0.5). Breaking the phylactery ends a fallen lich at once, and leaves a standing one mortal. Loot, XP and the death event come only
+    with the real death. `/kill` and the void take it outright, and its phylactery.
+  - `summonMin` (2), `summonMax` (3), `touchSlowTicks` (60), `spellChargeTime` (40), `spellCooldown` (25), and `BlinkAwayGoal`'s settings,
+    with `blinkCooldown` 100 by default.
+    Blows do not break its spells (`interruptible`, false here).
+  - Every 10 ticks, unless it is casting, it turns on the nearest enemy within `closeRange` (5). With none that near it goes for the
+    owner of a summoned target. Flag `switchTargets` (true).
+  - It raises more every `summonCooldown` (700) ticks once fewer than `summonAgainBelow` (2) are left. Other mages still wait for all to fall.
+  - `SoulBurstGoal` (new, for any `ICastingMob`): `burstEnemies` (2) within `burstTrigger` (4) set it off. After `burstWindup` (24) it hurts
+    everyone within `burstRadius` (5) for `burstDamage` (6), throws them back and slows them for `burstSlowTicks` (60). `burstCooldown` (160),
+    flag `burst` (true).
+  - Tag `gmm:lich/allies` (entity types; empty): put the lich in it, and the dead it raises.
+  - `LichModel` (256x128, layer `gmm:lich#main`, drawn at 0.8 by `LichRenderer`), `PhylacteryModel` (64x32, layer `gmm:phylactery#main`).
+- `Mage`: `summon`, `startSummonCooldown`, `breakSpell`, `isKin` and `isInterruptibleByDefault` are now protected, for subclasses.
+- `Mage`: `wantsSummon`, `summonWaitsForLoss` and `getDefaultSummonCooldown` can be overridden. `BlinkAwayGoal` takes a default cooldown.
+- `FingeredArm`, taken out of `ShadowlordModel` for the Lich to share.
+- `ShadowlordModel`: his arms swing further and faster as he walks.
 - 👻 **Banshee** (`Banshee`, 0.6 x 1.95, 30 HP, claw 3, undead) — a wail that hurts and puts out torches.
   - `BreathAttackGoal` cone (8 blocks, 35 degrees either side, 40 ticks, 6 damage, recharge 0.33 every 60)
     after `wailWindup` (30 ticks, at most 55). `wailSpeed` (0.4 blocks a tick) is the first ring's speed.

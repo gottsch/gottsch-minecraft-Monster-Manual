@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "gmmtest:item/mummy_two_egg"
+  }
+}

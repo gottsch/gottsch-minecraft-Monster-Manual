@@ -125,6 +125,32 @@ public class GMMMobEffects {
     /** Alight with green fire, for half of what fire does. Set by {@link SkullfireEffect#ignite}. */
     public static final RegistryObject<MobEffect> SKULLFIRE = EFFECTS.register("skullfire", SkullfireEffect::new);
 
+    /** The share of all healing that each level of {@link #MUMMY_ROT} takes away. */
+    private static final float ROT_PER_LEVEL = 0.5F;
+
+    /** A curse on healing of every kind: one level halves it and two stop it. {@code MummyRotEvents} does the taking. */
+    public static final RegistryObject<MobEffect> MUMMY_ROT = EFFECTS.register("mummy_rot",
+            () -> new MobEffect(MobEffectCategory.HARMFUL, 0x8E9A4E) {});
+
+    /** Add {@code levels} of {@link #MUMMY_ROT} to {@code target}, to {@code maxLevels} at most, starting its {@code ticks} again. */
+    public static void rot(LivingEntity target, int levels, int maxLevels, int ticks, @Nullable Entity source) {
+        if (levels < 1 || maxLevels < 1) {
+            return;
+        }
+        MobEffectInstance existing = target.getEffect(MUMMY_ROT.get());
+        int had = existing == null ? 0 : existing.getAmplifier() + 1;
+        // a lesser rot leaves a greater one as it is
+        if (had <= maxLevels) {
+            target.addEffect(new MobEffectInstance(MUMMY_ROT.get(), ticks, Math.min(maxLevels, had + levels) - 1), source);
+        }
+    }
+
+    /** The share of any healing that {@code entity} still gets, 0 to 1. */
+    public static float healingLeft(LivingEntity entity) {
+        MobEffectInstance rot = entity.getEffect(MUMMY_ROT.get());
+        return rot == null ? 1.0F : Math.max(0.0F, 1.0F - ROT_PER_LEVEL * (rot.getAmplifier() + 1));
+    }
+
     /** Called from the GMM constructor to attach the registry to the mod event bus. */
     public static void register(IEventBus modEventBus) {
         EFFECTS.register(modEventBus);

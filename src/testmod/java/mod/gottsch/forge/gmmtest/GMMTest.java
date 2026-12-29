@@ -24,6 +24,11 @@ import mod.gottsch.forge.gmm.core.entity.monster.spider.CryptSpider;
 import mod.gottsch.forge.gmm.core.entity.monster.spider.CryptSpiderling;
 import mod.gottsch.forge.gmm.core.entity.monster.Flameskull;
 import mod.gottsch.forge.gmm.core.entity.projectile.SkullfireSpell;
+import mod.gottsch.forge.gmm.core.entity.monster.zombie.Mummy;
+import mod.gottsch.forge.gmm.core.entity.monster.zombie.MummyLord;
+import mod.gottsch.forge.gmm.core.entity.monster.mage.Lich;
+import mod.gottsch.forge.gmm.core.entity.monster.mage.Phylactery;
+import mod.gottsch.forge.gmm.core.entity.projectile.GraspingWrapSpell;
 import mod.gottsch.forge.gmm.core.entity.monster.spider.Cocoon;
 import mod.gottsch.forge.gmm.core.entity.projectile.WebGlob;
 import mod.gottsch.forge.gmm.core.entity.projectile.WebSnare;
@@ -252,6 +257,25 @@ public class GMMTest {
     public static final RegistryObject<EntityType<WebSnare>> WEB_SNARE = ENTITIES.register("web_snare",
             () -> EntityType.Builder.<WebSnare>of(WebSnare::new, MobCategory.MISC)
                     .sized(WebSnare.WIDTH, WebSnare.HEIGHT).clientTrackingRange(4).build("web_snare"));
+    public static final RegistryObject<EntityType<Mummy>> MUMMY = ENTITIES.register("mummy",
+            () -> EntityType.Builder.<Mummy>of(Mummy::new, MobCategory.MONSTER)
+                    .sized(Mummy.WIDTH, Mummy.HEIGHT).clientTrackingRange(10).build("mummy"));
+    /** The mummy with a finer model, to set beside the other. */
+    public static final RegistryObject<EntityType<Mummy>> MUMMY_TWO = ENTITIES.register("mummy_two",
+            () -> EntityType.Builder.<Mummy>of(Mummy::new, MobCategory.MONSTER)
+                    .sized(Mummy.WIDTH, Mummy.HEIGHT).clientTrackingRange(10).build("mummy_two"));
+    public static final RegistryObject<EntityType<MummyLord>> MUMMY_LORD = ENTITIES.register("mummy_lord",
+            () -> EntityType.Builder.<MummyLord>of(MummyLord::new, MobCategory.MONSTER)
+                    .sized(MummyLord.WIDTH, MummyLord.HEIGHT).clientTrackingRange(10).build("mummy_lord"));
+    public static final RegistryObject<EntityType<Lich>> LICH = ENTITIES.register("lich",
+            () -> EntityType.Builder.<Lich>of(Lich::new, MobCategory.MONSTER)
+                    .sized(Lich.WIDTH, Lich.HEIGHT).clientTrackingRange(10).build("lich"));
+    public static final RegistryObject<EntityType<Phylactery>> PHYLACTERY = ENTITIES.register("phylactery",
+            () -> EntityType.Builder.<Phylactery>of(Phylactery::new, MobCategory.MONSTER)
+                    .sized(Phylactery.WIDTH, Phylactery.HEIGHT).clientTrackingRange(10).build("phylactery"));
+    public static final RegistryObject<EntityType<GraspingWrapSpell>> GRASPING_WRAP = ENTITIES.register("grasping_wrap",
+            () -> EntityType.Builder.<GraspingWrapSpell>of(GraspingWrapSpell::new, MobCategory.MISC)
+                    .sized(0.4F, 0.4F).clientTrackingRange(8).updateInterval(2).build("grasping_wrap"));
     public static final RegistryObject<EntityType<Banshee>> BANSHEE = ENTITIES.register("banshee",
             () -> EntityType.Builder.of(Banshee::new, MobCategory.MONSTER)
                     .sized(Banshee.WIDTH, Banshee.HEIGHT).clientTrackingRange(10).build("banshee"));
@@ -315,6 +339,11 @@ public class GMMTest {
             ITEMS.register("daemon_egg", () -> new ForgeSpawnEggItem(DAEMON, 0x5A1410, 0xFF8A1E, new Item.Properties())),
             ITEMS.register("kobold_egg", () -> new ForgeSpawnEggItem(KOBOLD, WHITE, WHITE, new Item.Properties())),
             ITEMS.register("shadow_egg", () -> new ForgeSpawnEggItem(SHADOW, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("mummy_egg", () -> new ForgeSpawnEggItem(MUMMY, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("mummy_two_egg", () -> new ForgeSpawnEggItem(MUMMY_TWO, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("mummy_lord_egg", () -> new ForgeSpawnEggItem(MUMMY_LORD, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("lich_egg", () -> new ForgeSpawnEggItem(LICH, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("phylactery_egg", () -> new ForgeSpawnEggItem(PHYLACTERY, WHITE, WHITE, new Item.Properties())),
             ITEMS.register("banshee_egg", () -> new ForgeSpawnEggItem(BANSHEE, WHITE, WHITE, new Item.Properties())),
             ITEMS.register("flesh_golem_egg", () -> new ForgeSpawnEggItem(FLESH_GOLEM, WHITE, WHITE, new Item.Properties())),
             ITEMS.register("headless_egg", () -> new ForgeSpawnEggItem(HEADLESS, 0xC79A78, 0x7A4A32, new Item.Properties())),
@@ -393,6 +422,13 @@ public class GMMTest {
         Spectator.spells = Spectator.createSpells(HARM.get(), PARALYSIS.get());
         Shadowlord.spells = Shadowlord.createSpells(ENERVATION.get(), HARM.get());
         Shadowlord.shedMob = SHADOW.get();
+        MummyLord.spells = MummyLord.createSpells(GRASPING_WRAP.get(), HARM.get());
+        MummyLord.servantType = MUMMY.get();
+        Lich.spells = Lich.createSpells(RAY_OF_FROST.get(), DISINTEGRATE.get(), PARALYSIS.get(), DARK_STAR.get(), FINGER_OF_DEATH.get());
+        Lich.summonMobs = new WeightedCollection<>();
+        Lich.summonMobs.add(3.0D, EntityType.SKELETON);
+        Lich.summonMobs.add(2.0D, EntityType.ZOMBIE);
+        Lich.phylacteryType = PHYLACTERY.get();
         Daemon.fireballLauncher = Daemon.createFireball(FIREBALL.get());
         Daemon.fireSpoutLauncher = (daemon, x, y, z, x2, y2, z2) -> {
             FireSpoutSpell spout = new FireSpoutSpell(FIRE_SPOUT.get(), daemon.level());
@@ -427,6 +463,11 @@ public class GMMTest {
         event.put(CRYPT_SPIDER.get(), CryptSpider.createAttributes().build());
         event.put(CRYPT_SPIDERLING.get(), CryptSpiderling.createAttributes().build());
         event.put(COCOON.get(), Cocoon.createAttributes().build());
+        event.put(MUMMY.get(), Mummy.createAttributes().build());
+        event.put(MUMMY_TWO.get(), Mummy.createAttributes().build());
+        event.put(MUMMY_LORD.get(), MummyLord.createAttributes().build());
+        event.put(LICH.get(), Lich.createAttributes().build());
+        event.put(PHYLACTERY.get(), Phylactery.createAttributes().build());
         event.put(BANSHEE.get(), Banshee.createAttributes().build());
         event.put(FLESH_GOLEM.get(), FleshGolem.createAttributes().build());
         event.put(BODAK.get(), Bodak.createAttributes().build());
@@ -466,6 +507,10 @@ public class GMMTest {
         placeOnGround(event, CRYPT_SPIDER.get());
         placeOnGround(event, CRYPT_SPIDERLING.get());
         placeOnGround(event, COCOON.get());
+        placeOnGround(event, MUMMY.get());
+        placeOnGround(event, MUMMY_LORD.get());
+        placeOnGround(event, LICH.get());
+        placeOnGround(event, PHYLACTERY.get());
         placeOnGround(event, BANSHEE.get());
         placeOnGround(event, FLESH_GOLEM.get());
         placeOnGround(event, BODAK.get());

@@ -75,6 +75,8 @@ public class GMMDamageTypes {
     public static final ResourceKey<DamageType> MUD_BREATH = register("mud_breath");
     // the Smoke Mephit's, as harmless
     public static final ResourceKey<DamageType> SMOKE_BREATH = register("smoke_breath");
+    // the Mummy Lord's bandage: armor and shields stop it
+    public static final ResourceKey<DamageType> GRASPING_WRAP = register("grasping_wrap");
     // the Banshee's: a blow of sound, so armor and shields stop it
     public static final ResourceKey<DamageType> WAIL = register("wail");
     // the Bombardier Beetle's

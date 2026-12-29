@@ -44,16 +44,14 @@ import net.minecraft.world.entity.Mob;
 public class ShadowlordModel<T extends Shadowlord> extends HierarchicalModel<T> implements ArmedModel {
     public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(GMM.MOD_ID, "shadowlord"), "main");
 
-    private static final int FINGERS = 3;
-
     private final ModelPart root;
     private final ModelPart body;
     private final ModelPart head;
     private final ModelPart belt;
     private final ModelPart cape;
     private final ModelPart innerCape;
-    private final Arm right;
-    private final Arm left;
+    private final FingeredArm right;
+    private final FingeredArm left;
 
     public ShadowlordModel(ModelPart root) {
         this.root = root;
@@ -62,8 +60,8 @@ public class ShadowlordModel<T extends Shadowlord> extends HierarchicalModel<T> 
         this.belt = this.body.getChild("belt");
         this.cape = this.body.getChild("cape");
         this.innerCape = this.body.getChild("inner_cape");
-        this.right = new Arm(this.body, "right_", -1.0F);
-        this.left = new Arm(this.body, "left_", 1.0F);
+        this.right = new FingeredArm(this.body, "right_", -1.0F);
+        this.left = new FingeredArm(this.body, "left_", 1.0F);
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -203,7 +201,7 @@ public class ShadowlordModel<T extends Shadowlord> extends HierarchicalModel<T> 
         this.belt.getChild("right_cloth").zRot += Mth.sin(ageInTicks * 0.07F) * 0.04F;
         this.belt.getChild("left_cloth").zRot -= Mth.sin(ageInTicks * 0.07F + 1.0F) * 0.04F;
 
-        float swing = Mth.cos(limbSwing * 0.25F) * 0.5F * limbSwingAmount;
+        float swing = Mth.cos(limbSwing * 0.4F) * 0.6F * pace;
         this.right.pose(swing, ageInTicks, !entity.getItemInHand(hand(entity, HumanoidArm.RIGHT)).isEmpty());
         this.left.pose(-swing, ageInTicks, !entity.getItemInHand(hand(entity, HumanoidArm.LEFT)).isEmpty());
         float cast = entity.getCastPose(ageInTicks - entity.tickCount);
@@ -229,61 +227,12 @@ public class ShadowlordModel<T extends Shadowlord> extends HierarchicalModel<T> 
     /** To the palm, less the length of the vanilla arm that the item layer allows for. */
     @Override
     public void translateToHand(HumanoidArm side, PoseStack poseStack) {
-        Arm arm = side == HumanoidArm.RIGHT ? this.right : this.left;
+        FingeredArm arm = side == HumanoidArm.RIGHT ? this.right : this.left;
         this.root.translateAndRotate(poseStack);
         this.body.translateAndRotate(poseStack);
         arm.arm.translateAndRotate(poseStack);
         arm.forearm.translateAndRotate(poseStack);
         arm.hand.translateAndRotate(poseStack);
         poseStack.translate(0.0F, -7.0F / 16.0F, 0.0F);
-    }
-
-    /** One arm, down to its fingers. */
-    private static class Arm {
-        private final ModelPart arm;
-        private final ModelPart forearm;
-        private final ModelPart hand;
-        private final ModelPart thumb;
-        private final ModelPart[] fingers = new ModelPart[FINGERS];
-        private final float side;
-
-        Arm(ModelPart body, String prefix, float side) {
-            this.arm = body.getChild(prefix + "arm");
-            this.forearm = this.arm.getChild(prefix + "forearm");
-            this.hand = this.forearm.getChild(prefix + "hand");
-            this.thumb = this.hand.getChild(prefix + "thumb");
-            for (int i = 0; i < FINGERS; i++) {
-                this.fingers[i] = this.hand.getChild(prefix + "finger_" + i);
-            }
-            this.side = side;
-        }
-
-        void pose(float swing, float age, boolean holding) {
-            this.arm.xRot += swing;
-            this.arm.zRot -= (Mth.cos(age * 0.09F) * 0.04F + 0.04F) * this.side;
-            for (int i = 0; i < FINGERS; i++) {
-                this.fingers[i].zRot += (holding ? 0.85F : Mth.sin(age * 0.08F + i * 0.7F) * 0.08F) * this.side;
-            }
-            if (holding) {
-                this.thumb.zRot += 0.5F * this.side;
-            }
-        }
-
-        /** Straight out along the line of sight, the fingers and thumb spread wide. */
-        void reach(float amount, float pitch, float yaw, float age) {
-            turn(this.arm, amount, pitch - Mth.HALF_PI + Mth.sin(age * 0.3F) * 0.03F, yaw, 0.0F);
-            turn(this.forearm, amount, 0.0F, 0.0F, 0.0F);
-            turn(this.hand, amount, 0.0F, 0.0F, 0.0F);
-            for (int i = 0; i < FINGERS; i++) {
-                turn(this.fingers[i], amount, (i - (FINGERS - 1) / 2.0F) * 0.42F, 0.0F, -0.12F * this.side);
-            }
-            turn(this.thumb, amount, -1.05F, 0.0F, 0.1F * this.side);
-        }
-
-        private static void turn(ModelPart part, float amount, float x, float y, float z) {
-            part.xRot = Mth.lerp(amount, part.xRot, x);
-            part.yRot = Mth.lerp(amount, part.yRot, y);
-            part.zRot = Mth.lerp(amount, part.zRot, z);
-        }
     }
 }
