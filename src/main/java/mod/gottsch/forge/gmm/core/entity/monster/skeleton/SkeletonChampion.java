@@ -79,6 +79,7 @@ public class SkeletonChampion extends GMMMonster {
 
     public SkeletonChampion(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);
+        this.xpReward = 15;
     }
 
     @Override

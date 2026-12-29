@@ -106,7 +106,7 @@ public class Shadowlord extends GMMMonster implements ICastingMob {
 
 	public Shadowlord(EntityType<? extends Monster> entityType, Level level) {
 		super(entityType, level);
-		this.xpReward = 8;
+		this.xpReward = 40;
 	}
 
 	protected void registerGoals() {
@@ -143,7 +143,7 @@ public class Shadowlord extends GMMMonster implements ICastingMob {
 	public static AttributeSupplier.Builder createAttributes() {
 		return Monster.createMonsterAttributes()
 				.add(Attributes.ATTACK_DAMAGE, 8.0D)
-				.add(Attributes.MAX_HEALTH, 50.0D)
+				.add(Attributes.MAX_HEALTH, 80.0D)
 				.add(Attributes.ARMOR, 10.0D)
 				.add(Attributes.ARMOR_TOUGHNESS, 1.0D)
 				.add(Attributes.KNOCKBACK_RESISTANCE, 0.8)
@@ -153,7 +153,7 @@ public class Shadowlord extends GMMMonster implements ICastingMob {
 
 	@Override
 	public boolean requiresCustomPersistence() {
-		return !MobConfigHelper.get(this).flag("despawn", true);
+		return !MobConfigHelper.get(this).flag("despawn", false);
 	}
 
 	@Override

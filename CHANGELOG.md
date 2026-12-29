@@ -49,6 +49,11 @@ The three canines spawn in packs, howl to call the rest of the pack, and bite ha
   - **Spectator:** mostly Harm, sometimes Paralysis.
   - **Shadowlord:** Harm and the Enervation beam. It stands still to hold the beam, and a melee hit breaks it.
   - **Daemon:** throws a Fireball when you are too far off for its fire spouts.
+- **Bosses are worth fighting:**
+  - The **Shadowlord** has 80 health (was 50) and gives 40 XP (was 8). He no longer despawns, unless the mod he is in says so.
+  - The **Beholder** and **Death Tyrant** have 50 health (was 36), and give 35 and 40 XP (was 20).
+  - The **Daemon** gives 50 XP (was 10), but none if something summoned it.
+  - The **Minotaur**, **Skeleton Champion**, **Bodak** and **Wight** give 15 XP (was 5).
 - Disarm and Withering Gaze can now be 3D models instead of flat pictures, in mods that turn them on.
 - Rocks thrown by Orcs can now be a tumbling 3D stone instead of a flat picture, in mods that turn it on.
 

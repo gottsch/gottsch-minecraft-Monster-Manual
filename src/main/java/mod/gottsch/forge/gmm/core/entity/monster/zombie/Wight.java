@@ -132,6 +132,7 @@ public class Wight extends GMMMonster implements RangedAttackMob, ICastingMob {
 
     public Wight(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);
+        this.xpReward = 15;
         // defaults to melee until equipment is set (finalizeSpawn, or setItemSlot during an NBT
         // load); mirrors BowSkeleton's own defensive call in its constructor.
         this.reassessWeaponGoal();
