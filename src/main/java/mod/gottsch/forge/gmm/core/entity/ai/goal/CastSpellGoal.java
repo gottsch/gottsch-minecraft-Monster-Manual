@@ -173,7 +173,7 @@ public class CastSpellGoal extends Goal {
         if (this.mob.getTarget() == null) {
             return false;
         }
-        if (this.mob instanceof ICastingMob caster && caster.isChanneling()) {
+        if (this.mob instanceof ICastingMob caster && caster.isTooBusyToCast()) {
             // the cooldown runs from the end of a spell that is held
             this.cooldownUntilTime = this.mob.level().getGameTime() + this.cooldownTime;
             return false;
@@ -287,7 +287,7 @@ public class CastSpellGoal extends Goal {
      * before {@link #canUse} is asked again, and must not begin another charge then.
      */
     private boolean isResting() {
-        return this.mob instanceof ICastingMob caster && caster.isChanneling()
+        return this.mob instanceof ICastingMob caster && caster.isTooBusyToCast()
                 || this.cooldownTime > 0 && this.mob.level().getGameTime() < this.cooldownUntilTime;
     }
 

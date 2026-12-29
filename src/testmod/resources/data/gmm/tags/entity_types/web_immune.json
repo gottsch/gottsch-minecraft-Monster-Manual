@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "gmmtest:web_spider",
+    "gmmtest:crypt_spider",
+    "gmmtest:crypt_spiderling",
+    "gmmtest:cocoon"
+  ]
+}

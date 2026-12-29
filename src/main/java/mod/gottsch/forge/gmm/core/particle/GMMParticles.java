@@ -76,6 +76,10 @@ public class GMMParticles {
 	public static final RegistryObject<SimpleParticleType> LINGERING_FLAME =
 			PARTICLES.register("lingering_flame", () -> new SimpleParticleType(false) {});
 
+	/** Vanilla's flame, in green: the Flameskull's, and whatever it sets alight. */
+	public static final RegistryObject<SimpleParticleType> GREEN_FLAME =
+			PARTICLES.register("green_flame", () -> new SimpleParticleType(false) {});
+
 	public static void register(IEventBus modEventBus) {
 		PARTICLES.register(modEventBus);
 	}

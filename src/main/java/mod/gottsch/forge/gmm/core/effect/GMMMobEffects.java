@@ -70,6 +70,12 @@ public class GMMMobEffects {
                     .addAttributeModifier(Attributes.MOVEMENT_SPEED, "b7b0b1b2-9c3d-4e2a-8f1a-2d6e4c9a7b1f",
                             -1.0D, AttributeModifier.Operation.MULTIPLY_TOTAL));
 
+    /** Wading through a web spider's web (see {@code WebSnare}): each level takes a tenth off walking speed. */
+    public static final RegistryObject<MobEffect> WEBBED = EFFECTS.register("webbed",
+            () -> new MobEffect(MobEffectCategory.HARMFUL, 0xD8CF9A) {}
+                    .addAttributeModifier(Attributes.MOVEMENT_SPEED, "3e8d5a52-7c1f-4d5b-9a64-0f2b7c6e91d4",
+                            -0.1D, AttributeModifier.Operation.MULTIPLY_TOTAL));
+
     /**
      * A pure marker effect: "a leech is on you, and you cannot heal." {@code Leech} renews it every
      * second for a little over that while attached, at amplifier = leeches on the victim minus one, so
@@ -115,6 +121,9 @@ public class GMMMobEffects {
             target.setHealth(target.getMaxHealth());
         }
     }
+
+    /** Alight with green fire, for half of what fire does. Set by {@link SkullfireEffect#ignite}. */
+    public static final RegistryObject<MobEffect> SKULLFIRE = EFFECTS.register("skullfire", SkullfireEffect::new);
 
     /** Called from the GMM constructor to attach the registry to the mod event bus. */
     public static void register(IEventBus modEventBus) {

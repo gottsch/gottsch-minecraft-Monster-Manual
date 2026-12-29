@@ -27,10 +27,72 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     dormant again. `guardRadius` (8). Never despawns. Ignores Creative players and its owner.
   - Flags: `berserk` (true), `attacksPlayers` (true), `attacksMonsters` (false).
   - `FleshGolemModel` (64x64, layer `gmm:flesh_golem#main`); its eyes glow while berserk.
+- 💀 **Flameskull** (`Flameskull`, 0.65 x 0.8, 20 HP, undead; register it `fireImmune()`) — hovers, spits, dashes, and rekindles.
+  - Set `Flameskull.spellCaster`, e.g. `GMMHurtingProjectile.launcher(SKULLFIRE.get(), -1)`:
+    with no color of its own, it charges in green flame.
+    `spellChargeTime` (35), `spellCooldown` (45), `hoverDistance` (6).
+  - `SkullfireSpell` (`StraightSpell`; size it 0.3 x 0.3): `damage` (4), `burnTime` (2 s), `speed` (0.55), `lifetime` (60).
+    New damage type `gmm:skullfire_spell`, in `minecraft:is_fire`. Drawn by `SkullfireRenderer` / `SkullfireModel`.
+  - Dash (flag `dash`): `dashWindup` (22), `dashSpeed` (0.75), `dashRange` (12), `dashDamage` (6), `dashBurn` (3 s),
+    `dashCooldown` (120). A wall or a raised shield dazes it for `dazeTime` (50), taking `dazedDamage` (1.5) times as much.
+  - Rekindle (flag `rekindle`): `die` leaves it alive as a bare skull with `skullHealth` (6), lit again after
+    `rekindleTime` (160) at `rekindleHealth` (0.6). Water, rain, a splash water bottle or a snowball ends it. Loot, XP and the
+    death event come only with the real death. `/kill` and the void skip the skull.
+  - New effect `gmm:skullfire`, set by `SkullfireEffect.ignite(victim, seconds, damage, source)`: green fire, `burnDamage`
+    (0.5 a second, half of vanilla's; a key of both the skull and its bolt, in steps of 0.5). Damage type `gmm:skullfire`, in
+    `is_fire` and `bypasses_armor`. Fire Protection shortens it, Fire Resistance stops the damage, and water, rain, powder
+    snow or a splash water bottle puts it out (`SkullfireEvents`, which also tells other clients, with vanilla's packets).
+  - `SkullfireOverlay` draws it on mobs and across the screen, from soul fire's sprites tinted green. New particle `gmm:green_flame`.
+  - `FlameskullModel` (64x64, layer `gmm:flameskull#main`), `SkullfireModel` (32x32, layer `gmm:skullfire#main`).
+- 🕷️ **Web Spider** (`WebSpider`, 0.95 x 0.9, 18 HP, bite 3) — spits a web at a target 3 to 12 blocks away.
+  - Consumer hook: `WebSpider.webLauncher`, usually `WebGlob.spit(globType, webType, ...)`. Without it, it only bites.
+  - `webRange` (12), `webMinRange` (3), `webWindup` (20 ticks), `webCooldown` (100). Not at a target already `gmm:webbed`.
+  - `WebGlob` (projectile; 0.35 in the test mod) does no damage; `speed` (0.6). `WebGlobRenderer` needs `SlingStoneModel`'s layer.
+  - `WebSnare` (plain entity, `WIDTH` x `HEIGHT` 1.5 x 0.4; no block is placed): `duration` (300 ticks), `slowness`
+    (4 levels), `toughness` (3 damage). Spares its own spider and the entity type tag `gmm:web_immune` (vanilla spiders;
+    add your own). `WebSnareRenderer`, `WebSnareModel` (layer `gmm:web_snare#main`).
+  - New effect `gmm:webbed`: each level takes a tenth off movement speed.
+- 🕸️ **Crypt Spider** (`CryptSpider`, 0.95 x 0.9, 30 HP, 4 armor, bite 5) — lays its cocoons on its first tick. Not when
+  it was itself summoned or converted.
+  - Consumer hooks: `CryptSpider.cocoonType`, `Cocoon.spiderlingType` (set both after registration).
+  - `cocoons` (flag, true), `cocoonMin` (2), `cocoonMax` (3). On sturdy floor, in the open, in its sight,
+    within 3 blocks and a block up or down.
+  - `Cocoon` (a mob, 0.6 x 0.85, 6 HP): waits for a Survival player in sight within `wakeRange` (8), then hatches after
+    `hatchTime` (200 ticks, plus up to 40) into `hatchMin` (2) to `hatchMax` (3); rocks for the last `warning` (40).
+  - `CryptSpiderling` (0.45 x 0.35, 4 HP, bite 1.5), drawn with the Crypt Spider's model at 0.4.
+  - `WallClimb.Navigation` moves on from a step once the mob stands in the middle of it. At 0.95 wide a mob placed there,
+    as a spawn egg does, had a path but never took a step.
+  - `WebSnareRenderer` culls back faces and spreads overlapping webs over five heights, so that neither flickers.
+  - Layers `gmm:web_spider#main`, `gmm:crypt_spider#main` (both 128x128), `gmm:cocoon#main`.
+- `GMMSpider` — base for both: climbs, ignores cobwebs and poison, hunts by day too.
 - `HoveringMonster` — the mephits' flight, now a base class shared with the Banshee. Mephits unchanged.
 - `IBreathingMob` — `hasBreathParticles`, `getBreathFrontSpeed`, `onBreathBegin` and `onBreathAdvance`, for a
   breath the mob draws itself or that does something along the way. The defaults change nothing.
-- Egg pictures for both: `gmm:item/egg/banshee` and `gmm:item/egg/flesh_golem`.
+- Egg pictures: `gmm:item/egg/banshee`, `flesh_golem`, `web_spider` and `crypt_spider`.
+
+### Changed
+- Dev clients now load Jade (`runtimeOnly`; left out of datagen, the game tests and the jar).
+- **Shadowlord** — new model, texture and abilities. Health, spells, minions, the aura and the metal/gold rules are unchanged.
+  - `cloakedDamage` (0.5): the share of any damage that reaches him at light `darkLight` (2) or less, rising to all of it
+    at `brightLight` (8). Not for gold, `SHADOW_BANE` or damage that bypasses invulnerability. `isCloaked()` is synced.
+  - Shadow step: `shadowStep` (flag, true), `stepCooldown` (200 ticks), `stepMinRange` (6), `stepRange` (20). Both ends
+    must be darker than `brightLight` and the far one in his sight. A blow in the first 22 ticks stops it.
+  - `SHADOW_MINOR_BANE` now works on him as on the Shadow: +1 damage, and it goes through half of the cloak.
+  - The step opens a pool first (synced `isPoolOpen()`, `getPool(partialTick)`, texture `shadow_pool.png`): it spreads, he
+    sinks, it closes, he moves, and the same in reverse. While `isUnder()` he cannot be picked, hit or hurt.
+  - `getCastingPoint()` is his outstretched left hand, so spells no longer leave from his eyes. The pose is
+    `getCastPose(partialTick)`, client only, from a synced casting flag. `ShadowlordModel` is now for `Shadowlord` only.
+  - New consumer hook `Shadowlord.shedMob` (usually the Shadow): `shedCount` (2) of them, once, at `shedHealth` (0.5).
+    Without it he sheds nothing. They are stamped as his, `SUMMONED`.
+  - Removed: the poison (`poisonProbability`, `poisonDuration`) and the Daemon (`summonDaemon*`). `Shadowlord.summonDaemon`
+    is deprecated and ignored, so mods that set it still compile.
+  - `ShadowlordModel` is a `HierarchicalModel` (was `HumanoidModel`), 128x128; the hands close round a held item. Same
+    layer. `ShadowlordEyeLayer` is gone (`GMMEyesLayer`); `shadowlord_2.png` is now `shadowlord.png`.
+- `ICastingMob#isTooBusyToCast` — asked by `CastSpellGoal` where it asked `isChanneling`, which is the default answer.
+- `BlinkUtil` — `landingSpot` is public, and `blink` can take its own sound.
+- **Headless** — each arm folds in where a wall would cut through it, here or half a block ahead: 1.7 blocks
+  across held wide, 0.95 folded. Drawing only; the hitbox is unchanged. `Headless#isArmCramped`, `#getArmFold`.
+- `RockRenderer` — protected constructor that takes a texture.
 
 ## [1.2.0] - Unreleased
 

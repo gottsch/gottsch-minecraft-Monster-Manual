@@ -209,6 +209,9 @@ public class GMMTags {
         // and whatever haunts the same halls.
         public static final TagKey<EntityType<?>> BANSHEE_ALLIES = mod(GMM.MOD_ID, "banshee/allies");
 
+        // Walks through a web spider's web, and is passed by its spit. gmm ships the vanilla spiders; add your own.
+        public static final TagKey<EntityType<?>> WEB_IMMUNE = mod(GMM.MOD_ID, "web_immune");
+
         // Who a kobold draws courage from: counted for its nerve, fetched when it is alone, spared by its
         // stones and never its target. gmm ships it empty; put the kobold itself in it, and any mob it serves.
         public static final TagKey<EntityType<?>> KOBOLD_ALLIES = mod(GMM.MOD_ID, "kobold/allies");

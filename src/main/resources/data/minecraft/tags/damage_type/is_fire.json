@@ -5,6 +5,8 @@
     "gmm:fire_flare",
     "gmm:fireball_spell",
     "gmm:scorching_ray_spell",
-    "gmm:firewall_spell"
+    "gmm:skullfire_spell",
+    "gmm:firewall_spell",
+    "gmm:skullfire"
   ]
 }

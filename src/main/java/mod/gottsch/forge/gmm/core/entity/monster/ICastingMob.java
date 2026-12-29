@@ -26,6 +26,11 @@ public interface ICastingMob {
         return false;
     }
 
+    /** True while it can't begin a spell. One already charging is lost. Holding a spell counts. */
+    default boolean isTooBusyToCast() {
+        return isChanneling();
+    }
+
     /** Called with a spell just cast that lasts for as long as this mob holds it. See {@link HeldSpell}. */
     default void channel(Entity spell) {
     }

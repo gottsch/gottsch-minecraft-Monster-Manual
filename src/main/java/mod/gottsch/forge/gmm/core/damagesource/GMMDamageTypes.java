@@ -45,6 +45,10 @@ public class GMMDamageTypes {
     // the Red Mage's: both, like firewall_spell, are in minecraft:is_fire, and the ray in bypasses_cooldown too
     public static final ResourceKey<DamageType> FIREBALL_SPELL = register("fireball_spell");
     public static final ResourceKey<DamageType> SCORCHING_RAY_SPELL = register("scorching_ray_spell");
+    // the Flameskull's, in minecraft:is_fire
+    public static final ResourceKey<DamageType> SKULLFIRE_SPELL = register("skullfire_spell");
+    // burning with its green fire (SkullfireEffect), in is_fire and bypasses_armor
+    public static final ResourceKey<DamageType> SKULLFIRE = register("skullfire");
     // the Black Mage's. Enervation is in bypasses_cooldown and no_impact; Finger of Death is in bypasses_armor
     public static final ResourceKey<DamageType> DARK_STAR_SPELL = register("dark_star_spell");
     public static final ResourceKey<DamageType> ENERVATION_SPELL = register("enervation_spell");

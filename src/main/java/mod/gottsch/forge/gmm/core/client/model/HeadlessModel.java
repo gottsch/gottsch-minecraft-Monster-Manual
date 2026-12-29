@@ -1,5 +1,7 @@
 package mod.gottsch.forge.gmm.core.client.model;
 
+import mod.gottsch.forge.gmm.core.entity.monster.Headless;
+import net.minecraft.world.entity.HumanoidArm;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import mod.gottsch.forge.gmm.core.GMM;
@@ -49,6 +51,9 @@ public class HeadlessModel<T extends Entity> extends HumanlikeModel<T> {
 	private boolean changeAttackArm;
 	private long changeAttackArmTime;
 
+	private float leftFold;
+	private float rightFold;
+
 	public HeadlessModel(ModelPart root) {
 		this.leftLeg = root.getChild("left_leg");
 		this.rightLeg = root.getChild("right_leg");
@@ -94,6 +99,14 @@ public class HeadlessModel<T extends Entity> extends HumanlikeModel<T> {
 	}
 
 	@Override
+	public void prepareMobModel(T entity, float limbSwing, float limbSwingAmount, float partialTick) {
+		if (entity instanceof Headless headless) {
+			this.leftFold = headless.getArmFold(HumanoidArm.LEFT, partialTick);
+			this.rightFold = headless.getArmFold(HumanoidArm.RIGHT, partialTick);
+		}
+	}
+
+	@Override
 	public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
 		// legs
 		float f = 1.0F;
@@ -129,6 +142,20 @@ public class HeadlessModel<T extends Entity> extends HumanlikeModel<T> {
 		// bob the arms
 		bobModelPart(this.rightArm, ageInTicks, 1.0F);
 		bobModelPart(this.leftArm, ageInTicks, -1.0F);
+
+		fold(this.rightArm, this.rightLowerArm, this.rightFold, -1.0F, 0.55F);
+		fold(this.leftArm, this.leftLowerArm, this.leftFold, 1.0F, 0.35F);
+	}
+
+	/**
+	 * Brings an arm in against the body, forearm across the belly. The two take a different lift, so the
+	 * forearms don't meet at the same height.
+	 */
+	private static void fold(ModelPart arm, ModelPart lowerArm, float amount, float side, float lift) {
+		arm.x = Mth.lerp(amount, arm.x, side * 4.8F);
+		arm.zRot *= 1.0F - amount;
+		arm.xRot -= lift * amount;
+		lowerArm.yRot = side * 0.7F * amount;
 	}
 
 	public static void bobModelPart(ModelPart part, float age, float direction) {

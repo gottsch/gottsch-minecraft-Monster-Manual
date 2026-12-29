@@ -1,24 +1,34 @@
 package mod.gottsch.forge.gmm.core.entity.monster;
 
-import mod.gottsch.forge.gmm.core.entity.ai.goal.HoldSpellGoal;
-import mod.gottsch.forge.gmm.core.entity.projectile.GMMHurtingProjectile;
-import mod.gottsch.forge.gmm.core.entity.projectile.HarmSpell;
-import mod.gottsch.forge.gmm.core.entity.projectile.EnervationSpell;
 import mod.gottsch.forge.gmm.core.GMM;
 import mod.gottsch.forge.gmm.core.config.MobConfig;
 import mod.gottsch.forge.gmm.core.config.MobConfigHelper;
 import mod.gottsch.forge.gmm.core.entity.ai.goal.CastSpellGoal;
+import mod.gottsch.forge.gmm.core.entity.ai.goal.HoldSpellGoal;
+import mod.gottsch.forge.gmm.core.entity.ai.goal.SeekDarknessGoal;
 import mod.gottsch.forge.gmm.core.entity.ai.goal.WeightedChanceSummonGoal;
+import mod.gottsch.forge.gmm.core.entity.ownership.Ownership;
+import mod.gottsch.forge.gmm.core.entity.ownership.OwnershipType;
+import mod.gottsch.forge.gmm.core.entity.projectile.EnervationSpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.GMMHurtingProjectile;
+import mod.gottsch.forge.gmm.core.entity.projectile.HarmSpell;
+import mod.gottsch.forge.gmm.core.sound.GMMSounds;
 import mod.gottsch.forge.gmm.core.tag.GMMTags;
-import mod.gottsch.forge.gottschcore.random.RandomHelper;
+import mod.gottsch.forge.gmm.core.util.BlinkUtil;
+import mod.gottsch.forge.gmm.core.util.CompanionSpawner;
 import mod.gottsch.forge.gottschcore.random.WeightedCollection;
 import mod.gottsch.forge.gottschcore.world.WorldInfo;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
@@ -37,6 +47,7 @@ import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FleeSunGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
@@ -50,18 +61,19 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Tier;
-import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.TieredItem;
+import net.minecraft.world.item.Tiers;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.EnumSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.function.Supplier;
-import mod.gottsch.forge.gmm.core.sound.GMMSounds;
 
 /**
  * Generalized from Dungeon Denizens. Shares Shadow's anti-metal {@code hurt()} mechanic --
@@ -84,12 +96,50 @@ public class Shadowlord extends GMMMonster implements ICastingMob {
 	public static WeightedCollection<Integer, CastSpellGoal.SpellLauncher> spells;
 	/** Consumer-supplied weighted list of minions Shadowlord can conjure. */
 	public static WeightedCollection<Double, EntityType<? extends Mob>> summonMobs;
-	/** Consumer-supplied rare Daemon-summon target. */
+	/** Consumer-supplied: what breaks off him at half health, usually the Shadow. */
+	public static EntityType<? extends Mob> shedMob;
+	/** @deprecated he no longer calls a Daemon, and this is ignored. Kept so that mods which set it still load. */
+	@Deprecated
 	public static EntityType<? extends Mob> summonDaemon;
 	public static Supplier<SoundEvent> ambientSound = () -> GMMSounds.SHADOWLORD_AMBIENT.get();
 	public static Supplier<SoundEvent> stepSound = () -> GMMSounds.SHADOWLORD_STEP.get();
 	/** Consumer-supplied default weapon; GMM owns no concrete item. */
 	public static Supplier<Item> weapon;
+
+	/** Whether the dark is shielding him. For the client, which does not know how dark the sky is. */
+	private static final EntityDataAccessor<Boolean> DATA_CLOAKED = SynchedEntityData.defineId(Shadowlord.class, EntityDataSerializers.BOOLEAN);
+	/** Going down into the dark, or still down there. */
+	private static final EntityDataAccessor<Boolean> DATA_SUNK = SynchedEntityData.defineId(Shadowlord.class, EntityDataSerializers.BOOLEAN);
+	/** The pool of dark he sinks into, and rises out of, is open. */
+	private static final EntityDataAccessor<Boolean> DATA_POOL = SynchedEntityData.defineId(Shadowlord.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<Boolean> DATA_CASTING = SynchedEntityData.defineId(Shadowlord.class, EntityDataSerializers.BOOLEAN);
+	private static final String SHED_TAG = "shed";
+	private static final double SHOULDER_OUT = 0.52D;
+	private static final double SHOULDER_UP = 1.9D;
+	private static final double ARM_LENGTH = 1.4D;
+	private static final int STEP_COLOR = 0x0A0C18;
+	/** Ticks the pool of dark takes to spread under him, or to close. */
+	private static final int POOL_TICKS = 8;
+	private static final int SINK_TICKS = 14;
+	/** How far he moves into the casting pose each tick, as a fraction of the whole. */
+	private static final float POSE_STEP = 0.15F;
+	/** Ticks the hand stays out after a cast. */
+	private static final int FOLLOW_THROUGH = 12;
+
+	private boolean casting;
+	private boolean shed;
+	/** When he may step again. */
+	private int stepReadyAt = 60;
+	private boolean stepping;
+	// client: 0 is standing, 1 is gone into the floor
+	private float sink;
+	private float sinkO;
+	private float pool;
+	private float poolO;
+	private float castPose;
+	private float castPoseO;
+	private int followThrough;
+	private int sunkTicks;
 
 	private double auraOfBlindessTime;
 	private int drainCooldownTime;
@@ -109,6 +159,15 @@ public class Shadowlord extends GMMMonster implements ICastingMob {
 		this.xpReward = 8;
 	}
 
+	@Override
+	public void defineSynchedData() {
+		super.defineSynchedData();
+		this.entityData.define(DATA_CLOAKED, true);
+		this.entityData.define(DATA_SUNK, false);
+		this.entityData.define(DATA_POOL, false);
+		this.entityData.define(DATA_CASTING, false);
+	}
+
 	protected void registerGoals() {
 		MobConfig config = MobConfigHelper.get(this);
 		this.goalSelector.addGoal(2, new RestrictSunGoal(this));
@@ -121,13 +180,8 @@ public class Shadowlord extends GMMMonster implements ICastingMob {
 		if (summonMobs != null) {
 			this.goalSelector.addGoal(7, new WeightedChanceSummonGoal(this, (int) config.number("summonCooldownTime", 1200), 100, summonMobs, (int) config.number("minSummonSpawns", 1), (int) config.number("maxSummonSpawns", 2)));
 		}
-		if (summonDaemon != null) {
-			this.goalSelector.addGoal(7, new WeightedChanceSummonGoal(this,
-					(int) config.number("summonDaemonCooldownTime", 2400),
-					config.number("summonDaemonProbability", 25.0),
-					summonDaemon, 1, 1));
-		}
 
+		this.goalSelector.addGoal(1, new ShadowStepGoal());
 		this.goalSelector.addGoal(4, new HoldSpellGoal(this));
 		this.goalSelector.addGoal(5, new MeleeAttackGoal(this, 1.1D, false));
 
@@ -208,7 +262,7 @@ public class Shadowlord extends GMMMonster implements ICastingMob {
 		 */
 		if (WorldInfo.isClientSide(this.level())) {
 			// general particles around body
-			for(int i = 0; i < 2; ++i) {
+			for(int i = 0; i < (this.isCloaked() ? 3 : 0); ++i) {
 				this.level().addParticle(ParticleTypes.SMOKE, this.getRandomX(0.5D), this.getRandomY(), this.getRandomZ(0.5D), 0.0D, 0.0D, 0.0D);
 			}
 
@@ -247,32 +301,259 @@ public class Shadowlord extends GMMMonster implements ICastingMob {
 		super.aiStep();
 	}
 
+	// --- light and dark ---------------------------------------------------------------------------------
+
+	/** Whether the dark is taking some of the harm meant for him. He smokes while it is. */
+	public boolean isCloaked() {
+		return this.entityData.get(DATA_CLOAKED);
+	}
+
+	private int light() {
+		return SeekDarknessGoal.lightAt(this.level(), this.blockPosition());
+	}
+
+	/** The share of a blow that reaches him: least in the dark, all of it in bright light. */
+	private float exposure() {
+		MobConfig config = MobConfigHelper.get(this);
+		double dark = config.number("darkLight", 2.0D);
+		double bright = Math.max(dark + 1.0D, config.number("brightLight", 8.0D));
+		return (float) Mth.clampedLerp(config.number("cloakedDamage", 0.5D), 1.0D, (this.light() - dark) / (bright - dark));
+	}
+
 	@Override
-	public boolean doHurtTarget(Entity target) {
-		if (super.doHurtTarget(target)) {
-			if (target instanceof Player) {
-				// inflict poison
-				if (RandomHelper.checkProbability(this.random, MobConfigHelper.get(this).number("poisonProbability", 25.0))) {
-					((LivingEntity) target).addEffect(new MobEffectInstance(MobEffects.POISON, (int) MobConfigHelper.get(this).number("poisonDuration", 200), 0), this);
-				}
+	protected void customServerAiStep() {
+		super.customServerAiStep();
+		this.entityData.set(DATA_CLOAKED, this.exposure() < 1.0F);
+		this.entityData.set(DATA_CASTING, this.casting || this.isChanneling());
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		this.sunkTicks = this.entityData.get(DATA_SUNK) ? this.sunkTicks + 1 : 0;
+		if (this.level().isClientSide) {
+			this.sinkO = this.sink;
+			boolean sunk = this.entityData.get(DATA_SUNK);
+			this.sink = Mth.approach(this.sink, sunk ? 1.0F : 0.0F, 1.0F / SINK_TICKS);
+			// it does not close on him while he is halfway through it
+			boolean through = this.sink == (sunk ? 1.0F : 0.0F);
+			this.poolO = this.pool;
+			this.pool = Mth.approach(this.pool, this.entityData.get(DATA_POOL) || !through ? 1.0F : 0.0F, 1.0F / POOL_TICKS);
+			this.followThrough = this.entityData.get(DATA_CASTING) ? FOLLOW_THROUGH : Math.max(0, this.followThrough - 1);
+			this.castPoseO = this.castPose;
+			this.castPose = Mth.approach(this.castPose, this.followThrough > 0 ? 1.0F : 0.0F, POSE_STEP);
+		}
+	}
+
+	/** Client: how far he has gone into the floor, 0 to 1. */
+	public float getSink(float partialTick) {
+		return Mth.lerp(partialTick, this.sinkO, this.sink);
+	}
+
+	/** Client: how far the pool of dark under him has spread, 0 to 1. */
+	public float getPool(float partialTick) {
+		return Mth.lerp(partialTick, this.poolO, this.pool);
+	}
+
+	public boolean isPoolOpen() {
+		return this.entityData.get(DATA_POOL);
+	}
+
+	/** Whether he is going down into the pool, or is down there. */
+	public boolean isSunk() {
+		return this.entityData.get(DATA_SUNK);
+	}
+
+	/** Whether he is altogether out of the world, where nothing can touch him. */
+	public boolean isUnder() {
+		return this.sunkTicks > SINK_TICKS;
+	}
+
+	@Override
+	public boolean isPickable() {
+		return !this.isUnder() && super.isPickable();
+	}
+
+	/** Client: how far into the casting pose he is, 0 to 1. */
+	public float getCastPose(float partialTick) {
+		return Mth.lerp(partialTick, this.castPoseO, this.castPose);
+	}
+
+	/** Whether he is on his way from one dark place to another. */
+	public boolean isStepping() {
+		return this.stepping;
+	}
+
+	/** He is far enough off, it is dark enough here, and he is in the middle of nothing else. */
+	private boolean wantsStep() {
+		LivingEntity target = this.getTarget();
+		if (target == null || !target.isAlive() || this.tickCount < this.stepReadyAt || this.casting || this.isChanneling()
+				|| !this.onGround() || this.isPassenger()) {
+			return false;
+		}
+		MobConfig config = MobConfigHelper.get(this);
+		double distance = this.distanceTo(target);
+		return config.flag("shadowStep", true) && distance >= config.number("stepMinRange", 6.0D)
+				&& distance <= config.number("stepRange", 20.0D) && this.light() < config.number("brightLight", 8.0D);
+	}
+
+	@Override
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putBoolean(SHED_TAG, this.shed);
+	}
+
+	@Override
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.shed = tag.getBoolean(SHED_TAG);
+	}
+
+	/** Once, when he is worn down far enough: pieces of him go on without him. */
+	private void shedShadows() {
+		MobConfig config = MobConfigHelper.get(this);
+		if (this.shed || shedMob == null || !this.isAlive() || this.getHealth() > this.getMaxHealth() * config.number("shedHealth", 0.5D)) {
+			return;
+		}
+		this.shed = true;
+		for (int i = 0; i < (int) config.number("shedCount", 2.0D); i++) {
+			Mob piece = CompanionSpawner.spawnNear(this, shedMob);
+			if (piece != null) {
+				Ownership.stampOwnership(piece, this, OwnershipType.SUMMONED, -1);
+				piece.setTarget(this.getTarget());
+				((ServerLevel) this.level()).sendParticles(ParticleTypes.LARGE_SMOKE, piece.getX(), piece.getY(0.5D), piece.getZ(), 12, 0.2D, 0.5D, 0.2D, 0.01D);
 			}
+		}
+		this.playSound(SoundEvents.SOUL_ESCAPE, 2.0F, 0.6F);
+	}
+
+	/**
+	 * A pool of dark spreads under him and he sinks into it. It closes, another opens in the dark near his target,
+	 * behind it if he can, and he rises out of that. A blow before he is gone puts a stop to it.
+	 *
+	 * @author Mark Gottschling on 12/28/2026
+	 */
+	private class ShadowStepGoal extends Goal {
+		private static final int TRIES = 24;
+		private static final int GONE = POOL_TICKS + SINK_TICKS;
+		private static final int MOVE = GONE + POOL_TICKS + 1;
+		/** A few ticks for the client to catch up with where he is, so that the pool does not slide there. */
+		private static final int OPEN = MOVE + 4;
+		private static final int RISE = OPEN + POOL_TICKS + 2;
+		private static final int TOTAL_TICKS = RISE + SINK_TICKS;
+		private static final int RETRY_TICKS = 40;
+
+		private Vec3 spot;
+		private int ticks;
+
+		ShadowStepGoal() {
+			this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+		}
+
+		@Override
+		public boolean canUse() {
+			if (!wantsStep()) {
+				return false;
+			}
+			this.spot = findDark(getTarget());
+			if (this.spot == null) {
+				stepReadyAt = tickCount + RETRY_TICKS;
+			}
+			return this.spot != null;
+		}
+
+		@Override
+		public boolean canContinueToUse() {
+			return stepping && this.ticks < TOTAL_TICKS;
+		}
+
+		@Override
+		public boolean requiresUpdateEveryTick() {
 			return true;
 		}
-		return false;
+
+		@Override
+		public void start() {
+			this.ticks = 0;
+			stepping = true;
+			getNavigation().stop();
+			entityData.set(DATA_POOL, true);
+			playSound(SoundEvents.SOUL_ESCAPE, 1.5F, 0.5F);
+		}
+
+		@Override
+		public void tick() {
+			this.ticks++;
+			switch (this.ticks) {
+				case POOL_TICKS -> entityData.set(DATA_SUNK, true);
+				case GONE -> entityData.set(DATA_POOL, false);
+				case MOVE -> {
+					// a torch may have been put there since: then he comes up where he went down
+					if (isDark(this.spot)) {
+						BlinkUtil.blink(Shadowlord.this, this.spot, STEP_COLOR, SoundEvents.SOUL_ESCAPE, 1.5F, 0.8F);
+					}
+				}
+				case OPEN -> entityData.set(DATA_POOL, true);
+				case RISE -> entityData.set(DATA_SUNK, false);
+				default -> { }
+			}
+			if (isPoolOpen() && this.ticks % 2 == 0) {
+				((ServerLevel) level()).sendParticles(ParticleTypes.SMOKE, getX(), getY() + 0.1D, getZ(), 5, 0.6D, 0.02D, 0.6D, 0.01D);
+			}
+			if (getTarget() != null) {
+				getLookControl().setLookAt(getTarget(), 30.0F, 30.0F);
+			}
+		}
+
+		@Override
+		public void stop() {
+			stepping = false;
+			stepReadyAt = tickCount + (int) MobConfigHelper.get(Shadowlord.this).number("stepCooldown", 200.0D);
+			entityData.set(DATA_SUNK, false);
+			entityData.set(DATA_POOL, false);
+		}
+
+		private boolean isDark(Vec3 at) {
+			return SeekDarknessGoal.lightAt(level(), BlockPos.containing(at)) < MobConfigHelper.get(Shadowlord.this).number("brightLight", 8.0D);
+		}
+
+		@Nullable
+		private Vec3 findDark(LivingEntity target) {
+			double range = MobConfigHelper.get(Shadowlord.this).number("stepRange", 20.0D) + 6.0D;
+			for (int i = 0; i < TRIES; i++) {
+				// straight behind at first, then further and further round
+				float angle = (target.getYRot() + 180.0F + (getRandom().nextFloat() - 0.5F) * 360.0F * (i + 1) / TRIES) * Mth.DEG_TO_RAD;
+				double distance = 3.0D + getRandom().nextDouble() * 2.5D;
+				Vec3 at = BlinkUtil.landingSpot(Shadowlord.this, target.getX() - Mth.sin(angle) * distance, target.getY(),
+						target.getZ() + Mth.cos(angle) * distance, range);
+				if (at != null && at.distanceTo(position()) > 3.0D && isDark(at)) {
+					return at;
+				}
+			}
+			return null;
+		}
 	}
+
+	// --- combat -----------------------------------------------------------------------------------------
 
 	/**
 	 * The Shadowlord's signature defense, shared with Shadow: it resists metal weapons (higher
 	 * tier -> less damage), takes full damage + a bonus from gold and the consumer-defined bane
 	 * weapons (which also negate the attacker's WEAKNESS penalty), and a guaranteed minimum from
-	 * non-weapon strikes.
+	 * non-weapon strikes. What is left is then cut by the dark he stands in (see {@link #isCloaked}),
+	 * whatever it came from, except for gold and the bane weapons. A lesser bane cuts through half of it.
 	 */
 	@Override
 	public boolean hurt(DamageSource damageSource, float amount) {
 		if (WorldInfo.isClientSide(this.level())) {
 			return false;
 		}
+		if (this.isUnder() && !damageSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+			return false;
+		}
 
+		/* how much of the cloak the weapon goes through */
+		float pierce = damageSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY) ? 1.0F : 0.0F;
 		if (damageSource.getEntity() != null && damageSource.getEntity() instanceof Player player) {
 			ItemStack heldStack = player.getItemInHand(InteractionHand.MAIN_HAND);
 
@@ -280,6 +561,10 @@ public class Shadowlord extends GMMMonster implements ICastingMob {
 				if (heldStack.is(Items.GOLDEN_SWORD) || heldStack.is(GMMTags.Items.SHADOW_BANE)) {
 					// increase damage to that of iron tier + negate the weakness from the strike power
 					amount += 2.0F + weaknessNegation(player);
+					pierce = 1.0F;
+				} else if (heldStack.is(GMMTags.Items.SHADOW_MINOR_BANE)) {
+					amount += 1.0F + weaknessNegation(player);
+					pierce = 0.5F;
 				}
 				else {
 					if (heldStack.getItem() instanceof TieredItem tieredItem) {
@@ -303,16 +588,41 @@ public class Shadowlord extends GMMMonster implements ICastingMob {
 				GMM.LOGGER.debug("new strike amount -> {}", amount);
 			}
 		}
-		boolean hurt = super.hurt(damageSource, amount);
+		float exposure = Mth.lerp(pierce, this.exposure(), 1.0F);
+		boolean hurt = super.hurt(damageSource, amount * exposure);
 		if (hurt) {
 			this.heldSpell.struck(this, damageSource);
+			if (exposure < 1.0F) {
+				// the dark closes over the wound
+				((ServerLevel) this.level()).sendParticles(ParticleTypes.LARGE_SMOKE, this.getX(), this.getY(0.6D), this.getZ(), 8, 0.4D, 0.5D, 0.4D, 0.02D);
+				this.playSound(SoundEvents.WOOL_HIT, 1.0F, 0.5F);
+			}
+			if (this.stepping && damageSource.getDirectEntity() instanceof LivingEntity) {
+				this.stepping = false;
+			}
+			this.shedShadows();
 		}
 		return hurt;
 	}
 
-	/** No pose of its own. */
+	/** He holds out his left hand: there may be a weapon in the right. */
 	@Override
 	public void setCasting(boolean casting) {
+		this.casting = casting;
+	}
+
+	/** The outstretched left hand: from the shoulder, along his line of sight. Goes with {@code ShadowlordModel}. */
+	@Override
+	public Vec3 getCastingPoint() {
+		float yaw = this.yBodyRot * Mth.DEG_TO_RAD;
+		return this.position().add(Mth.cos(yaw) * SHOULDER_OUT, SHOULDER_UP, Mth.sin(yaw) * SHOULDER_OUT)
+				.add(this.calculateViewVector(this.getXRot(), this.yHeadRot).scale(ARM_LENGTH));
+	}
+
+	/** He does not start on another spell when he could be on his way. */
+	@Override
+	public boolean isTooBusyToCast() {
+		return this.isChanneling() || this.stepping || this.wantsStep();
 	}
 
 	@Override

@@ -94,6 +94,8 @@ public class WallClimb {
      * dropping off. Only while it is rising: stopped under an overhang, it may go and look elsewhere.
      */
     public static class Navigation extends WallClimberNavigation {
+        private static final double CENTERED = 0.05D;
+
         private final BooleanSupplier climbing;
 
         /** Built inside the mob's constructor, so {@code climbing} must not be read until later. */
@@ -110,6 +112,24 @@ public class WallClimb {
             this.nodeEvaluator = new SegmentedNodeEvaluator();
             this.nodeEvaluator.setCanPassDoors(true);
             return new PathFinder(this.nodeEvaluator, maxVisitedNodes);
+        }
+
+        /**
+         * Counts a step as taken once it stands in the middle of it. For a mob between 0.75 and 1 wide, vanilla's
+         * own check there comes down to rounding, and at 0.95 it fails: the mob has arrived, so it stops, and its
+         * path never moves on. A spawn egg puts a mob in just that place.
+         */
+        @Override
+        protected void followThePath() {
+            Vec3 step = this.path.getNextEntityPos(this.mob);
+            if (Math.abs(step.x - this.mob.getX()) < CENTERED && Math.abs(step.z - this.mob.getZ()) < CENTERED
+                    && Math.abs(step.y - this.mob.getY()) < 1.0D) {
+                this.path.advance();
+                if (this.path.isDone()) {
+                    return;
+                }
+            }
+            super.followThePath();
         }
 
         @Override

@@ -21,6 +21,7 @@ import mod.gottsch.forge.gmm.core.GMM;
 import mod.gottsch.forge.gmm.core.client.particle.AcidDripParticle;
 import mod.gottsch.forge.gmm.core.client.particle.BurningAuraFlameParticle;
 import mod.gottsch.forge.gmm.core.client.particle.ElectricSparkParticle;
+import mod.gottsch.forge.gmm.core.client.particle.GreenFlameProvider;
 import mod.gottsch.forge.gmm.core.client.particle.LingeringFlameParticle;
 import mod.gottsch.forge.gmm.core.client.particle.OculusOrbParticle;
 import mod.gottsch.forge.gmm.core.client.particle.SlimeTrailParticle;
@@ -51,5 +52,6 @@ public class GMMClientSetup {
 		event.registerSpriteSet(GMMParticles.SLIME_TRAIL.get(), SlimeTrailParticle.Provider::new);
 		event.registerSpriteSet(GMMParticles.OCULUS_ORB.get(), OculusOrbParticle.Provider::new);
 		event.registerSpriteSet(GMMParticles.LINGERING_FLAME.get(), LingeringFlameParticle.Provider::new);
+		event.registerSpriteSet(GMMParticles.GREEN_FLAME.get(), GreenFlameProvider::new);
 	}
 }

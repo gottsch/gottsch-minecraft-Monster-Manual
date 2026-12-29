@@ -20,6 +20,7 @@ package mod.gottsch.forge.gmm.core.util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -79,7 +80,7 @@ public final class BlinkUtil {
 
     /** The ground at x, z within two blocks up or down of y, if the mob may land there. */
     @Nullable
-    private static Vec3 landingSpot(LivingEntity mob, double x, double y, double z, double range) {
+    public static Vec3 landingSpot(LivingEntity mob, double x, double y, double z, double range) {
         Level level = mob.level();
         for (int dy : new int[] {0, 1, -1, 2, -2}) {
             BlockPos pos = BlockPos.containing(x, y + dy, z);
@@ -104,6 +105,10 @@ public final class BlinkUtil {
 
     /** Go there, unless another mod cancels the teleport. {@code rgb} colors the puffs. */
     public static boolean blink(LivingEntity mob, Vec3 spot, int rgb) {
+        return blink(mob, spot, rgb, SoundEvents.ENDERMAN_TELEPORT, 0.5F, 1.7F);
+    }
+
+    public static boolean blink(LivingEntity mob, Vec3 spot, int rgb, SoundEvent sound, float volume, float pitch) {
         if (!(mob.level() instanceof ServerLevel level) || mob.isPassenger()) {
             return false;
         }
@@ -118,7 +123,7 @@ public final class BlinkUtil {
             walker.getNavigation().stop();
         }
         puff(level, mob, rgb);
-        mob.playSound(SoundEvents.ENDERMAN_TELEPORT, 0.5F, 1.7F);
+        mob.playSound(sound, volume, pitch);
         return true;
     }
 

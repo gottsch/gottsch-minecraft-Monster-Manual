@@ -40,6 +40,9 @@ public class GMMEntityTypeTagsProvider extends EntityTypeTagsProvider {
 				EntityType.SKELETON, EntityType.STRAY,
 				EntityType.SPIDER, EntityType.CAVE_SPIDER);
 
+		// Not caught in a web spider's web
+		tag(GMMTags.EntityTypes.WEB_IMMUNE).add(EntityType.SPIDER, EntityType.CAVE_SPIDER);
+
 		// Giant Cockroach lights: vanilla's mobs that burn (see GMMTags.EntityTypes)
 		tag(GMMTags.EntityTypes.GIANT_COCKROACH_LIGHTS).add(EntityType.BLAZE, EntityType.MAGMA_CUBE);
 

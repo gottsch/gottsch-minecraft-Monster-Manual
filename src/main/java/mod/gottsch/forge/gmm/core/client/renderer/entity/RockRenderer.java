@@ -43,6 +43,7 @@ public class RockRenderer extends EntityRenderer<Rock> {
 
     private final SlingStoneModel model;
     private final float scale;
+    private final ResourceLocation texture;
 
     public RockRenderer(EntityRendererProvider.Context context) {
         this(context, DEFAULT_SCALE);
@@ -50,7 +51,12 @@ public class RockRenderer extends EntityRenderer<Rock> {
 
     /** @param scale 1 is a stone three pixels across */
     public RockRenderer(EntityRendererProvider.Context context, float scale) {
+        this(context, scale, TEXTURE);
+    }
+
+    protected RockRenderer(EntityRendererProvider.Context context, float scale, ResourceLocation texture) {
         super(context);
+        this.texture = texture;
         this.scale = scale;
         this.model = new SlingStoneModel(context.bakeLayer(SlingStoneModel.LAYER_LOCATION));
     }
@@ -63,7 +69,7 @@ public class RockRenderer extends EntityRenderer<Rock> {
         poseStack.mulPose(Axis.YP.rotationDegrees(age * 21.0F));
         poseStack.mulPose(Axis.XP.rotationDegrees(age * 34.0F));
         poseStack.scale(this.scale, this.scale, this.scale);
-        this.model.renderToBuffer(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), packedLight,
+        this.model.renderToBuffer(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(this.texture)), packedLight,
                 OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
         poseStack.popPose();
         super.render(stone, yaw, partialTick, poseStack, buffer, packedLight);
@@ -71,6 +77,6 @@ public class RockRenderer extends EntityRenderer<Rock> {
 
     @Override
     public ResourceLocation getTextureLocation(Rock stone) {
-        return TEXTURE;
+        return this.texture;
     }
 }

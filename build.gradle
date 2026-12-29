@@ -25,6 +25,7 @@ sourceSets {
 }
 configurations {
     testmodImplementation.extendsFrom implementation
+    testmodRuntimeOnly.extendsFrom runtimeOnly
 }
 
 println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
@@ -72,6 +73,10 @@ minecraft {
     runs {
         // applies to all the run configs below
         configureEach {
+            // Jade is a mixin mod: its names have to be translated to the ones a dev client uses
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+
             workingDirectory project.file('run')
 
             // Recommended logging data for a userdev environment
@@ -163,6 +168,12 @@ dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
     implementation fg.deobf("${gottschcore_version}")
+
+    // Jade (HUD): shows a mob's health in the dev clients. Dev only: not in the jar, nor needed by it. Left out
+    // of datagen and of the headless game tests.
+    if (gradle.startParameter.taskNames.every { !it.toLowerCase().contains('data') && !it.toLowerCase().contains('gametest') }) {
+        runtimeOnly fg.deobf("curse.maven:jade-324717:6855440")
+    }
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.

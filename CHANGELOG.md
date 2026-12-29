@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### New Monsters
 - **Banshee:** A pale, hovering spirit that attacks your light as well as you. She draws breath, then screams: rings of sound cross the room, widening as they go, hurting whoever they reach and breaking every torch around her. Step aside, get behind a wall or raise a shield. Lanterns survive.
 - **Flesh Golem:** A slow, heavy-handed brute sewn together from the dead. Lightning heals it. Fire hurts it, but may drive it berserk: faster, stronger, and after whatever is nearest, its friends included. Some stand guard over tombs, slumped and still, until you come close or touch a chest.
+- **Web Spider:** A black and yellow orb weaver that stops, tips up its tail and lobs a ball of silk at you. Where it lands, a golden web spreads across the floor and slows you, though less than a cobweb does. Dodge the ball, walk around the web or cut it with any weapon. It falls apart after 15 seconds.
+- **Crypt Spider:** A big, bone-plated tomb spider that arrives with two or three cocoons around it. Once you come near, each cocoon hatches after about ten seconds into two or three spiderlings. Break the cocoons first and nothing comes out, but the spider won't wait while you do.
+- **Flameskull:** A skull wreathed in green fire that won't stay dead. It circles you and spits fire you can sidestep, block or knock back. Its fire burns green, for half the damage of ordinary fire, and water puts it out. When its flames flare and its teeth chatter, it is about to throw itself at you in a straight line: step aside or raise a shield, and if it hits the shield or a wall it drops to the floor dazed, where it takes extra damage. Kill it and only a bare skull is left, which lights itself again after eight seconds. Break the skull, or douse it with water, a splash water bottle or a snowball.
+
+### Changes
+- **Shadowlord:** A new look: a deep hood, spiked shoulders and two cold blue eyes. The dark now shields him: he takes half damage in it, and full damage in bright light, so bring torches. He smokes while he is shielded. Gold and shadow-slaying weapons ignore the dark, and lesser ones cut through half of it. If you keep your distance, a black pool spreads under him and he sinks into it. Another opens in the dark near you, and he rises out of that. A hit before he is gone stops him. He casts with his left hand held out. At half health, two Shadows break away from him. He no longer poisons you or calls a Daemon.
+- **Headless:** Folds its arms in when it is in a corridor or doorway, so they no longer go through the walls.
 
 ## [1.2.0] - Unreleased
 

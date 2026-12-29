@@ -19,6 +19,15 @@ package mod.gottsch.forge.gmmtest;
 
 import mod.gottsch.forge.gmm.core.entity.monster.construct.FleshGolem;
 import mod.gottsch.forge.gmm.core.entity.monster.Banshee;
+import mod.gottsch.forge.gmm.core.entity.monster.spider.WebSpider;
+import mod.gottsch.forge.gmm.core.entity.monster.spider.CryptSpider;
+import mod.gottsch.forge.gmm.core.entity.monster.spider.CryptSpiderling;
+import mod.gottsch.forge.gmm.core.entity.monster.Flameskull;
+import mod.gottsch.forge.gmm.core.entity.projectile.SkullfireSpell;
+import mod.gottsch.forge.gmm.core.entity.monster.spider.Cocoon;
+import mod.gottsch.forge.gmm.core.entity.projectile.WebGlob;
+import mod.gottsch.forge.gmm.core.entity.projectile.WebSnare;
+import mod.gottsch.forge.gmm.core.entity.monster.Headless;
 import mod.gottsch.forge.gmm.core.entity.monster.Shadow;
 import mod.gottsch.forge.gmm.core.entity.projectile.GMMHurtingProjectile;
 import mod.gottsch.forge.gmm.core.entity.projectile.FireSpoutSpell;
@@ -81,6 +90,8 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.Tiers;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.ForgeSpawnEggItem;
@@ -214,6 +225,33 @@ public class GMMTest {
     public static final RegistryObject<EntityType<Shadow>> SHADOW = ENTITIES.register("shadow",
             () -> EntityType.Builder.of(Shadow::new, MobCategory.MONSTER)
                     .sized(0.75F, 1.95F).clientTrackingRange(10).build("shadow"));
+    public static final RegistryObject<EntityType<Headless>> HEADLESS = ENTITIES.register("headless",
+            () -> EntityType.Builder.of(Headless::new, MobCategory.MONSTER)
+                    .sized(0.65F, 1.5F).clientTrackingRange(10).build("headless"));
+    public static final RegistryObject<EntityType<Flameskull>> FLAMESKULL = ENTITIES.register("flameskull",
+            () -> EntityType.Builder.of(Flameskull::new, MobCategory.MONSTER).fireImmune()
+                    .sized(Flameskull.WIDTH, Flameskull.HEIGHT).clientTrackingRange(10).updateInterval(2).build("flameskull"));
+    public static final RegistryObject<EntityType<SkullfireSpell>> SKULLFIRE = ENTITIES.register("skullfire",
+            () -> EntityType.Builder.<SkullfireSpell>of(SkullfireSpell::new, MobCategory.MISC)
+                    .sized(0.3F, 0.3F).clientTrackingRange(8).updateInterval(2).build("skullfire"));
+    public static final RegistryObject<EntityType<WebSpider>> WEB_SPIDER = ENTITIES.register("web_spider",
+            () -> EntityType.Builder.<WebSpider>of(WebSpider::new, MobCategory.MONSTER)
+                    .sized(WebSpider.WIDTH, WebSpider.HEIGHT).clientTrackingRange(10).build("web_spider"));
+    public static final RegistryObject<EntityType<CryptSpider>> CRYPT_SPIDER = ENTITIES.register("crypt_spider",
+            () -> EntityType.Builder.<CryptSpider>of(CryptSpider::new, MobCategory.MONSTER)
+                    .sized(CryptSpider.WIDTH, CryptSpider.HEIGHT).clientTrackingRange(10).build("crypt_spider"));
+    public static final RegistryObject<EntityType<CryptSpiderling>> CRYPT_SPIDERLING = ENTITIES.register("crypt_spiderling",
+            () -> EntityType.Builder.<CryptSpiderling>of(CryptSpiderling::new, MobCategory.MONSTER)
+                    .sized(CryptSpiderling.WIDTH, CryptSpiderling.HEIGHT).clientTrackingRange(10).build("crypt_spiderling"));
+    public static final RegistryObject<EntityType<Cocoon>> COCOON = ENTITIES.register("cocoon",
+            () -> EntityType.Builder.<Cocoon>of(Cocoon::new, MobCategory.MONSTER)
+                    .sized(Cocoon.WIDTH, Cocoon.HEIGHT).clientTrackingRange(10).build("cocoon"));
+    public static final RegistryObject<EntityType<WebGlob>> WEB_GLOB = ENTITIES.register("web_glob",
+            () -> EntityType.Builder.<WebGlob>of(WebGlob::new, MobCategory.MISC)
+                    .sized(0.35F, 0.35F).clientTrackingRange(4).build("web_glob"));
+    public static final RegistryObject<EntityType<WebSnare>> WEB_SNARE = ENTITIES.register("web_snare",
+            () -> EntityType.Builder.<WebSnare>of(WebSnare::new, MobCategory.MISC)
+                    .sized(WebSnare.WIDTH, WebSnare.HEIGHT).clientTrackingRange(4).build("web_snare"));
     public static final RegistryObject<EntityType<Banshee>> BANSHEE = ENTITIES.register("banshee",
             () -> EntityType.Builder.of(Banshee::new, MobCategory.MONSTER)
                     .sized(Banshee.WIDTH, Banshee.HEIGHT).clientTrackingRange(10).build("banshee"));
@@ -265,6 +303,9 @@ public class GMMTest {
             () -> EntityType.Builder.<FireSpoutSpell>of(FireSpoutSpell::new, MobCategory.MISC)
                     .sized(0.5F, 0.5F).clientTrackingRange(8).updateInterval(2).build("fire_spout"));
 
+    /** Stands in for a consumer's lesser shadow-slaying weapon, by its tag. */
+    static final RegistryObject<Item> MINOR_BANE = ITEMS.register("minor_bane", () -> new SwordItem(Tiers.IRON, 3, -2.4F, new Item.Properties()));
+
     private static final List<RegistryObject<Item>> EGGS = List.of(
             ITEMS.register("beholder_egg", () -> new ForgeSpawnEggItem(BEHOLDER, 0x7A2E3A, 0xE8C84A, new Item.Properties())),
             ITEMS.register("death_tyrant_egg", () -> new ForgeSpawnEggItem(DEATH_TYRANT, 0xC8C0A8, 0xC01830, new Item.Properties())),
@@ -276,6 +317,10 @@ public class GMMTest {
             ITEMS.register("shadow_egg", () -> new ForgeSpawnEggItem(SHADOW, WHITE, WHITE, new Item.Properties())),
             ITEMS.register("banshee_egg", () -> new ForgeSpawnEggItem(BANSHEE, WHITE, WHITE, new Item.Properties())),
             ITEMS.register("flesh_golem_egg", () -> new ForgeSpawnEggItem(FLESH_GOLEM, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("headless_egg", () -> new ForgeSpawnEggItem(HEADLESS, 0xC79A78, 0x7A4A32, new Item.Properties())),
+            ITEMS.register("flameskull_egg", () -> new ForgeSpawnEggItem(FLAMESKULL, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("web_spider_egg", () -> new ForgeSpawnEggItem(WEB_SPIDER, WHITE, WHITE, new Item.Properties())),
+            ITEMS.register("crypt_spider_egg", () -> new ForgeSpawnEggItem(CRYPT_SPIDER, WHITE, WHITE, new Item.Properties())),
             ITEMS.register("bodak_egg", () -> new ForgeSpawnEggItem(BODAK, 0x8C8A86, 0x2A2A2E, new Item.Properties())),
             ITEMS.register("orc_egg", () -> new ForgeSpawnEggItem(ORC, 0x6B8E4E, 0x3F5C2C, new Item.Properties())),
             ITEMS.register("dire_wolf_egg", () -> new ForgeSpawnEggItem(DIRE_WOLF, WHITE, WHITE, new Item.Properties())),
@@ -309,6 +354,11 @@ public class GMMTest {
 
     /** The spells each mage knows. */
     private static void onCommonSetup(FMLCommonSetupEvent event) {
+        Flameskull.spellCaster = new WeightedCollection<Integer, CastSpellGoal.SpellLauncher>()
+                .add(1, GMMHurtingProjectile.launcher(SKULLFIRE.get(), -1));
+        WebSpider.webLauncher = (mob, target, x, y, z) -> WebGlob.spit(WEB_GLOB.get(), WEB_SNARE.get(), mob, target, x, y, z);
+        CryptSpider.cocoonType = COCOON.get();
+        Cocoon.spiderlingType = CRYPT_SPIDERLING.get();
         Kobold.stoneLauncher = (mob, target, x, y, z) -> SlingStone.sling(SLING_STONE.get(), mob, target, x, y, z);
         Orc.projectileLauncher = (mob, target, x, y, z) -> {
             Rock rock = new Rock(ROCK.get(), mob.level());
@@ -342,6 +392,7 @@ public class GMMTest {
         Gazer.spellCaster = Gazer.createSpells(RAY_OF_FROST.get(), PARALYSIS.get());
         Spectator.spells = Spectator.createSpells(HARM.get(), PARALYSIS.get());
         Shadowlord.spells = Shadowlord.createSpells(ENERVATION.get(), HARM.get());
+        Shadowlord.shedMob = SHADOW.get();
         Daemon.fireballLauncher = Daemon.createFireball(FIREBALL.get());
         Daemon.fireSpoutLauncher = (daemon, x, y, z, x2, y2, z2) -> {
             FireSpoutSpell spout = new FireSpoutSpell(FIRE_SPOUT.get(), daemon.level());
@@ -370,6 +421,12 @@ public class GMMTest {
         event.put(SMOKE_MEPHIT.get(), SmokeMephit.createAttributes().build());
         event.put(KOBOLD.get(), Kobold.createAttributes().build());
         event.put(SHADOW.get(), Shadow.createAttributes().build());
+        event.put(HEADLESS.get(), Headless.createAttributes().build());
+        event.put(FLAMESKULL.get(), Flameskull.createAttributes().build());
+        event.put(WEB_SPIDER.get(), WebSpider.createAttributes().build());
+        event.put(CRYPT_SPIDER.get(), CryptSpider.createAttributes().build());
+        event.put(CRYPT_SPIDERLING.get(), CryptSpiderling.createAttributes().build());
+        event.put(COCOON.get(), Cocoon.createAttributes().build());
         event.put(BANSHEE.get(), Banshee.createAttributes().build());
         event.put(FLESH_GOLEM.get(), FleshGolem.createAttributes().build());
         event.put(BODAK.get(), Bodak.createAttributes().build());
@@ -403,6 +460,12 @@ public class GMMTest {
         placeOnGround(event, SMOKE_MEPHIT.get());
         placeOnGround(event, KOBOLD.get());
         placeOnGround(event, SHADOW.get());
+        placeOnGround(event, HEADLESS.get());
+        placeOnGround(event, FLAMESKULL.get());
+        placeOnGround(event, WEB_SPIDER.get());
+        placeOnGround(event, CRYPT_SPIDER.get());
+        placeOnGround(event, CRYPT_SPIDERLING.get());
+        placeOnGround(event, COCOON.get());
         placeOnGround(event, BANSHEE.get());
         placeOnGround(event, FLESH_GOLEM.get());
         placeOnGround(event, BODAK.get());
