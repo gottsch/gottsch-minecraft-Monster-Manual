@@ -168,7 +168,7 @@ public class ShadowlordGameTests {
         lord.hurt(lord.damageSources().fellOutOfWorld(), 10.0F);
         helper.assertTrue(shadows(helper).isEmpty(), "he shed too soon");
         lord.invulnerableTime = 0;
-        lord.hurt(lord.damageSources().fellOutOfWorld(), 16.0F);
+        lord.hurt(lord.damageSources().fellOutOfWorld(), 31.0F);
         lord.invulnerableTime = 0;
         lord.hurt(lord.damageSources().fellOutOfWorld(), 4.0F);
         helper.runAfterDelay(5, () -> {
