@@ -17,24 +17,15 @@ GMM registers **zero** entities, items, or blocks of its own. It only supplies:
 - Shared models, renderers, and textures
 - A datapack-driven config system for tuning spawn gating and mob behavior without touching code
 
-Consuming mods (Dungeon Denizens today, and any other mod that wants to) register their own `EntityType`s that point at GMM's classes, and reuse GMM's assets. When two mods need the same monster behavior, they share one implementation instead of maintaining two.
+Consuming mods (Dungeon Denizens and Dungeons2 today, and any other mod that wants to) register their own `EntityType`s that point at GMM's classes, and reuse GMM's assets. When two mods need the same monster behavior, they share one implementation instead of maintaining two.
 
 ---
 
 ## What's inside
 
-GMM currently provides base classes and assets for:
+GMM provides base classes and assets for more than 60 D&D-flavored monsters and animals: oozes, zombies, skeletons, shadows, beholderkin, orcs, constructs, mages, mephits, canines, giant vermin and more.
 
-- 🧟 **Ghoul family** — Ghoul, Sewer Ghoul (corpse-eating, self-healing undead)
-- 💀 **Skeleton family** — Skeleton Warrior, Iron Skeleton, Magma Skeleton, Winged Skeleton (melee, ranged, and flying archer variants)
-- 👁️ **Beholderkin family** — Beholder, Death Tyrant, Gazer, Spectator (floating spellcasters with weighted spell selection and mob summoning)
-- 🗿 **Gargoyle family** — Gargoyle, Margoyle (stone fliers with launch/cruise/land combat AI)
-- 👹 **Orc** — melee/ranged weapon-swapping raiders with tag-driven equipment
-- 🌑 **Shadow family** — Shadow, Shadowlord (metal-resistant undead with anti-metal combat mechanics)
-- 🎃 **Headless** — ally-alerting undead
-- 🪨 **Boulder** — tamable rolling monster with an owner/sleep system
-- 🔥 **Daemon** — fire-spouting, mob-summoning nether threat
-- 🐊 **Alligator Gar**, 🐀 **Rat** — smaller ambient/hostile critters
+📖 **Full mob roster, lore, and abilities:** see the [GitHub Wiki](https://github.com/gottsch/gottsch-minecraft-Monster-Manual/wiki).
 
 Every family shares its behavior through the same base classes, so a bug fix or improvement in GMM benefits every mod built on it at once.
 
@@ -54,7 +45,7 @@ Mob spawn gating and many behavior values (timings, probabilities, despawn rules
 
 Edit the JSON and run `/reload` — changes apply the next time a mob spawns. No recompiling, no mixins. See the **[Mob Config Reference](docs/CONFIG.md)** for every key each mob reads, its default, and what it controls.
 
-You can also customize what GMM's monsters wield, eat, and respond to through its **tag system** — see the **[Tags Reference](docs/TAGS.md)** for the full list (weapon/armor pools, ghoul food, Headless ally alerts) and copy-paste datapack examples.
+You can also customize what GMM's monsters wield, eat, and respond to through its **tag system** — see the **[Tags Reference](docs/TAGS.md)** for the full list (weapon/armor pools, ghoul food, packs and allies) and copy-paste datapack examples.
 
 ---
 
@@ -82,7 +73,8 @@ GMM never references a consumer mod's classes — all cross-mod coupling flows t
 
 GMM is required by:
 
-- **[Dungeon Denizens](https://www.curseforge.com/minecraft/mc-mods/dungeon-denizens)** — the full roster of dungeon monsters listed above, spawning in your world
+- **[Dungeon Denizens](https://www.curseforge.com/minecraft/mc-mods/dungeon-denizens)** — the full roster of dungeon monsters, spawning in your world
+- **[Dungeons2](https://www.curseforge.com/minecraft/mc-mods/dungeons2)** — underground dungeons that GMM's monsters live in
 
 ---
 
