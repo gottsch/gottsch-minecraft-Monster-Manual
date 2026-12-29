@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.2.0] - Unreleased
 
+### Upgrading from 1.1.2
+What can change or break in a mod that already uses these. Details are in the entries below.
+- **Shadow:** it has a new model, light rules and no weapon, and hits for 7. Code that extends `ShadowModel` or uses
+  `Shadow.ShadowFleeGoal` will not compile. `gmm:shadow/weapons` is now what it may drop.
+- **Firewall:** launch it with `FirewallColumnSpell.cast(type, caster, target)`, which sends the whole row. It goes
+  twice as far by default, and draws no flames of its own unless you register `FirewallColumnRenderer`.
+- **Shadowlord:** no longer despawns by default. Set the `despawn` flag to true if he spawns naturally.
+- **Bosses:** more health and XP, unless your `mob_config` sets the health.
+- **Harm, Paralysis, Disintegrate:** their trails are now colored dust, and they pass through the caster's allies.
+- **Disintegrate:** breaks no blocks while `mobGriefing` is off.
+- New spell lists, 3D spell and rock models, and egg pictures are opt-in: they do nothing until you set them.
+
 ### Added
 - 🌑 **Shadow rework** — a flat model, and behaviour that turns on light (blocks and sky together).
   - `fleeLight` (8) and up: runs for the dark at `fleeSpeed` (1.5), but on the hunt only after `lightNerve` (80)
@@ -361,8 +373,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   methods `setCastColor` and `getCastingPoint`. The spell is now chosen as the charge begins, not as it
   ends; existing casters look and behave as before.
 
-- **`gmmtest`**, a dev-only consumer in `src/testmod`, never in the jar. It registers the three canines,
-  the giant centipede, the Brown Mage, the Mud Mephit and the Blink Dog with spawn eggs, and pack tags. `runTestClient` opens a client with it; `runTestGameTestServer` runs
+- **`gmmtest`**, a dev-only consumer in `src/testmod`, never in the jar. It registers every
+  monster and animal new in 1.2.0, the older casters, the Orc and the Shadow, with spawn eggs, and the spells and pack tags. `runTestClient` opens a client with it; `runTestGameTestServer` runs
   its headless tests (stats, packs, howl, both breaths; the centipede's body, climb and bite). `/gmmtest pack <wolf>` spawns one as a natural
   spawn, since eggs and `/summon` bring no companions.
 

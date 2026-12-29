@@ -55,6 +55,7 @@ The three canines spawn in packs, howl to call the rest of the pack, and bite ha
   - The **Daemon** gives 50 XP (was 10), but none if something summoned it.
   - The **Minotaur**, **Skeleton Champion**, **Bodak** and **Wight** give 15 XP (was 5).
 - Disarm and Withering Gaze can now be 3D models instead of flat pictures, in mods that turn them on.
+- Spawn eggs can now show the monster's face, in mods that turn it on.
 - Rocks thrown by Orcs can now be a tumbling 3D stone instead of a flat picture, in mods that turn it on.
 
 ### Fixed
