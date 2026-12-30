@@ -1,5 +1,8 @@
 package mod.gottsch.forge.gmm.core.entity.monster.beholderkin;
 
+import mod.gottsch.forge.gmm.core.entity.projectile.GMMHurtingProjectile;
+import mod.gottsch.forge.gmm.core.entity.projectile.ParalysisSpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.RayOfFrostSpell;
 import mod.gottsch.forge.gmm.core.config.MobConfig;
 import mod.gottsch.forge.gmm.core.config.MobConfigHelper;
 import mod.gottsch.forge.gmm.core.entity.ai.goal.CastSpellGoal;
@@ -33,6 +36,15 @@ public class Gazer extends Beholderkin {
 	public static WeightedCollection<Double, EntityType<? extends Mob>> summonMobs;
 
 	public static Supplier<SoundEvent> ambientSound = () -> GMMSounds.GAZER_AMBIENT.get();
+
+	/** Its eye rays, at the usual weights, for {@link #spellCaster}. */
+	public static WeightedCollection<Integer, CastSpellGoal.SpellLauncher> createSpells(EntityType<RayOfFrostSpell> rayOfFrost,
+			EntityType<ParalysisSpell> paralysis) {
+		WeightedCollection<Integer, CastSpellGoal.SpellLauncher> spells = new WeightedCollection<>();
+		spells.add(3, GMMHurtingProjectile.launcher(rayOfFrost, RayOfFrostSpell.COLOR));
+		spells.add(1, GMMHurtingProjectile.launcher(paralysis, ParalysisSpell.COLOR));
+		return spells;
+	}
 
 	public Gazer(EntityType<? extends FlyingMob> entityType, Level level) {
 		super(entityType, level);

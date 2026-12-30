@@ -1,5 +1,6 @@
 package mod.gottsch.forge.gmm.core.entity.monster;
 
+import mod.gottsch.forge.gottschcore.random.WeightedCollection;
 import mod.gottsch.forge.gmm.core.config.MobConfigHelper;
 import mod.gottsch.forge.gmm.core.entity.ai.goal.CastSpellGoal;
 import mod.gottsch.forge.gmm.core.entity.ai.goal.ThrowProjectileGoal;
@@ -43,6 +44,9 @@ public class OrcShaman extends Orc {
      */
     public static CastSpellGoal.SpellLauncher spellCaster;
 
+    /** Consumer-supplied weighted pool of spells. When set, {@link #spellCaster} is ignored. */
+    public static WeightedCollection<Integer, CastSpellGoal.SpellLauncher> spells;
+
     /** Lazily created on first use -- see {@link #getCombatGoalOverride()} for why. */
     private Goal standoffGoal;
 
@@ -53,12 +57,13 @@ public class OrcShaman extends Orc {
     @Override
     protected void registerGoals() {
         super.registerGoals();
-        if (spellCaster != null) {
+        WeightedCollection<Integer, CastSpellGoal.SpellLauncher> pool = CastSpellGoal.pool(spells, spellCaster);
+        if (pool != null) {
             int chargeTime = (int) MobConfigHelper.get(this).number("spellChargeTime", 120);
             // don't cast Spike Growth if the target is already this close -- the standoff goal's own
             // melee fallback (getCombatGoalOverride()) handles point-blank instead.
             double minRange = MobConfigHelper.get(this).number("spellMinRange", 4.0);
-            this.goalSelector.addGoal(4, new CastSpellGoal(this, chargeTime, minRange * minRange, spellCaster));
+            this.goalSelector.addGoal(4, new CastSpellGoal(this, chargeTime, minRange * minRange, pool));
         }
     }
 

@@ -29,6 +29,8 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -44,19 +46,25 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraftforge.event.ForgeEventFactory;
 
 import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
  * A disintegration spell (uses the {@code gmm:disintegrate_spell} damage type). It burns through
- * blocks until its {@code power} budget is exhausted; both the on-hit damage and the initial power
+ * blocks until its {@code power} budget is exhausted, or stops at the first where {@code mobGriefing} is off; both the on-hit damage and the initial power
  * budget are read from the {@code gmm:mob_config} codec. The in-flight visual item is supplied by
- * the consumer via {@link #itemSupplier}.
+ * the consumer via {@link #itemSupplier}, unless it is drawn with GMM's own 3D renderer.
  *
  * @author Mark Gottschling on 7/2/2026
  */
 public class DisintegrateSpell extends GMMHurtingProjectile implements ItemSupplier {
+	/** The color a caster's hand glows for this spell: green. */
+	public static final int COLOR = 0x5CFF4A;
+
+	private static final ParticleOptions TRAIL = new DustParticleOptions(Vec3.fromRGB24(COLOR).toVector3f(), 0.8F);
+
 	private static final EntityDataAccessor<ItemStack> DATA_ITEM_STACK = SynchedEntityData.defineId(DisintegrateSpell.class, EntityDataSerializers.ITEM_STACK);
 
 	/** Consumer-supplied in-flight visual item (GMM registers no items). May be null until wired. */
@@ -84,6 +92,11 @@ public class DisintegrateSpell extends GMMHurtingProjectile implements ItemSuppl
 	protected void onHitBlock(BlockHitResult blockHitResult) {
 		super.onHitBlock(blockHitResult);
 		if (WorldInfo.isClientSide(level())) {
+			return;
+		}
+		// where mobs may not grief, a wall stops it
+		if (!ForgeEventFactory.getMobGriefingEvent(level(), getOwner())) {
+			this.discard();
 			return;
 		}
 		BlockState state = level().getBlockState(blockHitResult.getBlockPos());
@@ -137,6 +150,11 @@ public class DisintegrateSpell extends GMMHurtingProjectile implements ItemSuppl
 		}
 	}
 
+	@Override
+	protected boolean canHitEntity(Entity entity) {
+		return super.canHitEntity(entity) && !spares(entity);
+	}
+
 	public void setItem(ItemStack stack) {
 		if (!stack.is(defaultItem()) || stack.hasTag()) {
 			this.getEntityData().set(DATA_ITEM_STACK, Util.make(stack.copy(), (itemStack) -> {
@@ -151,7 +169,7 @@ public class DisintegrateSpell extends GMMHurtingProjectile implements ItemSuppl
 
 	@Override
 	protected ParticleOptions getTrailParticle() {
-		return ParticleTypes.PORTAL;
+		return TRAIL;
 	}
 
 	@Override

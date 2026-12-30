@@ -9,9 +9,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * Renders a {@link Leech} swimming, or clinging to its victim.
@@ -84,21 +82,7 @@ public class LeechRenderer<T extends Leech> extends MobRenderer<T, LeechModel<T>
             super.setupRotations(leech, poseStack, ageInTicks, rotationYaw, partialTick);
             return;
         }
-        // from where the leech is drawn to where it belongs on the victim this frame
-        Vec3 socket = leech.socketPosition(victim, partialTick);
-        double x = Mth.lerp(partialTick, leech.xo, leech.getX());
-        double y = Mth.lerp(partialTick, leech.yo, leech.getY());
-        double z = Mth.lerp(partialTick, leech.zo, leech.getZ());
-        // socketPosition is the bottom of the leech's box; aim at the box's middle
-        poseStack.translate(socket.x - x, socket.y - y + leech.getBbHeight() / 2.0D, socket.z - z);
-
-        float bodyYaw = Mth.rotLerp(partialTick, victim.yBodyRotO, victim.yBodyRot);
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
-        // as the victim swims, the body frame tips forward (up toward -z, the victim's forward)
-        poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F * victim.getSwimAmount(partialTick)));
-        if (leech.isOnBack()) {
-            poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
-        }
+        SocketPose.apply(poseStack, leech, victim, leech.bodySocket(), partialTick);
         // head up, belly toward the body (+z, behind the front face)
         poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
         poseStack.mulPose(Axis.ZP.rotationDegrees(180.0F));

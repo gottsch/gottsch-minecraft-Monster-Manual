@@ -40,6 +40,16 @@ public class GMMDamageTypes {
     public static final ResourceKey<DamageType> DISINTEGRATE_SPELL = register("disintegrate_spell");
     public static final ResourceKey<DamageType> FIREWALL_SPELL = register("firewall_spell");
     public static final ResourceKey<DamageType> SPIKE_GROWTH_SPELL = register("spike_growth_spell");
+    // in minecraft:bypasses_cooldown, so every dart of a volley counts
+    public static final ResourceKey<DamageType> MAGIC_MISSILE_SPELL = register("magic_missile_spell");
+    // the Red Mage's: both, like firewall_spell, are in minecraft:is_fire, and the ray in bypasses_cooldown too
+    public static final ResourceKey<DamageType> FIREBALL_SPELL = register("fireball_spell");
+    public static final ResourceKey<DamageType> SCORCHING_RAY_SPELL = register("scorching_ray_spell");
+    // the Black Mage's. Enervation is in bypasses_cooldown and no_impact; Finger of Death is in bypasses_armor
+    public static final ResourceKey<DamageType> DARK_STAR_SPELL = register("dark_star_spell");
+    public static final ResourceKey<DamageType> ENERVATION_SPELL = register("enervation_spell");
+    public static final ResourceKey<DamageType> FINGER_OF_DEATH_SPELL = register("finger_of_death_spell");
+    public static final ResourceKey<DamageType> RAY_OF_FROST_SPELL = register("ray_of_frost_spell");
     // Bodak's Death Gaze (see core.entity.monster.zombie.Bodak) -- not a spell projectile, but shares
     // this same data-driven damage-type mechanism.
     public static final ResourceKey<DamageType> DEATH_GAZE = register("death_gaze");
@@ -51,6 +61,23 @@ public class GMMDamageTypes {
     // own doing, so plate must not make it free.
     public static final ResourceKey<DamageType> LEECH_DRAIN = register("leech_drain");
     public static final ResourceKey<DamageType> LEECH_RIP = register("leech_rip");
+    // Breath weapons (core.entity.ai.goal.BreathAttackGoal): the Hellhound's and the Winter Wolf's.
+    // Named for the element, not the mob, so the next breather reuses them. fire_breath is in
+    // minecraft:is_fire (fire-immune mobs ignore it, Fire Protection reduces it) and frost_breath in
+    // minecraft:is_freezing (blazes, striders and magma cubes take extra).
+    public static final ResourceKey<DamageType> FIRE_BREATH = register("fire_breath");
+    public static final ResourceKey<DamageType> FROST_BREATH = register("frost_breath");
+    // the Mud Mephit's, harmless unless mob_config gives it damage
+    public static final ResourceKey<DamageType> MUD_BREATH = register("mud_breath");
+    // the Smoke Mephit's, as harmless
+    public static final ResourceKey<DamageType> SMOKE_BREATH = register("smoke_breath");
+    // the Bombardier Beetle's
+    public static final ResourceKey<DamageType> ACID_SPRAY = register("acid_spray");
+    // the Fire Beetle's flare, in minecraft:is_fire; it only burns unless mob_config gives it damage
+    public static final ResourceKey<DamageType> FIRE_FLARE = register("fire_flare");
+
+    // the Stirge's sips. From inside the armour, past a shield it is already behind, and no shove
+    public static final ResourceKey<DamageType> STIRGE_DRAIN = register("stirge_drain");
 
     private static ResourceKey<DamageType> register(String name) {
         return ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(GMM.MOD_ID, name));

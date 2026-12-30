@@ -106,6 +106,7 @@ public class Minotaur extends GMMMonster implements IChargingMob {
 
     public Minotaur(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);
+        this.xpReward = 15;
         // a minotaur carries its own weapon rather than scavenging; matches the Orc drop rate
         Arrays.fill(this.handDropChances, 0.25F);
     }

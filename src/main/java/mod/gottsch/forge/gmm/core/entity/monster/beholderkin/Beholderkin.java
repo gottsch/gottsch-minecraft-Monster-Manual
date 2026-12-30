@@ -1,5 +1,9 @@
 package mod.gottsch.forge.gmm.core.entity.monster.beholderkin;
 
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.damagesource.DamageSource;
+import mod.gottsch.forge.gmm.core.entity.monster.ICastingMob;
+import mod.gottsch.forge.gmm.core.entity.monster.HeldSpell;
 import mod.gottsch.forge.gmm.core.entity.monster.GMMFlyingMonster;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -24,10 +28,35 @@ import java.util.Random;
  *
  * @author Mark Gottschling on 7/1/2026
  */
-public abstract class Beholderkin extends GMMFlyingMonster {
+public abstract class Beholderkin extends GMMFlyingMonster implements ICastingMob {
+    private final HeldSpell heldSpell = new HeldSpell();
 
     public Beholderkin(EntityType<? extends FlyingMob> entityType, Level level) {
         super(entityType, level);
+    }
+
+    /** No pose of its own. */
+    @Override
+    public void setCasting(boolean casting) {
+    }
+
+    @Override
+    public void channel(Entity spell) {
+        this.heldSpell.hold(spell);
+    }
+
+    @Override
+    public boolean isChanneling() {
+        return this.heldSpell.isHeld();
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hurt = super.hurt(source, amount);
+        if (hurt) {
+            this.heldSpell.struck(this, source);
+        }
+        return hurt;
     }
 
     /*

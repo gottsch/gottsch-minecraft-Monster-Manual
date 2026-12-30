@@ -1,0 +1,17 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="GNU GPLv3"
+
+# Dev-only consumer of gmm. Loaded by the test run configs; never packaged into the gmm jar.
+[[mods]]
+modId="gmmtest"
+version="1.0.0"
+displayName="gmm test"
+description="Registers gmm mobs so gmm can be run and tested on its own."
+
+[[dependencies.gmmtest]]
+modId="gmm"
+mandatory=true
+versionRange="[1.2.0,)"
+ordering="AFTER"
+side="BOTH"

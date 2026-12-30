@@ -1,8 +1,12 @@
 package mod.gottsch.forge.gmm.core.entity.monster;
 
+import mod.gottsch.forge.gmm.core.entity.projectile.FireballSpell;
+import mod.gottsch.forge.gmm.core.entity.ai.goal.CastSpellGoal;
+import mod.gottsch.forge.gmm.core.config.MobConfig;
 import mod.gottsch.forge.gmm.core.config.MobConfigHelper;
 import mod.gottsch.forge.gmm.core.entity.ai.goal.target.SummonedOwnerTargetGoal;
 
+import mod.gottsch.forge.gmm.core.entity.ownership.OwnershipType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -56,19 +60,39 @@ public class Daemon extends GMMMonster {
 	}
 
 	public static FireSpoutLauncher fireSpoutLauncher;
+
+	/** Consumer-supplied Fireball, thrown at a target too far off for the fire spouts. See {@link #createFireball}. */
+	public static CastSpellGoal.SpellLauncher fireballLauncher;
+
 	public static Supplier<SoundEvent> ambientSound = () -> GMMSounds.DAEMON_AMBIENT.get();
 
 	private double flameParticlesTime;
 	private int particlesReset = 4;
 
+	/** For {@link #fireballLauncher}. */
+	public static CastSpellGoal.SpellLauncher createFireball(EntityType<FireballSpell> fireball) {
+		return CastSpellGoal.telegraphed(FireballSpell.COLOR, (caster, target, x, y, z) -> FireballSpell.cast(fireball, caster, target));
+	}
+
+	/** Squared: how far off a target can be and still be worth a line of fire spouts. */
+	private static double spoutReachSqr(int maxFireSpouts) {
+		return 9.0D + maxFireSpouts * maxFireSpouts;
+	}
+
 	public Daemon(EntityType<? extends Monster> entityType, Level level) {
 		super(entityType, level);
-		this.xpReward = 10;
+		this.xpReward = 50;
 	}
 
 	protected void registerGoals() {
 		this.goalSelector.addGoal(1, new FloatGoal(this));
 		this.goalSelector.addGoal(4, new DaemonShootSpellsGoal(this, (int) MobConfigHelper.get(this).number("firespoutCooldownTime", 200)));
+		if (fireballLauncher != null) {
+			MobConfig config = MobConfigHelper.get(this);
+			this.goalSelector.addGoal(4, new CastSpellGoal(this, (int) config.number("fireballChargeTime", 50),
+					spoutReachSqr((int) config.number("firespoutMaxDistance", 10)), (int) config.number("fireballCooldownTime", 80),
+					ParticleTypes.FLAME, fireballLauncher));
+		}
 		this.goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.3D, false));
 		this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 1.0D));
 		this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 10.0F, 0.2F));
@@ -121,6 +145,12 @@ public class Daemon extends GMMMonster {
 		// summon lifespan is handled generically via Ownership.tickLifespan (customServerAiStep) for
 		// SUMMONED daemons; a naturally-spawned daemon is OwnershipType.NONE and never expires.
 		super.aiStep();
+	}
+
+	/** Whoever summons one can go on summoning them. */
+	@Override
+	public boolean shouldDropExperience() {
+		return this.getOwnershipType() != OwnershipType.SUMMONED && super.shouldDropExperience();
 	}
 
 	@Override
@@ -200,7 +230,7 @@ public class Daemon extends GMMMonster {
 
 					if (this.cooldownTime == 0) {
 						// +6.0 gives you a 2 block buffer from the spell radius
-						if (distanceToTarget < (9.0 + (maxFireSpouts * maxFireSpouts))) {
+						if (distanceToTarget < spoutReachSqr(maxFireSpouts)) {
 							shootFireSpouts = true;
 
 							// save viewVector, daemon position, player position

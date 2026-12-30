@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "gmmtest:brown_mage",
+    "gmmtest:mud_mephit",
+    "gmmtest:red_mage",
+    "gmmtest:black_mage",
+    "gmmtest:magma_mephit",
+    "gmmtest:smoke_mephit"
+  ]
+}

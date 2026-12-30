@@ -1,5 +1,9 @@
 package mod.gottsch.forge.gmm.core.entity.monster.beholderkin;
 
+import mod.gottsch.forge.gmm.core.entity.projectile.GMMHurtingProjectile;
+import mod.gottsch.forge.gmm.core.entity.projectile.FingerOfDeathSpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.ParalysisSpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.HarmSpell;
 import mod.gottsch.forge.gmm.core.config.MobConfig;
 import mod.gottsch.forge.gmm.core.config.MobConfigHelper;
 import mod.gottsch.forge.gmm.core.entity.ai.goal.CastSpellGoal;
@@ -26,8 +30,11 @@ import mod.gottsch.forge.gmm.core.sound.GMMSounds;
  */
 public class DeathTyrant extends Beholderkin {
 
-	/** Consumer-supplied single spell launcher (Paralysis); GMM owns no concrete spell. */
+	/** Consumer-supplied single spell, for one that knows only one. See {@link #spells}. */
 	public static CastSpellGoal.SpellLauncher spellCaster;
+
+	/** Consumer-supplied weighted pool of spells. When set, {@link #spellCaster} is ignored. */
+	public static WeightedCollection<Integer, CastSpellGoal.SpellLauncher> spells;
 
 	/** Consumer-supplied weighted list of minions DeathTyrant can conjure. */
 	public static WeightedCollection<Double, EntityType<? extends Mob>> summonMobs;
@@ -37,10 +44,21 @@ public class DeathTyrant extends Beholderkin {
 
 	public static Supplier<SoundEvent> ambientSound = () -> GMMSounds.DEATH_TYRANT_AMBIENT.get();
 
+	/** Its eye rays, at the usual weights, for {@link #spells}. Finger of Death is its Death Ray. */
+	public static WeightedCollection<Integer, CastSpellGoal.SpellLauncher> createSpells(EntityType<HarmSpell> harm,
+			EntityType<ParalysisSpell> paralysis,
+			EntityType<FingerOfDeathSpell> fingerOfDeath) {
+		WeightedCollection<Integer, CastSpellGoal.SpellLauncher> spells = new WeightedCollection<>();
+		spells.add(2, GMMHurtingProjectile.launcher(harm, HarmSpell.COLOR));
+		spells.add(1, GMMHurtingProjectile.launcher(paralysis, ParalysisSpell.COLOR));
+		spells.add(1, FingerOfDeathSpell.launcher(fingerOfDeath));
+		return spells;
+	}
+
 	public DeathTyrant(EntityType<? extends FlyingMob> entityType, Level level) {
 		super(entityType, level);
 		this.moveControl = new BeholderkinMoveControl(this);
-		this.xpReward = 20;
+		this.xpReward = 40;
 	}
 
 	@Override
@@ -50,8 +68,9 @@ public class DeathTyrant extends Beholderkin {
 		this.goalSelector.addGoal(5, new BeholderkinRandomFloatAroundGoal(this, (int) config.number("maxFloatHeight", 8)));
 		this.goalSelector.addGoal(7, new BeholderkinLookGoal(this));
 
-		if (spellCaster != null) {
-			this.goalSelector.addGoal(6, new CastSpellGoal(this, (int) config.number("spellChargeTime", 80), spellCaster));
+		WeightedCollection<Integer, CastSpellGoal.SpellLauncher> pool = CastSpellGoal.pool(spells, spellCaster);
+		if (pool != null) {
+			this.goalSelector.addGoal(6, new CastSpellGoal(this, (int) config.number("spellChargeTime", 80), pool));
 		}
 
 		if (summonMobs != null) {
@@ -76,7 +95,7 @@ public class DeathTyrant extends Beholderkin {
 				.add(Attributes.ATTACK_KNOCKBACK, 1.5D)
 				.add(Attributes.ARMOR, 3.0D)
 				.add(Attributes.ARMOR_TOUGHNESS, 3.0D)
-				.add(Attributes.MAX_HEALTH, 36.0)
+				.add(Attributes.MAX_HEALTH, 50.0)
 				.add(Attributes.FOLLOW_RANGE, 100.0)
 				.add(Attributes.MOVEMENT_SPEED, 0.20F);
 	}

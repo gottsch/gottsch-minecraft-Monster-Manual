@@ -23,7 +23,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -133,6 +132,7 @@ public class Wight extends GMMMonster implements RangedAttackMob, ICastingMob {
 
     public Wight(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);
+        this.xpReward = 15;
         // defaults to melee until equipment is set (finalizeSpawn, or setItemSlot during an NBT
         // load); mirrors BowSkeleton's own defensive call in its constructor.
         this.reassessWeaponGoal();
@@ -327,12 +327,7 @@ public class Wight extends GMMMonster implements RangedAttackMob, ICastingMob {
         if (!witherEnabled()) {
             return;
         }
-        MobEffectInstance existing = target.getEffect(GMMMobEffects.WITHERED.get());
-        int amplifier = existing == null ? 0 : Math.min(maxWitherStacks() - 1, existing.getAmplifier() + 1);
-        target.addEffect(new MobEffectInstance(GMMMobEffects.WITHERED.get(), witherDuration(), amplifier, false, true, false), this);
-        if (target.getHealth() > target.getMaxHealth()) {
-            target.setHealth(target.getMaxHealth());
-        }
+        GMMMobEffects.wither(target, 1, maxWitherStacks(), witherDuration(), this);
     }
 
     // --- flavour / sounds -----------------------------------------------------------------------

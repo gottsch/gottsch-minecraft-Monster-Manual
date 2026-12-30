@@ -20,6 +20,10 @@ package mod.gottsch.forge.gmm.core.config;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.LevelAccessor;
 
 import java.util.Optional;
@@ -44,6 +48,33 @@ public class MobConfigHelper {
     /** Convenience overload keyed by the entity's registered type. */
     public static MobConfig get(Entity entity) {
         return get(entity.level(), EntityType.getKey(entity.getType()));
+    }
+
+    /**
+     * Overwrites each vanilla attribute's base value that {@code config} sets, leaving the rest at
+     * their {@code createAttributes()} defaults. Max health also heals the mob to its new maximum, so
+     * call this once, at spawn.
+     */
+    public static void applyAttributes(LivingEntity mob, MobConfig config) {
+        if (applyAttribute(mob, Attributes.MAX_HEALTH, config, "maxHealth")) {
+            mob.setHealth(mob.getMaxHealth());
+        }
+        applyAttribute(mob, Attributes.MOVEMENT_SPEED, config, "movementSpeed");
+        applyAttribute(mob, Attributes.ATTACK_DAMAGE, config, "attackDamage");
+        applyAttribute(mob, Attributes.ATTACK_KNOCKBACK, config, "attackKnockback");
+        applyAttribute(mob, Attributes.KNOCKBACK_RESISTANCE, config, "knockbackResistance");
+        applyAttribute(mob, Attributes.ARMOR, config, "armor");
+        applyAttribute(mob, Attributes.ARMOR_TOUGHNESS, config, "armorToughness");
+    }
+
+    private static boolean applyAttribute(LivingEntity mob, Attribute attribute, MobConfig config, String key) {
+        Double value = config.properties().get(key);
+        AttributeInstance instance = mob.getAttribute(attribute);
+        if (value == null || instance == null) {
+            return false;
+        }
+        instance.setBaseValue(value);
+        return true;
     }
 
     /**

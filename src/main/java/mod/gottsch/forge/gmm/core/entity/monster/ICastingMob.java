@@ -1,5 +1,9 @@
 package mod.gottsch.forge.gmm.core.entity.monster;
 
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
 /**
  * Implemented by a GMM mob that wants a visible "channeling a spell" tell -- a pose swap in its
  * model -- while an AI goal is charging up a cast (e.g. Wight's Summon/Enthrall abilities). A
@@ -12,4 +16,23 @@ package mod.gottsch.forge.gmm.core.entity.monster;
  */
 public interface ICastingMob {
     void setCasting(boolean casting);
+
+    /** RGB of the spell being charged, or -1 if it has no color of its own. Ignored by default. */
+    default void setCastColor(int rgb) {
+    }
+
+    /** True while it holds a spell already cast, such as a beam. It begins no other until it lets go. */
+    default boolean isChanneling() {
+        return false;
+    }
+
+    /** Called with a spell just cast that lasts for as long as this mob holds it. See {@link HeldSpell}. */
+    default void channel(Entity spell) {
+    }
+
+    /** Where the spell gathers (a staff's tip, a raised hand), or null for around the body. */
+    @Nullable
+    default Vec3 getCastingPoint() {
+        return null;
+    }
 }

@@ -1,5 +1,9 @@
 package mod.gottsch.forge.gmm.core.entity.monster;
 
+import mod.gottsch.forge.gmm.core.entity.ai.goal.HoldSpellGoal;
+import mod.gottsch.forge.gmm.core.entity.projectile.GMMHurtingProjectile;
+import mod.gottsch.forge.gmm.core.entity.projectile.HarmSpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.EnervationSpell;
 import mod.gottsch.forge.gmm.core.GMM;
 import mod.gottsch.forge.gmm.core.config.MobConfig;
 import mod.gottsch.forge.gmm.core.config.MobConfigHelper;
@@ -66,15 +70,18 @@ import mod.gottsch.forge.gmm.core.sound.GMMSounds;
  *
  * @author Mark Gottschling on 7/1/2026
  */
-public class Shadowlord extends GMMMonster {
+public class Shadowlord extends GMMMonster implements ICastingMob {
 	private static final int SUN_BURN_SECONDS = 2;
 	protected static final double MELEE_DISTANCE_SQUARED = 16D;
 	protected static final double SUMMON_DISTANCE_SQUARED = 1024D;
 	protected static final double SHOOT_DISTANCE_SQUARED = 4096D;
 	protected static final int SUMMON_CHARGE_TIME = 2400;
 
-	/** Consumer-supplied single spell launcher (Harm); GMM owns no concrete spell. */
+	/** Consumer-supplied single spell, for one that knows only one. See {@link #spells}. */
 	public static CastSpellGoal.SpellLauncher spellCaster;
+
+	/** Consumer-supplied weighted pool of spells. When set, {@link #spellCaster} is ignored. */
+	public static WeightedCollection<Integer, CastSpellGoal.SpellLauncher> spells;
 	/** Consumer-supplied weighted list of minions Shadowlord can conjure. */
 	public static WeightedCollection<Double, EntityType<? extends Mob>> summonMobs;
 	/** Consumer-supplied rare Daemon-summon target. */
@@ -86,18 +93,29 @@ public class Shadowlord extends GMMMonster {
 
 	private double auraOfBlindessTime;
 	private int drainCooldownTime;
+	private final HeldSpell heldSpell = new HeldSpell();
+
+	/** What it knows, at the usual weights, for {@link #spells}. */
+	public static WeightedCollection<Integer, CastSpellGoal.SpellLauncher> createSpells(EntityType<EnervationSpell> enervation,
+			EntityType<HarmSpell> harm) {
+		WeightedCollection<Integer, CastSpellGoal.SpellLauncher> spells = new WeightedCollection<>();
+		spells.add(2, EnervationSpell.launcher(enervation));
+		spells.add(1, GMMHurtingProjectile.launcher(harm, HarmSpell.COLOR));
+		return spells;
+	}
 
 	public Shadowlord(EntityType<? extends Monster> entityType, Level level) {
 		super(entityType, level);
-		this.xpReward = 8;
+		this.xpReward = 40;
 	}
 
 	protected void registerGoals() {
 		MobConfig config = MobConfigHelper.get(this);
 		this.goalSelector.addGoal(2, new RestrictSunGoal(this));
 		this.goalSelector.addGoal(3, new FleeSunGoal(this, 1.1D));
-		if (spellCaster != null) {
-			this.goalSelector.addGoal(4, new CastSpellGoal(this, (int) config.number("harmChargeTime", 50), MELEE_DISTANCE_SQUARED, spellCaster));
+		WeightedCollection<Integer, CastSpellGoal.SpellLauncher> pool = CastSpellGoal.pool(spells, spellCaster);
+		if (pool != null) {
+			this.goalSelector.addGoal(4, new CastSpellGoal(this, (int) config.number("harmChargeTime", 50), MELEE_DISTANCE_SQUARED, pool));
 		}
 
 		if (summonMobs != null) {
@@ -110,6 +128,7 @@ public class Shadowlord extends GMMMonster {
 					summonDaemon, 1, 1));
 		}
 
+		this.goalSelector.addGoal(4, new HoldSpellGoal(this));
 		this.goalSelector.addGoal(5, new MeleeAttackGoal(this, 1.1D, false));
 
 		this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 1.0D));
@@ -124,7 +143,7 @@ public class Shadowlord extends GMMMonster {
 	public static AttributeSupplier.Builder createAttributes() {
 		return Monster.createMonsterAttributes()
 				.add(Attributes.ATTACK_DAMAGE, 8.0D)
-				.add(Attributes.MAX_HEALTH, 50.0D)
+				.add(Attributes.MAX_HEALTH, 80.0D)
 				.add(Attributes.ARMOR, 10.0D)
 				.add(Attributes.ARMOR_TOUGHNESS, 1.0D)
 				.add(Attributes.KNOCKBACK_RESISTANCE, 0.8)
@@ -134,7 +153,7 @@ public class Shadowlord extends GMMMonster {
 
 	@Override
 	public boolean requiresCustomPersistence() {
-		return !MobConfigHelper.get(this).flag("despawn", true);
+		return !MobConfigHelper.get(this).flag("despawn", false);
 	}
 
 	@Override
@@ -284,7 +303,26 @@ public class Shadowlord extends GMMMonster {
 				GMM.LOGGER.debug("new strike amount -> {}", amount);
 			}
 		}
-		return super.hurt(damageSource, amount);
+		boolean hurt = super.hurt(damageSource, amount);
+		if (hurt) {
+			this.heldSpell.struck(this, damageSource);
+		}
+		return hurt;
+	}
+
+	/** No pose of its own. */
+	@Override
+	public void setCasting(boolean casting) {
+	}
+
+	@Override
+	public void channel(Entity spell) {
+		this.heldSpell.hold(spell);
+	}
+
+	@Override
+	public boolean isChanneling() {
+		return this.heldSpell.isHeld();
 	}
 
 	/** Bonus that cancels out the attacker's WEAKNESS penalty so bane weapons always land full force. */

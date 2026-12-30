@@ -5,6 +5,393 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - Unreleased
+
+### Upgrading from 1.1.2
+What can change or break in a mod that already uses these. Details are in the entries below.
+- **Shadow:** it has a new model, light rules and no weapon, and hits for 7. Code that extends `ShadowModel` or uses
+  `Shadow.ShadowFleeGoal` will not compile. `gmm:shadow/weapons` is now what it may drop.
+- **Firewall:** launch it with `FirewallColumnSpell.cast(type, caster, target)`, which sends the whole row. It goes
+  twice as far by default, and draws no flames of its own unless you register `FirewallColumnRenderer`.
+- **Shadowlord:** no longer despawns by default. Set the `despawn` flag to true if he spawns naturally.
+- **Bosses:** more health and XP, unless your `mob_config` sets the health.
+- **Harm, Paralysis, Disintegrate:** their trails are now colored dust, and they pass through the caster's allies.
+- **Disintegrate:** breaks no blocks while `mobGriefing` is off.
+- New spell lists, 3D spell and rock models, and egg pictures are opt-in: they do nothing until you set them.
+
+### Added
+- 🌑 **Shadow rework** — a flat model, and behaviour that turns on light (blocks and sky together).
+  - `fleeLight` (8) and up: runs for the dark at `fleeSpeed` (1.5), but on the hunt only after `lightNerve` (80)
+    ticks of it, which it gets back at the same pace in the dark. `vanishLight` (2) and down: not drawn at
+    all. With its nerve gone it leaves a target in `fleeLight` alone. After a blow given or taken it goes off to another side.
+  - Shows itself `revealRange` (3) blocks away, then waits `strikeDelay` (10 ticks) before it can hit.
+  - Item tag `gmm:shadow/repellents` (ships the cockroach's list): within `lightRange` (5) such a held light
+    shows it, and keeps it off its holder's front.
+  - Nowhere to run, from the light or from a target within 6 blocks: cornered, and fights for `corneredTicks`
+    (100), whatever the light. Being struck in a dim dead end counts. Its reach is half a block longer.
+  - **Changed for consumers:** it carries no weapon. Base attack damage 2 -> 7, about what it did with an iron
+    sword. `gmm:shadow/weapons` is now what it may drop when killed by a player (`weaponDropChance`, 0.75).
+    `ShadowModel` is no longer a `HumanoidModel`, and `Shadow.ShadowFleeGoal` is gone. Registration is the same.
+  - Unchanged: metal resistance, gold and the bane tags, blindness and the golden helmet, weakness, sunlight.
+  - Two looks by UUID (`Shadow#hasLegs`): on legs, or floating. It leans into its way and the legs or hem ripple.
+  - `getPickRadius` 0.35: a blow aimed at its arms lands. The hitbox itself is up to the consumer, as before.
+  - See-through: 45% solid at `vanishLight`, 80% at `fleeLight`; the eyes stay bright. `ShadowRenderTypes` draws
+    it in two passes so that overlapping parts do not come out darker.
+- 🥚 **Spawn egg pictures** — item models `gmm:item/egg/<mob>` with the mob's face on the egg, for the 1.2.0 mobs,
+  the Shadow and the Shadowlord. To use one, give the egg's item model that parent and set both of the
+  `ForgeSpawnEggItem` colours to `0xFFFFFF`, or they tint the picture. Nothing changes for eggs that do not.
+- `SeekDarknessGoal` — sends a mob to a reachable darker spot, on the far side of its target if it has one.
+  It looks through everywhere it can walk to within 15 steps, so it works in one-block tunnels too.
+- 🦎 **Kobold** (`Kobold`, 0.6 x 1.2, 8 HP, 1 damage plus its pick's 1-2, 0.28 speed) — brave with
+  allies, a coward without.
+  - **Nerve.** `isBrave()`, looked at every 10 ticks: at least `braveAllies` (2) living mobs in
+    `gmm:kobold/allies` within `braveRange` (10.0), or it has an owner. Brave, it melees.
+  - **Runs for help**: new `FetchPackGoal`, usable by any mob. Runs to the nearest reachable ally
+    outside `braveRange` and within `fetchRange` (24.0), skipping any the target is nearer to, then
+    alerts it. Off with `fetchPack` (flag, true).
+  - **Slings** when short of allies, or always if a slinger (`slingerProbability`, 0.33):
+    `ThrowProjectileGoal` at 10 blocks, launcher from the consumer in `Kobold.stoneLauncher`.
+  - `SlingStone`, a `Rock` with its own 3D model (`SlingStoneRenderer`), passes through allies. Keys
+    under its own id: `damage` (2), `speed` (0.8). `Rock` gains `getDamage()` and its constructor
+    takes `EntityType<? extends Rock>`.
+  - New `RockRenderer` draws any `Rock` as the same tumbling 3D stone (scale 1.35, or pass your own);
+    `SlingStoneRenderer` is that at 0.7. To replace an Orc's flat rock icon, register `RockRenderer`
+    for your rock type along with `SlingStoneModel`'s layer. `Rock.itemSupplier` is then unused.
+  - **Pack Tactics** now in `PackTactics`, shared with the canines, who behave as before. Kobold keys:
+    `packTactics`, `packTacticsMultiplier` (1.5), `packTacticsRange` (3.0).
+  - Tags: `gmm:kobold/weapons` (items; wooden and stone pickaxes), `gmm:kobold/allies` and
+    `gmm:kobold/companions` (entity types; empty, put the kobold in both). 2-4 companions.
+  - `KoboldModel` (64x64, layer `gmm:kobold#main`), three textures by `getVariant()`: rust, brown, green.
+- **Companions find room on uneven ground.** `CompanionSpawner` tried only the leader's exact height, so
+  packs on slopes often came alone. It now looks up to 3 blocks above and below, only where the leader
+  can see, and never places a companion partly inside a block. Applies to every mob with companions.
+- 🐺 **Canine family** — pack hunters from D&D, on one shared base, `GMMCanine`
+  (`core.entity.monster.canine`). The Ember Hound is not one of them and is unchanged: it is a fire
+  elemental in hound shape and keeps none of the family's breath, pack or howl.
+  - **Packs spawn together.** Each canine returns its `gmm:<mob>/companions` tag from
+    `getCompanionPool()`, so a natural spawn brings 1-2 more (GMMMonster's companion keys:
+    `spawnCompanions`, `companionChance`, `companionMin`, `companionMax`).
+  - **The howl.** When one picks out a player or is hurt, it howls and every idle mob in its
+    `gmm:<mob>/pack` tag within `howlRange` takes the same target. The pack is always alerted; only
+    the sound is held to `howlCooldown`.
+  - **Pack Tactics.** A bite does `packTacticsMultiplier` times damage while another living pack
+    mate is within `packTacticsRange` blocks of the target. The bonus is a transient attribute
+    modifier on that one bite, so vanilla's damage maths sees it.
+  - **Hits back at goats.** A goat's ram is "no anger" damage, which vanilla mobs ignore; canines
+    retaliate, and howl the pack onto it. Turn off with `ramRetaliation` (flag, true).
+  - `gmm:mob_config` keys, every canine: `packTactics` (flag, true), `packTacticsMultiplier` (1.25),
+    `packTacticsRange` (3.0), `howl` (flag, true), `howlRange` (16.0), `howlCooldown` (200 ticks).
+  - Shared rig `CanineModel` (vanilla wolf geometry and UVs, 64x32, layer `gmm:canine#main`) for the
+    two wolves, and
+    `CanineRenderer(context, texture, scale, eyesTexture)`.
+  - **Dire Wolf** — a pony-sized wolf, 1.3x vanilla (`DireWolf.WIDTH`/`HEIGHT` 0.8 x 1.1, renderer
+    scale 1.3). 30 HP, 6 bite, 0.32 speed, 2 armour, 0.2 knockback resistance, 24 follow range. No
+    breath; its bite can knock a target **prone**: a brief full root (the existing `gmm:paralyzed`).
+    A target already rooted is not rooted again, and each wolf has its own cooldown, so a pack can
+    pin a player but not chain-lock one. Keys: `prone` (flag, true), `proneChance` (0.3),
+    `proneTicks` (20), `proneCooldown` (100). Texture `gmm:textures/entity/dire_wolf.png`.
+  - **Hellhound** — the D&D fiend: a black hound with ember markings and full-bright eyes (only the
+    eyes; the coat takes world light), 0.7 x 1.05 at renderer scale 0.95. 40 HP, 7 bite, 0.33 speed,
+    4 armour. **Fire breath** (`gmm:fire_breath`) that sets whoever it catches alight; immune to fire
+    and lava whatever the consumer's builder says, and paths through fire. Distinct from the Ember
+    Hound in every way that shows: flesh rather than embers, an ordinary bite, unaffected by water,
+    and the breath, pack and howl the Ember Hound does not have. Breath defaults: `breathRange` 5,
+    `breathAngle` 30, `breathDuration` 30, `breathDamage` 8, `breathRechargeInterval` 40,
+    `breathRechargeChance` 0.333; plus `breathFireSeconds` (4). Textures
+    `gmm:textures/entity/hellhound.png` and `layer/hellhound_eyes.png`.
+    Its feet leave flames on the ground (`gmm:lingering_flame`, a new particle that stays put for
+    50-70 ticks): client-side and cosmetic, a diagonal pair every 3 ticks moving, every 10 standing.
+    It has its own rig, `HellhoundModel` (64x64, layer `gmm:hellhound#main`): a lean mastiff with a
+    deep chest, square muzzle, bared teeth, upright ears and whip tail. It extends `CanineModel` for the animations
+    and adds a jaw that opens for the breath. Coat and eyes come from `art/make_hellhound_texture.py`.
+  - **Winter Wolf** — large, white and pale blue, with full-bright ice-blue eyes; 0.85 x 1.2 at
+    renderer scale 1.4. 44 HP, 6 bite, 0.3 speed, 2 armour, 0.3 knockback resistance. **Frost
+    breath** (`gmm:frost_breath`) that chills whoever it catches exactly as the Frost Skeleton's blow
+    does (Slowness plus vanilla's powder-snow freeze shiver); cannot freeze, so powder snow and
+    freezing never hurt it. Breath defaults as the Hellhound's but `breathRange` 6 and `breathDamage` 6; plus
+    `breathSlowTicks` (100), `breathSlowAmplifier` (1), `breathFreezeTicks` (140). Textures
+    `gmm:textures/entity/winter_wolf.png` and `layer/winter_wolf_eyes.png`.
+  - Placeholder textures: vanilla's wolf texture recoloured through a fixed 0-255 luminance ramp
+    per wolf, so the UVs match the rig exactly. Fine to repaint.
+  - **Consumer contract** (GMM registers none of these): entity types sized from each mob's
+    `WIDTH`/`HEIGHT`, attributes from `createAttributes()`, the model layers
+    `CanineModel.LAYER_LOCATION` with `CanineModel::createBodyLayer` and `HellhoundModel.LAYER_LOCATION`
+    with `HellhoundModel::createBodyLayer`, renderers `DireWolfRenderer::new`,
+    `HellhoundRenderer::new`, `WinterWolfRenderer::new`, and the six tags
+    `gmm:{dire_wolf,hellhound,winter_wolf}/{pack,companions}`, which gmm ships empty: put at least the
+    mob itself in each.
+- 🌬️ **`BreathAttackGoal`** — a breath weapon for any `Mob & IBreathingMob`. A forward cone, aimed
+  once at the target as it stood when the breath began and never tracking, so stepping sideways is
+  the counterplay. The breath crosses the cone at half a block a tick, particles first, and hurts
+  whoever it reaches **once**, four ticks after the particles get to them, with line of
+  sight; the mob's own allies (`IBreathingMob#isBreathAlly`) are spared. Once spent it recharges
+  D&D-style ("recharge 5-6"): a `breathRechargeChance` roll every `breathRechargeInterval` ticks,
+  about six seconds on average at the defaults. Per-mob keys, with code defaults the mob passes in:
+  `breath` (flag), `breathRange`, `breathAngle` (half-angle, degrees), `breathDuration`,
+  `breathDamage`, `breathRechargeInterval`, `breathRechargeChance`.
+  Two data-driven damage types go with it, named for the element so the next breather reuses them:
+  `gmm:fire_breath` (in `minecraft:is_fire`: fire-immune mobs ignore it, Fire Protection reduces it)
+  and `gmm:frost_breath` (in `minecraft:is_freezing`), each with a death message.
+
+- 🐛 **Giant Centipede** (`core.entity.monster.vermin.GiantCentipede`) — D&D's, grown to four blocks
+  long. 20 HP, 3 bite, 0.27 speed, 3 armour; arthropod, immune to poison.
+  - **Bite:** Poison I for 7 s. A bite on a target already poisoned and at or below `paralysisHealth`
+    does no damage and applies `gmm:paralyzed` instead (a shield still blocks it); the bite after that
+    is ordinary. Vanilla poison stops at half a heart, so a damaging bite there would only ever kill.
+  - **Climbs** with the vanilla spider's movement, but turns up the wall with its legs to it. Up only:
+    no ceilings, and it drops off ledges. Unlike a spider it finishes a climb it has started, rather than
+    letting go to try a new path.
+  - `gmm:mob_config` keys: `poison` (flag, true), `poisonTicks` (140), `poisonAmplifier` (0),
+    `paralysis` (flag, true), `paralysisHealth` (2.0), `paralysisTicks` (40).
+  - **Consumer contract:** entity type sized `GiantCentipede.WIDTH`/`HEIGHT` (the head),
+    `GiantCentipede.createAttributes()`, layer `GiantCentipedeModel.LAYER_LOCATION` with
+    `GiantCentipedeModel::createBodyLayer`, renderer `GiantCentipedeRenderer::new`.
+  - Placeholder texture from `art/make_giant_centipede_texture.py`.
+- 🪳 **Giant Cockroach** (`core.entity.monster.vermin.GiantCockroach`) — 6 HP, 1 bite, 0.33 speed, 0.7 x 0.3.
+  Climbs and turns up walls, flutters down (no fall damage), spawns naturally with 2-4 companions.
+  - **Held light:** idle, it runs from anyone near with a light, Creative players included
+    (`FleeLightGoal`). Hunting, `CircleHeldLightGoal` keeps it out of the front half of a target holding anything in
+    the `gmm:giant_cockroach/repellents` item tag, and sends it round behind. Placed light does not stop it.
+  - **Light entities:** the `gmm:giant_cockroach/lights` entity tag, for light spells and glowing mobs. Every
+    cockroach flees them in all directions, hunting ones too unless `lightEntitiesScatter` (flag, true) is
+    off. Ships with the Blaze and Magma Cube; consumers add their own spells, and their registrations of
+    GMM's Burning Skeleton and Ember Hound.
+  - `gmm:mob_config` keys: `lightFear` (flag, true), `lightRange` (5.0), `angerTicks` (80), companion keys.
+  - **Consumer contract:** entity type sized `WIDTH`/`HEIGHT`, `createAttributes()`, layer
+    `GiantCockroachModel.LAYER_LOCATION`, renderer `GiantCockroachRenderer::new`, and itself in the
+    `gmm:giant_cockroach/companions` tag, or it comes alone.
+- 🪲 **Giant Beetle** (`core.entity.monster.vermin.GiantBeetle`) — 24 HP, 5 bite, 4 armour, 0.18 speed,
+  1.3 x 0.9.
+  - **Shell:** 25% damage from the front 120 degrees. Projectiles are judged by their flight. Damage that
+    ignores armour or has no direction ignores the shell.
+  - Turns 5 degrees a tick at most, and bites only what is within 70 degrees of straight ahead.
+  - `gmm:mob_config` keys: `shell` (flag, true), `shellAngle` (120), `shellDamage` (0.25), `turnSpeed` (5.0).
+  - **Consumer contract:** entity type sized `WIDTH`/`HEIGHT`, `createAttributes()`, layer
+    `GiantBeetleModel.LAYER_LOCATION`, renderer `GiantBeetleRenderer::new`.
+- 🪲 **Fire Beetle** (`vermin.FireBeetle`) — a small `GiantBeetle`: 10 HP, 2 bite, 2 armour, 0.22 speed, 0.8 x 0.5.
+  Three glands drawn full-bright (`FireBeetleGlandsLayer`); it does not light the room.
+  - **Flare:** set off by the first attack it survives, one second of warning, then everyone within 2 blocks burns for 3
+    seconds. Once only, saved. Never touches blocks. Spares `gmm:giant_beetle/allies`; a raised shield stops it.
+    New damage type `gmm:fire_flare`, used only if `flareDamage` is set.
+  - `gmm:mob_config` keys: the Giant Beetle's, `flare` (flag, true), `flareHealth` (1.0), `flareDelay` (20),
+    `flareRadius` (2.0), `flareFireSeconds` (3), `flareDamage` (0).
+- 🪲 **Bombardier Beetle** (`vermin.BombardierBeetle`) — a `GiantBeetle` with a rear acid spray: 18 HP, 3 bite,
+  3 armour, 0.2 speed, 1.1 x 0.7. Turns its back at its usual pace, tail raised, then sprays: 4 damage, 4 blocks,
+  30 degrees either side. New damage type `gmm:acid_spray`.
+  - `gmm:mob_config` keys: the Giant Beetle's and the breath keys.
+  - **Consumer contract, both:** entity type sized `WIDTH`/`HEIGHT`, `createAttributes()`, layer
+    `<Name>Model.LAYER_LOCATION`, renderer `<Name>Renderer::new`. Put all the beetles in
+    `gmm:giant_beetle/allies` (new, ships empty), or the spray and the flare hurt them.
+- 🦟 **Stirge** (`vermin.Stirge`) — 4 HP, 0.15 flying speed, 0.4 x 0.4. Roosts under a ceiling, dives, and snaps to a
+  `BodySocket` on its victim. Drains 1 a second through armour up to 4, then leaves people alone for a minute.
+  - Two arm swings by the victim (read server side from `swingTime`, no packet) knock it off, stunned. So does any
+    damage to it, or its victim going under water. A raised shield stops the latch.
+  - New damage type `gmm:stirge_drain`, in `bypasses_armor`, `bypasses_shield` and `no_impact`.
+  - `gmm:mob_config` keys: `drainDamage` (1), `drainInterval` (20), `drainTotal` (4), `maxAttached` (3), `swatSwings`
+    (2), `stunTicks` (20), `satedTicks` (1200), `roost` (flag, true), `roostRange` (8), the companion keys (1-3).
+  - New entity tag `gmm:stirge/companions`, ships empty: put the stirge in it, or it spawns alone.
+- 🐛 **Carrion Crawler** (`vermin.CarrionCrawler`) — a `SegmentedMonster` with 10 segments: 36 HP (below the 46 that D&D's 51 gives by the
+  20/22 rule), 4 bite, 2 armour, 0.2 speed, 0.9 x 0.8. Tested down a 1x1 tunnel with a corner in it.
+  - **Lash:** rears for a second with its aim fixed, then 1 damage and `gmm:paralyzed` for 2 seconds, 2.5 blocks ahead.
+    No crawler can paralyse the same victim again until 6 seconds after that wears off.
+  - Looks like a grub: cream, swollen segments, a flushed belly, black legs, dark eyes on the sides of its head.
+  - Legs have a thigh and an angled shin like the Centipede's. Each segment folds its own in when a wall is beside it
+    (client only, `getLegSpread`), so they stay within a one-block corridor.
+  - Its hitbox grows with it when it rears, as far as the ceiling allows. Climbs only when its target is above it.
+  - `gmm:mob_config` keys: `lash` (flag, true), `lashDamage` (1), `lashRange` (2.5), `lashAngle` (35), `lashWindup` (20),
+    `lashCooldown` (100), `paralysisTicks` (40), `paralysisImmunity` (120), `lightDraw` (1.5).
+  - New item tag `gmm:carrion_crawler/lures`, the held lights that draw it. Ships with the cockroach's repellents.
+  - **Consumer contract, both:** entity type sized `WIDTH`/`HEIGHT`, `createAttributes()`, layer
+    `<Name>Model.LAYER_LOCATION`, renderer `<Name>Renderer::new`.
+- `BodySocket` and the client's `SocketPose` — holding on to a victim, pulled out of the Leech, which behaves as before.
+- `SegmentedMoveControl` and `SegmentedNodeEvaluator` — a `SegmentedMonster` (Giant Centipede, Carrion Crawler) goes
+  round its own body instead of through it. Paths avoid it where they can, and the head turns aside to the nearest
+  clear direction. With no room to turn, as in a one-wide dead end, it waits half a second and squeezes back past
+  itself, or it would be stuck. The path part needs a navigation built on `WallClimb.Navigation`.
+  - If the only way round is up a block, it walks up against it before jumping. Directly under a target it cannot
+    reach, it waits rather than circling.
+- `SegmentedMonster` — the head turns at most 45 degrees from the neck, and the skull 15 more. Standing still, it used to
+  spin right round on the end of the body. `BiteGoal` (both mobs) and the crawler's lash wait until the target is within
+  that turn (`canFace`); until then the mob keeps moving, and so comes round. On a wall there is no limit.
+- `SegmentChain` — going up and back down on the spot no longer counts as distance travelled. It used to reel the body
+  in with every hop, until it was all in a heap under the head.
+- `SegmentedMobRenderer.getLift` — a segmented mob can raise its head, and the front of its body curves up to it.
+- `BreathAttackGoal` — `IBreathingMob.readyToBreathe` lets a mob turn or rear up before the aim is fixed (up to 3
+  seconds, then it gives up), and `breathesBackward` sends the breath out of its back. Defaults change nothing.
+- `WallClimb` — the Giant Centipede's climbing, now shared. `InsectLegs` — a shared six-legged walk.
+- `GMMMonster.getDefaultCompanionMin()/Max()` — a mob can default to a bigger group.
+- `runTestGameTestServer` starts from a fresh, empty, flat world each time. Leftover mobs, and villages that
+  generated among the tests, broke them at random.
+- The Giant Centipede's legs lift on the forward swing; they lifted on the way back.
+- **Segmented bodies** — `SegmentedMonster`, a reusable base for long mobs. The entity is the head; a
+  `SegmentChain` of `BodySegment`s (Forge `PartEntity`) sits at fixed distances back along the head's
+  trail. One health pool. Nothing is synced: each side builds the trail from its own copy of the head.
+  Drawn by `SegmentedMobRenderer`, with a model that implements `ISegmentModel`.
+
+- 🐕 **Blink Dog** — `BlinkDog` (`core.entity.animal`), from D&D, with Pathfinder's look. A vanilla `Wolf`
+  underneath, not a `GMMCanine`: it is an animal, so it stays on Peaceful and golems ignore it. 22 HP,
+  4 bite, 0.33 speed, 0.7 x 0.95.
+  - **Blink:** up to 8 blocks, to land behind its target and bite, or to get clear when badly hurt.
+  - **Prey:** the `gmm:blink_dog/prey` tag. Ships with vanilla's zombies, skeletons and spiders.
+  - **Friendship:** meat, or a player killing a monster nearby (`BlinkDogEvents`; the nearest wild dog
+    gets the one chance). Bones do nothing. Tamed, it keeps its own health and damage. No breeding.
+  - `gmm:mob_config` keys: `blink` (flag, true), `blinkRange` (8.0), `blinkCooldown` (100),
+    `blinkAwayHealth` (0.35 of maximum), `foodChance` (0.333), `friendshipChance` (0.333),
+    `friendshipRange` (16.0), and the usual attribute keys.
+  - `BlinkDogModel` (64x64, layer `gmm:blink_dog#main`) is the Hellhound's body with taller ears and a
+    sitting pose. Textures, with a dyeable collar and a glow, from `art/make_blink_dog_texture.py`.
+  - **Consumer contract:** entity type in `MobCategory.CREATURE` sized `BlinkDog.WIDTH`/`HEIGHT`,
+    `BlinkDog.createAttributes()`, the layer above, `BlinkDogRenderer::new`, spawns in groups of 1-4.
+- `BlinkUtil` — safe short teleports for mobs: a spot behind a target, a spot away from a threat, and the
+  jump itself, which fires Forge's `EntityTeleportEvent.EnderEntity`.
+- `MobConfigHelper.applyAttributes(mob, config)` replaces the identical private copies in `GMMMonster` and
+  `GMMFlyingMonster`. No change in behaviour.
+- 🧙 **Mage family** — `Mage` (`core.entity.monster.mage`), a shared base for robed casters, and its first
+  member. Holds its distance like the Orc Shaman, with a weak strike when cornered.
+  - **Brown Mage** — the apprentice. 16 HP, 2 damage, 0.25 speed, meant to know one spell.
+  - **Telegraph:** it turns its right shoulder forward and points at its target; that hand glows in the
+    coming spell's color, with motes to match. The arm stays out for 16 ticks after the cast.
+  - **Broken concentration:** a melee hit during the charge breaks the spell and starts the cooldown.
+    Arrows and spells do not.
+  - Mobs in `gmm:mage/allies` are never targeted and are spared by its spells.
+  - `gmm:mob_config` keys: `spellChargeTime` (65), `spellCooldown` (40), `interruptible` (flag, true).
+  - **Summoning:** a mage with `getSummonMobs()` casts it first in a fight, then again `summonCooldown`
+    (2400 ticks) after the creature is gone. One at a time, breakable like any spell, and unsummoned
+    when the mage dies. Keys: `summon` (flag, true), `summonChargeTime` (40 ticks,
+    whatever the mage's own charge), `summonCooldown`; `summonLifespan` (3600) on the
+    creature. `delaySummon(ticks)` holds it off.
+  - Rig `MageModel` (64x128, layer `gmm:mage#main`, empty-handed), one texture per mage, and
+    `MageRenderer(context, texture, eyesTexture)`; the eyes are full-bright. A cowl with a clear front over a black face, and a robe of
+    two overlapping flaps like the Orc Shaman's, in the Shaman's cloth (`art/paint_mage_robe.py`).
+  - **Consumer contract:** entity type sized `Mage.WIDTH`/`HEIGHT`, `BrownMage.createAttributes()`,
+    `BrownMage.spellCaster` and
+    `BrownMage.summonMobs` (optional) set in common setup, the mage in `gmm:mage/allies`, layer
+    `MageModel.LAYER_LOCATION`, renderer `BrownMageRenderer::new`.
+- 🔥 **Red Mage** and ⚫ **Black Mage** (`core.entity.monster.mage`), on the shared mage rig.
+  - **Red Mage** — 26 HP, 3 damage, charge 70, cooldown 40. Meant to know Scorching Ray (3), Fireball (2) and
+    Firewall (1) and to summon a Magma Mephit. Register the entity type `fireImmune()`.
+  - **Black Mage** — 40 HP, 4 damage, charge 60, cooldown 30. Knows its own Harm (3), Dark Star (2),
+    Enervation (2) and Finger of Death (1), and is meant to summon a Smoke Mephit. New `BlinkAwayGoal`: crowded, it teleports clear, never while
+    a spell is charging. Keys: `blink` (flag, true), `blinkRange` (8), `blinkTrigger` (4), `blinkCooldown` (160).
+  - **Consumer contract:** as the Brown Mage's, with `RedMage`/`BlackMage` `spellCaster` and `summonMobs`,
+    `RedMageRenderer` and `BlackMageRenderer`. Launch Harm, Paralysis and Disintegrate with
+    `GMMHurtingProjectile.launch(spell, caster, target)`; each now has a `COLOR` for `CastSpellGoal.telegraphed`.
+- ⚫ **The Black Mage's spells.** `BlackMage.createSpells(harm, darkStar, enervation, fingerOfDeath)` makes
+  the pool for `BlackMage.spellCaster` from your entity types. None needs an item.
+  - **Harm, master's version** — `HarmSpell.empower(...)`, cast with `BlackMage.castHarm`. Keys under the mage's
+    id: `harmDamage` (8), `harmWither` (2 levels of `gmm:withered`), `harmMaxWither` (4), `harmWitherTicks` (400).
+    Other casters' Harm is unchanged.
+  - `DarkStarSpell` (0.3 x 0.3) — keys `damage` (10), `edgeDamage` (0.5), `blastRadius` (3), `pullRadius` (6),
+    `pull` (0.07), `pullTicks` (60), `speed` (0.3). Cannot be hit; goes out with its caster.
+    `DarkStarModel`, `DarkStarRenderer`.
+  - `EnervationSpell` (0.2 x 0.2, register it `noSave()`) — keys `damage` (2, per pulse), `interval` (10 ticks of
+    unbroken contact), `duration` (80), `heal` (0.5 of the damage), `range` (14), `trackSpeed` (0.22). It chases
+    its target as fast as a walk (a sprint is 0.28) and drains whoever it touches. `EnervationRenderer`, no model layer.
+  - `FingerOfDeathSpell` (0.4 x 0.4) — keys `damage` (14), `chargeTime` (100), `speed` (1.6), `lifetime` (30). In
+    `bypasses_armor`, so vanilla shields miss it; the shield block is the spell's own. Damage does not scale
+    with difficulty: 1.5x on Hard would kill from full health. Never begun with a Dark Star near the target.
+    `FingerOfDeathModel`, `FingerOfDeathRenderer`.
+  - New effect `gmm:death_ward`, spent by a Finger of Death or a Bodak's Death Gaze (not its aura). Any attack
+    of death magic can heed it: call `GMMMobEffects.spendDeathWard(victim)` first.
+  - New potion `gmm:death_ward` (`GMMPotions`): 8 minutes, Awkward Potion + golden apple, with splash, lingering
+    and tipped arrow. Consumers register nothing; add it to loot with `minecraft:set_potion`.
+  - New damage types `gmm:dark_star_spell`, `gmm:enervation_spell`, `gmm:finger_of_death_spell`.
+  - Tests: `BlackMageGameTests`.
+- `CastSpellGoal.SpellLauncher` gains `canCast`, `chargeTime` and `charging` (all optional), and
+  `ICastingMob` gains `isChanneling`. `Mage.channel(entity)` holds a spell until it ends or a blow breaks it.
+- `GMMMobEffects.wither(...)`, the Wight's stacking max-health drain, now shared.
+- 👁️ **New spell lists for the older casters.** Each has a static `createSpells(...)` that makes the pool
+  from your entity types, every spell with its own charge color. The spells fly from the caster's eyes.
+  - `Beholder.spellCaster`: Paralysis 2, Enervation 2, Disintegrate 1, Disarm 1.
+  - `DeathTyrant.spells`: Harm 2, Paralysis 1, Finger of Death 1.
+  - `Gazer.spellCaster`: Ray of Frost 3, Paralysis 1.
+  - `Spectator.spells`: Harm 3, Paralysis 1.
+  - `Shadowlord.spells`: Enervation 2, Harm 1.
+  - **Daemon:** `Daemon.fireballLauncher = Daemon.createFireball(type)` throws a Fireball at a target out
+    of its fire spouts' reach. Keys: `fireballChargeTime` (50), `fireballCooldownTime` (80).
+  - Nothing changes for a mod until it sets these.
+- **Every caster can take a weighted pool.** `DeathTyrant`, `Spectator`, `Shadowlord`, `Bodak` and
+  `OrcShaman` gain a static `spells`, which wins over their single `spellCaster`. That still works.
+- **Any `ICastingMob` can hold a beam.** New default method `ICastingMob.channel(entity)`, with the
+  helpers `HeldSpell` (a melee hit breaks it) and `HoldSpellGoal` (stand and face the target).
+  `Beholderkin` and `Shadowlord` now implement `ICastingMob`; eye tyrants go on floating meanwhile.
+- ❄️ **Ray of Frost** (`RayOfFrostSpell`): straight ice shard. Keys: `damage` (3), `slowTicks` (40),
+  `slowLevel` (2), `speed` (0.8), `lifetime` (40). Damage type `gmm:ray_of_frost_spell`.
+- **3D models for Disarm, Withering Gaze** and Ray of Frost: register `DisarmRenderer`,
+  `WitheringGazeRenderer`, `RayOfFrostRenderer` and their models' layers.
+  `itemSupplier` is then unused. Suggested size 0.3.
+- `GMMHurtingProjectile.launcher(type, color)`: a pool entry for any bolt that needs no more than launching.
+- Disarm spares its caster's allies and other spells, and trails gold dust.
+- 🔥 **Fire spells**, on a new base `StraightSpell` (constant speed, synched heading). All have a static
+  `cast(type, caster, target)`, a `COLOR`, and fire damage. None needs an item.
+  - `FireballSpell` — keys `damage` (8), `edgeDamage` (0.4), `radius` (2.5), `fireSeconds` (4), `speed` (0.45),
+    `lifetime` (100), `lightFires` (flag, true; also needs `mobGriefing`). `FireballModel`, `FireballRenderer`.
+  - `ScorchingRaySpell` — keys `damage` (2, per ray), `rays` (3), `interval` (10), `speed` (0.9), `lifetime` (40).
+    In `minecraft:bypasses_cooldown`. `ScorchingRayModel`, `ScorchingRayRenderer`.
+  - New damage types `gmm:fireball_spell`, `gmm:scorching_ray_spell`.
+  - Register both layers (`LAYER_LOCATION`, `createBodyLayer`).
+- 🟤 **Mephit family** — `Mephit` (`core.entity.monster.mephit`), a shared base for D&D's small elemental
+  imps: flies by pathfinding, claws, breathes, bursts on death, immune to poison. Wild or summoned.
+  - **Mud Mephit** — 12 HP, 2 claw damage, 0.12 speed, 0.5 x 0.9. Breath: 4 blocks, no damage,
+    Slowness III for 3 s; a raised shield stops it. Burst: Slowness II for 2 s within 2 blocks.
+  - `gmm:mob_config` keys: the breath keys, `breathSlowTicks` (60), `breathSlowAmplifier` (2), `burst`
+    (flag, true), `burstRadius` (2.0), `burstSlowTicks` (40), `burstSlowAmplifier` (1). `movementSpeed`
+    sets its flying speed too.
+  - **Consumer contract:** entity type sized `Mephit.WIDTH`/`HEIGHT`, `MudMephit.createAttributes()`,
+    layer `MephitModel.LAYER_LOCATION`, renderer `MudMephitRenderer::new`, and mages and mephits in both
+    `gmm:mephit/allies` and `gmm:mage/allies`, or they fight each other.
+- `CastSpellGoal.castFirst(spell, ready)` — a spell cast ahead of the weighted pool when a condition holds.
+  - **Magma Mephit** — fire breath: 3 damage, 4 blocks, sets alight; its burst does 3 within 2 blocks. Keys beside
+    the breath's: `breathFireSeconds` (2), `burst`, `burstRadius` (2), `burstDamage` (3), `burstFireSeconds` (2).
+  - **Smoke Mephit** — harmless breath that blinds. Keys: `breathBlindTicks` (60), `burst`, `burstRadius` (2.5),
+    `burstBlindTicks` (40). New damage type `gmm:smoke_breath`.
+  - Register both `fireImmune()`. Stats as the Mud Mephit's; renderers `MagmaMephitRenderer`, `SmokeMephitRenderer`.
+- **`FirewallColumnSpell` rewritten.** `cast` launches the whole row, with a gap that is never straight ahead of the
+  target. Columns follow the ground, burst against anything over a block high, go out in water, spare the caster's allies, set victims alight and
+  cannot be knocked back. `gmm:firewall_spell` is now in `minecraft:is_fire`. `wallRange` defaults to 16 (was 8);
+  new keys `columns` (9), `gap` (2), `speed` (0.35), `fireSeconds` (3), `burstDamage` (2), `burstRadius` (1.5). Draw it with `FirewallColumnRenderer`
+  (standing flames): it no longer draws its own particle column.
+- `GMMHurtingProjectile.spares(entity)`: opt-in test for allies, the caster and other spells, now used by Magic
+  Missile, Harm, Paralysis and Disintegrate. Disintegrate stops at the first block where `mobGriefing` is off.
+- **3D models for Harm, Paralysis and Disintegrate:** `HarmModel`, `ParalysisModel` and `DisintegrateModel`, with
+  `HarmRenderer`, `ParalysisRenderer` and `DisintegrateRenderer` on a new base, `SpellRenderer`. Opt-in: register
+  the layer and the renderer in place of the item renderer. `itemSupplier` still works for consumers that keep it.
+  Their trails are now dust in the spell's `COLOR` for everyone (were smoke, crimson spores and portal motes).
+- `ThrowProjectileGoal.holdGroundWhile(condition)`: does not back away while it is true. Mages use it to stand still
+  from the start of a charge until 22 ticks after the cast.
+- Death messages for Harm, Disintegrate and Firewall, which had none.
+- `BreathAttackGoal` supports a breath with 0 damage: `onBreathHit` still runs, unless a shield blocks it.
+  `IBreathingMob.getBreathParticleSpeed()` throws heavier particles harder. New damage type `gmm:mud_breath`.
+- **Magic Missile** — `MagicMissileSpell`: three darts that wait at the caster's hand, leave 6 ticks apart in a fan
+  and curve toward the target. Cast with `MagicMissileSpell.cast(type, caster, target)`. Hitting a dart
+  knocks it away. Damage type `gmm:magic_missile_spell`, in `minecraft:bypasses_cooldown` so every dart
+  counts. Keys, under the projectile's id: `damage` (2, per dart), `darts` (3), `speed` (0.5), `turnRate`
+  (8 degrees a tick), `lifetime` (80). Needs layer `MagicMissileModel.LAYER_LOCATION` and
+  `MagicMissileRenderer::new`; no item.
+- `CastSpellGoal`: `telegraphed(rgb, launcher)` gives a spell its own mote color; `interrupt()` breaks a
+  charge; `ICastingMob` casters are told when a charge starts and ends. `ICastingMob` gains the default
+  methods `setCastColor` and `getCastingPoint`. The spell is now chosen as the charge begins, not as it
+  ends; existing casters look and behave as before.
+
+- **`gmmtest`**, a dev-only consumer in `src/testmod`, never in the jar. It registers every
+  monster and animal new in 1.2.0, the older casters, the Orc and the Shadow, with spawn eggs, and the spells and pack tags. `runTestClient` opens a client with it; `runTestGameTestServer` runs
+  its headless tests (stats, packs, howl, both breaths; the centipede's body, climb and bite). `/gmmtest pack <wolf>` spawns one as a natural
+  spawn, since eggs and `/summon` bring no companions.
+
+### Changed
+- Boss health and XP, set in code: Shadowlord 80 HP, 40 XP; Beholder 50 HP, 35 XP; Death Tyrant 50 HP, 40 XP; Daemon 50 XP; Minotaur,
+  Skeleton Champion, Bodak and Wight 15 XP. Mobs already in a world keep the health they were saved with.
+- `Daemon#shouldDropExperience`: a SUMMONED one gives none, like the mephits.
+- The Shadowlord's `despawn` flag now defaults to false. A consumer that spawns him naturally should set it to true in his `mob_config`,
+  or they pile up.
+
+### Fixed
+- Thralls lost their four Thrall goals when their chunk or world was reloaded, and enthralling them again did
+  not help, because `Ownership.enthrall` went by the saved ownership type. It now adds whichever goals the mob
+  does not have. `Ownership.restoreThrall`, called by `ThrallEvents` as a mob joins a level, does the same for
+  loaded thralls, vanilla ones included. FOLLOW, STAY and GUARD orders are kept. An ATTACK order without a target
+  becomes FOLLOW, since targets are not saved.
+
 ## [1.1.2] - 2026-12-17
 
 ### Fixed

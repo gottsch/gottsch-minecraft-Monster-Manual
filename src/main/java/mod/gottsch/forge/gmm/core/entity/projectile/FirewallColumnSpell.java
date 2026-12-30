@@ -17,196 +17,243 @@
  */
 package mod.gottsch.forge.gmm.core.entity.projectile;
 
+import mod.gottsch.forge.gmm.core.config.MobConfig;
 import mod.gottsch.forge.gmm.core.config.MobConfigHelper;
 import mod.gottsch.forge.gmm.core.damagesource.GMMDamageTypes;
-import mod.gottsch.forge.gottschcore.world.WorldInfo;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ItemSupplier;
-import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Predicate;
 
 /**
- * One column of a firewall spell: travels in a straight horizontal line (no homing, no rise/fall)
- * and burns anything it sweeps through, ignoring block collisions entirely so it doesn't fizzle on
- * the first fence post. A caster-side launcher spawns a row of these side-by-side, perpendicular to
- * the casting direction, all sharing the same forward velocity, so the row advances as a single wall
- * instead of fanning out.
- * <p>
- * The flame column itself is spawned once, at the entity's first client-side tick, with each particle
- * given the column's own travel velocity so the stack drifts forward with the entity instead of being
- * redrawn every tick (see {@link #spawnColumnParticles()}).
- * <p>
- * Uses the {@code gmm:firewall_spell} damage type. Column height, sweep range, and damage are read
- * from the {@code gmm:mob_config} codec.
+ * One column of a Firewall: a row of flames that sweeps along the ground toward the target, with one
+ * gap in it, never straight ahead of the target. Go through the gap or round the end.
+ *
+ * <p>Each column follows the ground, up and down a block at a time, and burns whoever it passes
+ * through. A column that meets a wall, a tree or anything else over a block high bursts against it and
+ * is gone, while the rest of the row goes on. Water and a long drop put it out.
+ *
+ * <p>Consumers cast the whole row with {@link #cast}: its shape belongs to the spell. Uses
+ * {@code gmm:firewall_spell}, which is fire damage. {@code gmm:mob_config} keys, under this projectile's
+ * own type id: {@code damage} (4), {@code fireSeconds} (3),
+ * {@code burstDamage} (2), {@code burstRadius} (1.5), {@code columns} (9, the gap included),
+ * {@code gap} (2 columns), {@code columnHeight} (2.5), {@code wallRange} (16 blocks), {@code speed} (0.35
+ * blocks a tick).
  *
  * @author Mark Gottschling on 7/7/2026
  */
-public class FirewallColumnSpell extends GMMHurtingProjectile implements ItemSupplier {
+public class FirewallColumnSpell extends StraightSpell implements ItemSupplier {
+    /** The color a caster's hand glows for this spell. */
+    public static final int COLOR = 0xE02A12;
 
-	private static final EntityDataAccessor<Float> ORIGIN_X = SynchedEntityData.defineId(FirewallColumnSpell.class, EntityDataSerializers.FLOAT);
-	private static final EntityDataAccessor<Float> ORIGIN_Z = SynchedEntityData.defineId(FirewallColumnSpell.class, EntityDataSerializers.FLOAT);
+    private static final double SPACING = 1.0D;
+    /** How far ahead of its caster the row starts. */
+    private static final double START = 1.5D;
+    private static final double HALF_WIDTH = 0.4D;
+    private static final int MAX_DROP = 3;
+    /** Narrower than a mage, so that a corridor a mage fits in lets a column through. */
+    private static final double PROBE = 0.25D;
+    /** Anything it can step onto is lower than this. */
+    private static final double STEP = 1.01D;
 
-	/** local to each side (server/client) — the particle stack is spawned once by whichever side renders it. */
-	private boolean particlesSpawned;
+    public FirewallColumnSpell(EntityType<FirewallColumnSpell> entityType, Level level) {
+        super(entityType, level);
+    }
 
-	public FirewallColumnSpell(EntityType<FirewallColumnSpell> entityType, Level level) {
-		super(entityType, level);
-	}
+    /** Cast the whole row at {@code target}. */
+    public static void cast(EntityType<FirewallColumnSpell> type, LivingEntity caster, LivingEntity target) {
+        Level level = caster.level();
+        MobConfig config = MobConfigHelper.get(level, EntityType.getKey(type));
+        int columns = (int) config.number("columns", 9);
+        int gapWidth = (int) config.number("gap", 2);
+        int gapStart = pickGap(columns, gapWidth, caster.getRandom());
 
-	/**
-	 * {@code x2,y2,z2} is the direction to the target; forced to horizontal-only (y2 = 0) before
-	 * delegating, so the column always travels at full speed regardless of the target's elevation
-	 * instead of losing speed budget to a vertical component it's about to discard anyway.
-	 */
-	@Override
-	public void init(LivingEntity owner, double x, double y, double z, double x2, double y2, double z2) {
-		super.init(owner, x, y, z, x2, 0.0D, z2);
-		setOrigin(this.getX(), this.getZ());
-	}
+        Vec3 forward = new Vec3(target.getX() - caster.getX(), 0.0D, target.getZ() - caster.getZ());
+        forward = forward.lengthSqr() < 1.0E-6D ? Vec3.directionFromRotation(0.0F, caster.getYRot()) : forward.normalize();
+        Vec3 side = new Vec3(-forward.z, 0.0D, forward.x);
+        for (int i = 0; i < columns; i++) {
+            if (i >= gapStart && i < gapStart + gapWidth) {
+                continue;
+            }
+            Vec3 spot = caster.position().add(forward.scale(START)).add(side.scale((i - (columns - 1) / 2.0D) * SPACING));
+            Vec3 chest = new Vec3(spot.x, caster.getY() + 1.0D, spot.z);
+            // not on the far side of a wall from its caster
+            if (level.clip(new ClipContext(caster.getEyePosition(), chest, ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, caster)).getType() != HitResult.Type.MISS) {
+                continue;
+            }
+            double ground = groundAt(level, spot.x, caster.getY(), spot.z);
+            if (!Double.isNaN(ground) && !hitsWall(level, spot.x, ground, spot.z)) {
+                FirewallColumnSpell column = new FirewallColumnSpell(type, level);
+                column.init(caster, spot.x, ground, spot.z, forward.x, 0.0D, forward.z);
+                level.addFreshEntity(column);
+            }
+        }
+        caster.playSound(SoundEvents.FIRECHARGE_USE, 1.0F, 0.6F);
+    }
 
-	/**
-	 * {@code x,y,z} here is a direction (see {@link GMMHurtingProjectile#init(LivingEntity, double, double, double)}),
-	 * not a position — same horizontal-only treatment as the six-arg overload.
-	 */
-	@Override
-	public void init(LivingEntity owner, double x, double y, double z) {
-		super.init(owner, x, 0.0D, z);
-		setOrigin(this.getX(), this.getZ());
-	}
+    /** The first column of the gap: inside the row, and clear of its middle, which is where the target is. */
+    private static int pickGap(int columns, int width, RandomSource random) {
+        List<Integer> starts = new ArrayList<>();
+        double middle = (columns - 1) / 2.0D;
+        for (int start = 1; width > 0 && start + width < columns; start++) {
+            if (middle < start - 0.5D || middle > start + width - 0.5D) {
+                starts.add(start);
+            }
+        }
+        return starts.isEmpty() ? columns : starts.get(random.nextInt(starts.size()));
+    }
 
-	private void setOrigin(double originX, double originZ) {
-		this.entityData.set(ORIGIN_X, (float) originX);
-		this.entityData.set(ORIGIN_Z, (float) originZ);
-	}
+    /**
+     * The top of the ground at x, z for something standing at y: at most a block up, or {@link #MAX_DROP}
+     * down. NaN if there is a wall there, water, or nothing to stand on.
+     */
+    private static double groundAt(Level level, double x, double y, double z) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        pos.set(BlockPos.containing(x, y + 0.01D, z));
+        if (!shape(level, pos).isEmpty()) {
+            double top = pos.getY() + shape(level, pos).max(Direction.Axis.Y);
+            return shape(level, pos.above()).isEmpty() ? top : Double.NaN;
+        }
+        for (int i = 0; i <= MAX_DROP; i++) {
+            if (level.getFluidState(pos).is(FluidTags.WATER)) {
+                return Double.NaN;
+            }
+            pos.move(Direction.DOWN);
+            VoxelShape floor = shape(level, pos);
+            if (!floor.isEmpty()) {
+                return pos.getY() + floor.max(Direction.Axis.Y);
+            }
+        }
+        return Double.NaN;
+    }
 
-	@Override
-	public boolean isOnFire() {
-		return true;
-	}
+    /** Is there something too tall to step onto, for a column standing at y? */
+    private static boolean hitsWall(Level level, double x, double y, double z) {
+        return level.getBlockCollisions(null, new AABB(x - PROBE, y + STEP, z - PROBE, x + PROBE, y + 1.9D, z + PROBE)).iterator().hasNext();
+    }
 
-	/**
-	 * Straight-line horizontal sweep. Unlike {@link FireSpoutSpell}, block hits are ignored (a wall
-	 * shouldn't stop for a single fence post) and entity hits don't end the flight, so the column keeps
-	 * burning everything it passes through until it exceeds {@code wallRange}.
-	 */
-	@Override
-	public void clientSideTick() {
+    private static VoxelShape shape(Level level, BlockPos pos) {
+        return level.getBlockState(pos).getCollisionShape(level, pos);
+    }
 
-		if (this.shouldBurn()) {
-			this.setSecondsOnFire(1);
-		}
+    /** Level, whatever the slope to the target. */
+    @Override
+    protected void setHeading(Vec3 direction) {
+        super.setHeading(new Vec3(direction.x, 0.0D, direction.z));
+    }
 
-		if (WorldInfo.isClientSide(level()) && !this.particlesSpawned) {
-			spawnColumnParticles();
-			this.particlesSpawned = true;
-		}
+    @Override
+    protected double getSpeed() {
+        return MobConfigHelper.get(this).number("speed", 0.35D);
+    }
 
-		HitResult hitresult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
-		if (hitresult.getType() == HitResult.Type.ENTITY && !net.minecraftforge.event.ForgeEventFactory.onProjectileImpact(this, hitresult)) {
-			this.onHit(hitresult);
-		}
+    @Override
+    protected int getLifetime() {
+        return (int) (MobConfigHelper.get(this).number("wallRange", 16.0D) / Math.max(0.01D, getSpeed()));
+    }
 
-		this.checkInsideBlocks();
-		Vec3 vec3 = this.getDeltaMovement();
-		double d0 = this.getX() + vec3.x;
-		double d1 = this.getY() + vec3.y;
-		double d2 = this.getZ() + vec3.z;
+    public double getColumnHeight() {
+        return MobConfigHelper.get(this).number("columnHeight", 2.5D);
+    }
 
-		ProjectileUtil.rotateTowardsMovement(this, 0.2F);
-		float f = this.getInertia();
-		this.setDeltaMovement(vec3.add(this.xPower, this.yPower, this.zPower).scale((double) f));
-		this.setPos(d0, d1, d2);
+    @Override
+    protected void fly() {
+        Vec3 next = this.position().add(this.getDeltaMovement());
+        double ground = groundAt(this.level(), next.x, this.getY(), next.z);
+        boolean wall = hitsWall(this.level(), next.x, Double.isNaN(ground) ? this.getY() : ground, next.z);
+        if (wall || Double.isNaN(ground)) {
+            if (this.level() instanceof ServerLevel serverLevel) {
+                if (wall) {
+                    burst(serverLevel);
+                }
+                this.discard();
+            }
+            return;
+        }
+        this.setPos(next.x, ground, next.z);
+        double height = getColumnHeight();
+        if (this.level().isClientSide) {
+            this.level().addParticle(getTrailParticle(), this.getX() + (this.random.nextDouble() - 0.5D) * 0.8D,
+                    ground + this.random.nextDouble() * height, this.getZ() + (this.random.nextDouble() - 0.5D) * 0.8D, 0.0D, 0.04D, 0.0D);
+            return;
+        }
+        if (this.tickCount % 10 == 1) {
+            this.playSound(SoundEvents.FIRE_AMBIENT, 0.6F, 1.0F);
+        }
+        burn(new AABB(next.x - HALF_WIDTH, ground, next.z - HALF_WIDTH, next.x + HALF_WIDTH, ground + height, next.z + HALF_WIDTH),
+                MobConfigHelper.get(this).number("damage", 4.0D), victim -> true);
+    }
 
-		double dx = d0 - this.entityData.get(ORIGIN_X);
-		double dz = d2 - this.entityData.get(ORIGIN_Z);
-		if (Math.sqrt(dx * dx + dz * dz) > MobConfigHelper.get(this).number("wallRange", 8.0)) {
-			this.discard();
-		}
-	}
+    /** Blows up against a wall. It breaks nothing, and whoever is behind the wall is safe. */
+    private void burst(ServerLevel level) {
+        MobConfig config = MobConfigHelper.get(this);
+        Vec3 middle = this.position().add(0.0D, 1.0D, 0.0D);
+        level.sendParticles(ParticleTypes.EXPLOSION, middle.x, middle.y, middle.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        level.sendParticles(ParticleTypes.FLAME, middle.x, middle.y, middle.z, 25, 0.2D, 0.6D, 0.2D, 0.08D);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, middle.x, middle.y, middle.z, 8, 0.2D, 0.6D, 0.2D, 0.02D);
+        // quiet, because a whole row may meet a wall at once
+        this.playSound(SoundEvents.GENERIC_EXPLODE, 0.5F, 1.5F);
+        burn(new AABB(middle, middle).inflate(config.number("burstRadius", 1.5D)), config.number("burstDamage", 2.0D),
+                victim -> level.clip(new ClipContext(middle, victim.getBoundingBox().getCenter(), ClipContext.Block.COLLIDER,
+                        ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS);
+    }
 
-	/**
-	 * Only entity hits are dispatched (to {@link #onHitEntity}); block hits are swallowed so the wall
-	 * sweeps through terrain instead of stopping.
-	 */
-	@Override
-	protected void onHit(HitResult hitResult) {
-		if (hitResult.getType() == HitResult.Type.ENTITY) {
-			super.onHit(hitResult);
-		}
-	}
+    private void burn(AABB box, double damage, Predicate<LivingEntity> reaches) {
+        if (damage <= 0.0D) {
+            return;
+        }
+        MobConfig config = MobConfigHelper.get(this);
+        DamageSource source = GMMDamageTypes.source(this.level(), GMMDamageTypes.FIREWALL_SPELL, this, this.getOwner());
+        int fireSeconds = (int) config.number("fireSeconds", 3);
+        for (LivingEntity victim : this.level().getEntitiesOfClass(LivingEntity.class, box,
+                entity -> entity.isAlive() && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(entity) && !spares(entity) && reaches.test(entity))) {
+            if (victim.hurt(source, (float) damage) && fireSeconds > 0) {
+                victim.setSecondsOnFire(fireSeconds);
+            }
+        }
+    }
 
-	@Override
-	protected void onHitEntity(EntityHitResult hitResult) {
-		super.onHitEntity(hitResult);
-		if (!WorldInfo.isClientSide(level())) {
-			Entity target = hitResult.getEntity();
-			Entity ownerEntity = this.getOwner();
+    /** A wall of fire cannot be knocked back. */
+    @Override
+    public boolean isPickable() {
+        return false;
+    }
 
-			target.hurt(GMMDamageTypes.source(level(), GMMDamageTypes.FIREWALL_SPELL, this, ownerEntity), (float) MobConfigHelper.get(this).number("damage", 4.0));
-			if (target instanceof LivingEntity) {
-				this.doEnchantDamageEffects((LivingEntity) ownerEntity, target);
-			}
-		}
-	}
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        return false;
+    }
 
-	/**
-	 * One-shot: {@link Level#addParticle} is a no-op on the logical server (only {@code ClientLevel}
-	 * actually spawns anything), so this only does something the first time it runs on a physical
-	 * client — and it's only invoked once (see {@link #particlesSpawned}), so the stack isn't redrawn
-	 * every tick. Each particle carries the column's own horizontal velocity so it drifts forward with
-	 * the entity under ordinary particle physics instead of being repainted.
-	 */
-	private void spawnColumnParticles() {
-		double groundY = findGroundY(this.getX(), this.getY(), this.getZ());
-		double height = MobConfigHelper.get(this).number("columnHeight", 2.5);
-		ParticleOptions particle = getTrailParticle();
-		for (double h = 0; h < height; h += 0.4D) {
-			this.level().addParticle(particle, this.getX(), groundY + h, this.getZ(), this.xPower, 0.0D, this.zPower);
-		}
-	}
+    @Override
+    protected ParticleOptions getTrailParticle() {
+        return ParticleTypes.FLAME;
+    }
 
-	/**
-	 * Columns spawn at the caster's chest height, not at the ground, so the particle stack needs its
-	 * own downward scan to find where to start.
-	 */
-	private double findGroundY(double x, double y, double z) {
-		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos(Mth.floor(x), Mth.floor(y), Mth.floor(z));
-		for (int i = 0; i < 16; i++) {
-			if (!this.level().getBlockState(cursor).getCollisionShape(this.level(), cursor).isEmpty()) {
-				return cursor.getY() + 1.0D;
-			}
-			cursor.move(0, -1, 0);
-		}
-		return y;
-	}
-
-	@Override
-	protected ParticleOptions getTrailParticle() {
-		return ParticleTypes.FLAME;
-	}
-
-	@Override
-	public ItemStack getItem() {
-		return new ItemStack(Items.FIRE_CHARGE);
-	}
-
-	@Override
-	protected void defineSynchedData() {
-		this.entityData.define(ORIGIN_X, 0F);
-		this.entityData.define(ORIGIN_Z, 0F);
-	}
+    /** Only for a consumer that still draws it as an item; {@code FirewallColumnRenderer} draws flames. */
+    @Override
+    public ItemStack getItem() {
+        return new ItemStack(Items.FIRE_CHARGE);
+    }
 }

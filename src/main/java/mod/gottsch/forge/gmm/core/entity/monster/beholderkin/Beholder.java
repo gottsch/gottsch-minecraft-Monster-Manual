@@ -1,5 +1,10 @@
 package mod.gottsch.forge.gmm.core.entity.monster.beholderkin;
 
+import mod.gottsch.forge.gmm.core.entity.projectile.GMMHurtingProjectile;
+import mod.gottsch.forge.gmm.core.entity.projectile.DisarmSpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.DisintegrateSpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.EnervationSpell;
+import mod.gottsch.forge.gmm.core.entity.projectile.ParalysisSpell;
 import mod.gottsch.forge.gmm.core.config.MobConfig;
 import mod.gottsch.forge.gmm.core.config.MobConfigHelper;
 import mod.gottsch.forge.gmm.core.entity.ai.goal.CastSpellGoal;
@@ -52,10 +57,23 @@ public class Beholder extends Beholderkin {
 		return GMMTags.EntityTypes.BEHOLDER_COMPANIONS;
 	}
 
+	/** Its eye rays, at the usual weights, for {@link #spellCaster}. */
+	public static WeightedCollection<Integer, CastSpellGoal.SpellLauncher> createSpells(EntityType<ParalysisSpell> paralysis,
+			EntityType<EnervationSpell> enervation,
+			EntityType<DisintegrateSpell> disintegrate,
+			EntityType<DisarmSpell> disarm) {
+		WeightedCollection<Integer, CastSpellGoal.SpellLauncher> spells = new WeightedCollection<>();
+		spells.add(2, GMMHurtingProjectile.launcher(paralysis, ParalysisSpell.COLOR));
+		spells.add(2, EnervationSpell.launcher(enervation));
+		spells.add(1, GMMHurtingProjectile.launcher(disintegrate, DisintegrateSpell.COLOR));
+		spells.add(1, GMMHurtingProjectile.launcher(disarm, DisarmSpell.COLOR));
+		return spells;
+	}
+
 	public Beholder(EntityType<? extends FlyingMob> entityType, Level level) {
 		super(entityType, level);
 		this.moveControl = new BeholderkinMoveControl(this);
-		this.xpReward = 20;
+		this.xpReward = 35;
 	}
 
 	@Override
@@ -100,7 +118,7 @@ public class Beholder extends Beholderkin {
 				.add(Attributes.ATTACK_KNOCKBACK, 1.5D)
 				.add(Attributes.ARMOR, 3.0D)
 				.add(Attributes.ARMOR_TOUGHNESS, 3.0D)
-				.add(Attributes.MAX_HEALTH, 36.0)
+				.add(Attributes.MAX_HEALTH, 50.0)
 				.add(Attributes.FOLLOW_RANGE, 100.0)
 				.add(Attributes.MOVEMENT_SPEED, 0.20F);
 	}

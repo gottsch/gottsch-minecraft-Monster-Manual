@@ -31,6 +31,10 @@ public class GMMTags {
         // Orc weapon pool (consumer-populated)
         public static final TagKey<Item> ORC_WEAPONS = mod(GMM.MOD_ID, "orc/weapons");
 
+        // Kobold weapon pool: gmm ships wooden and stone pickaxes. Their damage is added to the kobold's
+        // own 1, so a sword here makes it hit far harder than a kobold should.
+        public static final TagKey<Item> KOBOLD_WEAPONS = mod(GMM.MOD_ID, "kobold/weapons");
+
         // Minotaur weapon pool. Unlike the Orc pools there is no fallback: an empty tag leaves the
         // Minotaur bare-fisted, which reads correctly for it. gmm ships heavy two-handers as the
         // default; consumers add to it additively.
@@ -73,7 +77,15 @@ public class GMMTags {
         // ships torches, flint and steel and fire charges; consumers add their own additively.
         public static final TagKey<Item> LEECH_BURNERS = mod(GMM.MOD_ID, "leech/burners");
 
-        // Shadow spawn weapon pool (consumer-populated)
+        // Lights a giant cockroach will not come at from the front while its target holds one. gmm ships
+        // vanilla's light sources; consumers add their own additively.
+        public static final TagKey<Item> GIANT_COCKROACH_REPELLENTS = mod(GMM.MOD_ID, "giant_cockroach/repellents");
+        // held lights a carrion crawler takes for food. gmm ships the cockroach's list.
+        public static final TagKey<Item> CARRION_CRAWLER_LURES = mod(GMM.MOD_ID, "carrion_crawler/lures");
+
+        // Held lights that show a shadow up close and keep it off its holder's front. gmm ships the cockroach's list.
+        public static final TagKey<Item> SHADOW_REPELLENTS = mod(GMM.MOD_ID, "shadow/repellents");
+        // What a shadow may drop (consumer-populated); it no longer carries one
         public static final TagKey<Item> SHADOW_WEAPONS = mod(GMM.MOD_ID, "shadow/weapons");
         // Shadow-bane weapons: bypass the Shadow's metal resistance and deal bonus damage.
         // BANE = +2 (gold-tier bane), MINOR_BANE = +1. Gold swords are handled intrinsically.
@@ -155,6 +167,48 @@ public class GMMTags {
         // gmm:<mob>/companions tag rather than sharing one pool. gmm ships no default (there's no
         // sensible vanilla stand-in for a Beholder-kin minion); consumers populate it entirely.
         public static final TagKey<EntityType<?>> BEHOLDER_COMPANIONS = mod(GMM.MOD_ID, "beholder/companions");
+
+        // --- canine family (GMMCanine) -----------------------------------------------------------
+        // Per mob, two tags each. PACK is who counts as this canine's pack mate: the mobs its howl
+        // pulls in, the mobs whose presence beside its target triggers Pack Tactics, and the mobs its
+        // breath spares. COMPANIONS is who may spawn with it as a pack (GMMMonster#getCompanionPool).
+        // Separate because a consumer may well want a Hellhound to fight beside other fiends without
+        // spawning with them. gmm ships both empty, since the entity types are the consumer's: put
+        // at least the mob itself in each, or its pack never forms and never hunts as one.
+        public static final TagKey<EntityType<?>> DIRE_WOLF_PACK = mod(GMM.MOD_ID, "dire_wolf/pack");
+        public static final TagKey<EntityType<?>> DIRE_WOLF_COMPANIONS = mod(GMM.MOD_ID, "dire_wolf/companions");
+        public static final TagKey<EntityType<?>> HELLHOUND_PACK = mod(GMM.MOD_ID, "hellhound/pack");
+        public static final TagKey<EntityType<?>> HELLHOUND_COMPANIONS = mod(GMM.MOD_ID, "hellhound/companions");
+        public static final TagKey<EntityType<?>> WINTER_WOLF_PACK = mod(GMM.MOD_ID, "winter_wolf/pack");
+        public static final TagKey<EntityType<?>> WINTER_WOLF_COMPANIONS = mod(GMM.MOD_ID, "winter_wolf/companions");
+
+        // What a Blink Dog hunts unprovoked. gmm ships vanilla's zombies, skeletons and spiders;
+        // consumers add their own. Leave creepers out, or it blinks into the blast.
+        public static final TagKey<EntityType<?>> BLINK_DOG_PREY = mod(GMM.MOD_ID, "blink_dog/prey");
+
+        // Who comes along with a giant cockroach that spawns in the wild. gmm ships none.
+        public static final TagKey<EntityType<?>> GIANT_COCKROACH_COMPANIONS = mod(GMM.MOD_ID, "giant_cockroach/companions");
+        // Who comes along with a stirge that spawns in the wild. gmm ships none.
+        public static final TagKey<EntityType<?>> STIRGE_COMPANIONS = mod(GMM.MOD_ID, "stirge/companions");
+        // Who the beetles' acid and fire spare, besides an owner. gmm ships it empty; put the beetles in it.
+        public static final TagKey<EntityType<?>> GIANT_BEETLE_ALLIES = mod(GMM.MOD_ID, "giant_beetle/allies");
+        // Entities that are lights in themselves: light spells, glowing mobs. Every giant cockroach flees them.
+        // gmm ships vanilla's burning mobs; consumers add their own spells and gmm's burning mobs.
+        public static final TagKey<EntityType<?>> GIANT_COCKROACH_LIGHTS = mod(GMM.MOD_ID, "giant_cockroach/lights");
+
+        // Who a mage counts as a friend: never its target, and spared by its spells. gmm ships it
+        // empty, since the entity types are the consumer's; put the mages themselves in it at least.
+        public static final TagKey<EntityType<?>> MAGE_ALLIES = mod(GMM.MOD_ID, "mage/allies");
+
+        // Who a mephit spares: never its target, and untouched by its breath and burst. Its summoner
+        // always is. gmm ships it empty; put the mephits themselves in it, and the mages.
+        public static final TagKey<EntityType<?>> MEPHIT_ALLIES = mod(GMM.MOD_ID, "mephit/allies");
+
+        // Who a kobold draws courage from: counted for its nerve, fetched when it is alone, spared by its
+        // stones and never its target. gmm ships it empty; put the kobold itself in it, and any mob it serves.
+        public static final TagKey<EntityType<?>> KOBOLD_ALLIES = mod(GMM.MOD_ID, "kobold/allies");
+        // Who comes along with a kobold that spawns in the wild. gmm ships none.
+        public static final TagKey<EntityType<?>> KOBOLD_COMPANIONS = mod(GMM.MOD_ID, "kobold/companions");
 
         // --- category tags -----------------------------------------------------------------------
         // Cross-cutting, not scoped to one mob -- a `gmm:category/*` tag every consumer of "who counts

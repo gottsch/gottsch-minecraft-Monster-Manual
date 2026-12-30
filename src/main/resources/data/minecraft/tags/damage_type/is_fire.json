@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "gmm:fire_breath",
+    "gmm:fire_flare",
+    "gmm:fireball_spell",
+    "gmm:scorching_ray_spell",
+    "gmm:firewall_spell"
+  ]
+}

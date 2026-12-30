@@ -1,6 +1,9 @@
 package mod.gottsch.forge.gmm.core.effect;
 
 import mod.gottsch.forge.gmm.core.GMM;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -9,6 +12,10 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import javax.annotation.Nullable;
 
 /**
  * gmm-owned status effects. Like {@link mod.gottsch.forge.gmm.core.sound.GMMSounds} /
@@ -72,6 +79,42 @@ public class GMMMobEffects {
      */
     public static final RegistryObject<MobEffect> LEECHED = EFFECTS.register("leeched",
             () -> new MobEffect(MobEffectCategory.HARMFUL, 0x5A1414) {});
+
+    /**
+     * D&amp;D's Death Ward, a pure marker: it cancels one Finger of Death or one of the Bodak's
+     * Death Gazes and is used up (see {@link #spendDeathWard}). It comes from {@code GMMPotions.DEATH_WARD}.
+     */
+    public static final RegistryObject<MobEffect> DEATH_WARD = EFFECTS.register("death_ward",
+            () -> new MobEffect(MobEffectCategory.BENEFICIAL, 0xF2DFA0) {});
+
+    /**
+     * For an attack of death magic, before it does anything: true if {@code victim} was warded, and is
+     * no longer. The attack should then do nothing. Server side.
+     */
+    public static boolean spendDeathWard(LivingEntity victim) {
+        if (!(victim.level() instanceof ServerLevel level) || !victim.removeEffect(DEATH_WARD.get())) {
+            return false;
+        }
+        level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, victim.getX(), victim.getY(0.6D), victim.getZ(), 30, 0.4D, 0.6D, 0.4D, 0.3D);
+        level.playSound(null, victim.blockPosition(), SoundEvents.TOTEM_USE, victim.getSoundSource(), 0.7F, 1.4F);
+        return true;
+    }
+
+    /**
+     * Take {@code levels} more levels of {@link #WITHERED} off {@code target}'s maximum health, to
+     * {@code maxLevels} at most, starting its {@code ticks} again.
+     */
+    public static void wither(LivingEntity target, int levels, int maxLevels, int ticks, @Nullable Entity source) {
+        if (levels < 1 || maxLevels < 1) {
+            return;
+        }
+        MobEffectInstance existing = target.getEffect(WITHERED.get());
+        int amplifier = Math.min(maxLevels, (existing == null ? 0 : existing.getAmplifier() + 1) + levels) - 1;
+        target.addEffect(new MobEffectInstance(WITHERED.get(), ticks, amplifier, false, true, false), source);
+        if (target.getHealth() > target.getMaxHealth()) {
+            target.setHealth(target.getMaxHealth());
+        }
+    }
 
     /** Called from the GMM constructor to attach the registry to the mod event bus. */
     public static void register(IEventBus modEventBus) {

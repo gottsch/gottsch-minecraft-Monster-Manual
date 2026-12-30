@@ -16,6 +16,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
@@ -24,6 +26,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * The single access point + shared behavior for entity ownership.
@@ -117,15 +120,12 @@ public final class Ownership {
      * {@code owner} with a default standing order of {@link ThrallOrder#FOLLOW}. The <b>owner</b> is
      * always a mob (e.g. a Beholder enthralling a zombie) -- there is no player-facing enthrall path.
      * <p>
-     * The first time a mob is enthralled, the reusable Thrall AI goals ({@link ThrallStayGoal},
-     * {@link ThrallGuardGoal}, {@link ThrallFollowOwnerGoal}, {@link ThrallAttackOrderGoal}) are added
-     * directly to its {@code goalSelector}/{@code targetSelector}. This works for any {@link Mob} --
-     * GMM's own or a vanilla/other-mod one -- since goal injection needs no GMM interface on the
-     * target; re-enthralling an existing thrall (e.g. a second cast) just re-stamps the owner without
-     * adding duplicate goals.
+     * The reusable Thrall AI goals are added directly to its {@code goalSelector}/{@code targetSelector}
+     * (see {@link #addThrallGoals(Mob)}). This works for any {@link Mob} -- GMM's own or a
+     * vanilla/other-mod one -- since goal injection needs no GMM interface on the target; re-enthralling
+     * an existing thrall (e.g. a second cast) just re-stamps the owner without adding duplicate goals.
      */
     public static void enthrall(Mob target, LivingEntity owner) {
-        boolean alreadyThrall = of(target).getOwnershipType() == OwnershipType.THRALL;
         stampOwnership(target, owner, OwnershipType.THRALL, -1);
         IOwnable ownable = of(target);
         ownable.setThrallOrder(ThrallOrder.FOLLOW);
@@ -133,11 +133,37 @@ public final class Ownership {
         if (owner instanceof IGMMMonster enthraller && !enthraller.getThralls().contains(target.getUUID())) {
             enthraller.getThralls().add(target.getUUID());
         }
-        if (!alreadyThrall) {
-            target.goalSelector.addGoal(1, new ThrallStayGoal(target));
-            target.goalSelector.addGoal(2, new ThrallGuardGoal(target, 1.0D));
-            target.goalSelector.addGoal(3, new ThrallFollowOwnerGoal(target, 1.0D));
-            target.targetSelector.addGoal(1, new ThrallAttackOrderGoal(target));
+        addThrallGoals(target);
+    }
+
+    /**
+     * Makes a saved thrall behave as one again. Goals and targets are not saved, so a thrall that has just
+     * been loaded has lost its Thrall goals, and an {@link ThrallOrder#ATTACK} order has nothing left to
+     * attack: that one ends, as it does when the target dies. The other orders stand. No-op for a mob that
+     * is not a thrall. Called as any mob joins a level.
+     */
+    public static void restoreThrall(Mob mob) {
+        IOwnable ownable = of(mob);
+        if (ownable.getOwnershipType() != OwnershipType.THRALL) {
+            return;
+        }
+        if (ownable.getThrallOrder() == ThrallOrder.ATTACK && mob.getTarget() == null) {
+            ownable.setThrallOrder(ThrallOrder.FOLLOW);
+        }
+        addThrallGoals(mob);
+    }
+
+    /** Adds whichever Thrall goals the mob does not have. It asks the mob itself: the saved type outlives the goals. */
+    private static void addThrallGoals(Mob mob) {
+        addGoalOnce(mob.goalSelector, 1, ThrallStayGoal.class, () -> new ThrallStayGoal(mob));
+        addGoalOnce(mob.goalSelector, 2, ThrallGuardGoal.class, () -> new ThrallGuardGoal(mob, 1.0D));
+        addGoalOnce(mob.goalSelector, 3, ThrallFollowOwnerGoal.class, () -> new ThrallFollowOwnerGoal(mob, 1.0D));
+        addGoalOnce(mob.targetSelector, 1, ThrallAttackOrderGoal.class, () -> new ThrallAttackOrderGoal(mob));
+    }
+
+    private static <T extends Goal> void addGoalOnce(GoalSelector selector, int priority, Class<T> type, Supplier<T> goal) {
+        if (selector.getAvailableGoals().stream().noneMatch(present -> type.isInstance(present.getGoal()))) {
+            selector.addGoal(priority, goal.get());
         }
     }
 

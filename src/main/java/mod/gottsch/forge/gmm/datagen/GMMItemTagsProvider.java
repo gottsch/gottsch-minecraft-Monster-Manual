@@ -89,6 +89,13 @@ public class GMMItemTagsProvider extends ItemTagsProvider {
 		// Leech burners: anything a player already carries into a dungeon that makes a flame.
 		tag(GMMTags.Items.LEECH_BURNERS).add(Items.TORCH, Items.SOUL_TORCH, Items.FLINT_AND_STEEL, Items.FIRE_CHARGE);
 
+		// Giant cockroach repellents: anything bright enough to carry against the dark.
+		tag(GMMTags.Items.SHADOW_REPELLENTS).addTag(GMMTags.Items.GIANT_COCKROACH_REPELLENTS);
+		tag(GMMTags.Items.CARRION_CRAWLER_LURES).addTag(GMMTags.Items.GIANT_COCKROACH_REPELLENTS);
+		tag(GMMTags.Items.GIANT_COCKROACH_REPELLENTS).add(Items.TORCH, Items.SOUL_TORCH, Items.LANTERN, Items.SOUL_LANTERN,
+				Items.JACK_O_LANTERN, Items.GLOWSTONE, Items.SEA_LANTERN, Items.SHROOMLIGHT, Items.END_ROD,
+				Items.CAMPFIRE, Items.SOUL_CAMPFIRE, Items.LAVA_BUCKET);
+
 		// Skeleton Champion weapon pool: an elite leader carries elite steel — diamond + netherite
 		// swords by default. Consumers add their own (fancier) weapons additively.
 		tag(GMMTags.Items.SKELETON_CHAMPION_WEAPONS).add(Items.DIAMOND_SWORD, Items.NETHERITE_SWORD);
@@ -106,6 +113,9 @@ public class GMMItemTagsProvider extends ItemTagsProvider {
 		// stone one (ORC_WEAPONS above is stone sword + stone axe). Axes rather than swords because
 		// the orc rig and its animation were built around one. Consumers add their own additively.
 		tag(GMMTags.Items.ORC_WARLORD_WEAPONS).add(Items.IRON_AXE, Items.DIAMOND_AXE, Items.NETHERITE_AXE);
+
+		// Picks, as miners carry, and because a sword would double a kobold's damage.
+		tag(GMMTags.Items.KOBOLD_WEAPONS).add(Items.WOODEN_PICKAXE, Items.STONE_PICKAXE);
 
 		// Corrosion immunity (Acid Skeleton, Gelatinous Cube, ...): diamond gear resists it (netherite
 		// added too, since it's the higher tier — drop it if only diamond should be immune). Consumers
