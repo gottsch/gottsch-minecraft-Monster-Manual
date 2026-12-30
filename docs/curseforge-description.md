@@ -33,9 +33,13 @@ GMM provides base classes and assets for more than 60 D&D-flavored monsters and 
 |:---:|:---:|:---:|
 | **Hellhound**: hunts in packs and breathes fire | **Black Mage**: blinks away when you get close | **Shadowlord**: shrugs off most metal weapons |
 
-| ![Beholder](https://raw.githubusercontent.com/wiki/gottsch/gottsch-minecraft-Monster-Manual/images/curseforge/beholder.png) | ![Carrion Crawler](https://raw.githubusercontent.com/wiki/gottsch/gottsch-minecraft-Monster-Manual/images/curseforge/carrion_crawler.png) |
-|:---:|:---:|
-| **Beholder**: enthralls other monsters to fight for it | **Carrion Crawler**: paralyzes you with its tentacles |
+| ![Beholder](https://raw.githubusercontent.com/wiki/gottsch/gottsch-minecraft-Monster-Manual/images/curseforge/beholder.png) | ![Carrion Crawler](https://raw.githubusercontent.com/wiki/gottsch/gottsch-minecraft-Monster-Manual/images/curseforge/carrion_crawler.png) | ![Minotaur](https://raw.githubusercontent.com/wiki/gottsch/gottsch-minecraft-Monster-Manual/images/curseforge/minotaur.png) |
+|:---:|:---:|:---:|
+| **Beholder**: enthralls other monsters to fight for it | **Carrion Crawler**: paralyzes you with its tentacles | **Minotaur**: lowers its horns and runs you down |
+
+| ![Stone Colossus](https://raw.githubusercontent.com/wiki/gottsch/gottsch-minecraft-Monster-Manual/images/curseforge/stone_colossus.png) | ![Daemon](https://raw.githubusercontent.com/wiki/gottsch/gottsch-minecraft-Monster-Manual/images/curseforge/daemon.png) | ![Orc Warlord](https://raw.githubusercontent.com/wiki/gottsch/gottsch-minecraft-Monster-Manual/images/curseforge/orc_warlord.png) | ![Magma Mephit](https://raw.githubusercontent.com/wiki/gottsch/gottsch-minecraft-Monster-Manual/images/curseforge/magma_mephit.png) |
+|:---:|:---:|:---:|:---:|
+| **Stone Colossus**: a statue, until you walk up to it | **Daemon**: sends a row of fire spouts at you | **Orc Warlord**: blows a horn to call more orcs | **Magma Mephit**: breathes fire, and bursts when it dies |
 
 📖 **Full mob roster, lore, and abilities:** see the [GitHub Wiki](https://github.com/gottsch/gottsch-minecraft-Monster-Manual/wiki).
 
