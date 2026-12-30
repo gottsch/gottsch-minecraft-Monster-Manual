@@ -24,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Shadowlord:** A new look: a deep hood, spiked shoulders and two cold blue eyes. The dark now shields him: he takes half damage in it, and full damage in bright light, so bring torches. He smokes while he is shielded. Gold and shadow-slaying weapons ignore the dark, and lesser ones cut through half of it. If you keep your distance, a black pool spreads under him and he sinks into it. Another opens in the dark near you, and he rises out of that. A hit before he is gone stops him. He casts with his left hand held out. At half health, two Shadows break away from him. His arms swing as he walks. He no longer poisons you or calls a Daemon.
 - **Headless:** Folds its arms in when it is in a corridor or doorway, so they no longer go through the walls.
 
-## [1.2.0] - Unreleased
+## [1.2.0] - 2026-12-29
 
 ### New Monsters
 - **Dire Wolf:** A wolf the size of a pony that hunts in packs. Its bite can knock you down and hold you in place for a moment.

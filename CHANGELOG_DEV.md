@@ -131,7 +131,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   across held wide, 0.95 folded. Drawing only; the hitbox is unchanged. `Headless#isArmCramped`, `#getArmFold`.
 - `RockRenderer` — protected constructor that takes a texture.
 
-## [1.2.0] - Unreleased
+## [1.2.0] - 2026-12-29
 
 ### Upgrading from 1.1.2
 What can change or break in a mod that already uses these. Details are in the entries below.

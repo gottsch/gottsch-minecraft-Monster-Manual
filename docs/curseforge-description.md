@@ -1,5 +1,7 @@
 # gottsch's Monster Manual (GMM)
 
+![Hellhound, Shadowlord, Beholder, Black Mage and Carrion Crawler](https://raw.githubusercontent.com/wiki/gottsch/gottsch-minecraft-Monster-Manual/images/lineup.png)
+
 **A base-class monster library any Forge mod can build on.**
 
 GMM doesn't add anything to your world by itself. It's a base-class library — a shared collection of mob classes, AI goals, models, renderers, and textures that other mods build their monsters on top of. It isn't tied to any one developer or family of mods — if you have a mod like **Dungeon Denizens** installed, GMM is the engine running underneath it, but that's one example, not the whole story.
@@ -24,6 +26,16 @@ Consuming mods (Dungeon Denizens and Dungeons2 today, and any other mod that wan
 ## What's inside
 
 GMM provides base classes and assets for more than 60 D&D-flavored monsters and animals: oozes, zombies, skeletons, shadows, beholderkin, orcs, constructs, mages, mephits, canines, giant vermin and more.
+
+### A few of the monsters
+
+| ![Hellhound](https://raw.githubusercontent.com/wiki/gottsch/gottsch-minecraft-Monster-Manual/images/curseforge/hellhound.png) | ![Black Mage](https://raw.githubusercontent.com/wiki/gottsch/gottsch-minecraft-Monster-Manual/images/curseforge/black_mage.png) | ![Shadowlord](https://raw.githubusercontent.com/wiki/gottsch/gottsch-minecraft-Monster-Manual/images/curseforge/shadowlord.png) |
+|:---:|:---:|:---:|
+| **Hellhound**: hunts in packs and breathes fire | **Black Mage**: blinks away when you get close | **Shadowlord**: shrugs off most metal weapons |
+
+| ![Beholder](https://raw.githubusercontent.com/wiki/gottsch/gottsch-minecraft-Monster-Manual/images/curseforge/beholder.png) | ![Carrion Crawler](https://raw.githubusercontent.com/wiki/gottsch/gottsch-minecraft-Monster-Manual/images/curseforge/carrion_crawler.png) |
+|:---:|:---:|
+| **Beholder**: enthralls other monsters to fight for it | **Carrion Crawler**: paralyzes you with its tentacles |
 
 📖 **Full mob roster, lore, and abilities:** see the [GitHub Wiki](https://github.com/gottsch/gottsch-minecraft-Monster-Manual/wiki).
 
